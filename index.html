@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="theme-color" content="#101535">
-  <title>Puff Patrol · Tower Defense</title>
+  <meta name="theme-color" content="#080e23">
+  <title>Xeno Watch · Tower Defense</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script defer src="rules.js"></script>
@@ -20,10 +20,10 @@
   <canvas id="sky" aria-hidden="true"></canvas>
   <main>
     <header>
-      <h1><span id="logo"></span>Puff <span>Patrol</span></h1>
+      <h1><span id="logo"></span><span class="wordmark">Xeno<span>Watch</span><small>Tower Defense</small></span></h1>
       <div class="hud">
-        <span title="Lives" aria-label="Lives"><i data-art="heart"></i><b id="lives"></b></span>
-        <span title="Gold" aria-label="Gold"><i data-art="coin"></i><b id="gold"></b></span>
+        <span title="Base shields" aria-label="Base shields"><i data-art="heart"></i><b id="lives"></b></span>
+        <span title="Credits" aria-label="Credits"><i data-art="coin"></i><b id="gold"></b></span>
         <span><i data-art="flag"></i>Wave <b id="wave"></b></span>
       </div>
       <nav aria-label="Game options">
@@ -38,16 +38,20 @@
     </header>
     <div class="game">
       <div class="frame">
-        <section id="board" aria-label="Willow Bend battlefield">
-          <canvas id="scene" width="900" height="576" aria-hidden="true"></canvas>
+        <section id="board" aria-label="Vega Rift battlefield">
+          <canvas id="scene" width="1800" height="1152" aria-hidden="true"></canvas>
           <div id="pads"></div>
           <output id="toast"></output>
         </section>
       </div>
       <aside>
-        <div class="heading"><h2 id="shopTitle">Towers</h2><button id="cancel" hidden aria-label="Cancel selection">×</button></div>
+        <div class="heading"><h2 id="shopTitle">Build towers</h2><button id="cancel" hidden aria-label="Cancel selection">×</button></div>
         <div id="shop"></div>
         <section id="upgrade" hidden></section>
+        <button id="strike" title="Hit the leading ship and its neighbors (Q)" disabled>
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></svg>
+          Orbital strike <span id="charge"></span><kbd>Q</kbd>
+        </button>
         <div id="controls">
           <button id="start" class="primary"><span class="play"></span><span id="startText">Start wave</span></button>
           <button id="speed" title="Change game speed">1×</button>
@@ -55,7 +59,7 @@
       </aside>
     </div>
     <footer>
-      <span class="map"><svg viewBox="0 0 24 24"><path d="m2 5 6-2 8 2 6-2v16l-6 2-8-2-6 2zm6-2v16m8-14v16"/></svg>Willow Bend</span>
+      <span class="map"><svg viewBox="0 0 24 24"><path d="m2 5 6-2 8 2 6-2v16l-6 2-8-2-6 2zm6-2v16m8-14v16"/></svg>Vega Rift</span>
       <span id="hint" aria-live="polite"></span>
       <div class="tools">
         <button id="download" hidden title="Save one HTML file for offline play"><svg viewBox="0 0 24 24"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>Download game</button>

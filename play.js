@@ -3,7 +3,7 @@ const field = battlefield(byId('scene'))
 const modal = byId('modal')
 const types = Object.keys(RULES.towers)
 const descriptions = {
-  dart: 'Rapid fire', cannon: 'Splash damage', frost: 'Slows balloons', storm: 'Chain lightning'
+  dart: 'Rapid fire', cannon: 'Splash damage', frost: 'Slows ships', storm: 'Chain lightning'
 }
 const repo = 'https://github.com/briedle-labs/puff-patrol'
 let state = Game.newGame()
@@ -11,6 +11,7 @@ let selected = null
 let choice = null
 let hover = null
 let speed = 1
+let aiming = false
 let audio
 let muted = false
 let toastTimer
@@ -23,9 +24,9 @@ function icon(type) {
   return copy
 }
 
-function note(frequency, duration = 0.09, pitch = 1.6) {
+function note(frequency, duration = 0.09, pitch = 1.6, delay = 0) {
   if (!audio || muted) return
-  const now = audio.currentTime
+  const now = audio.currentTime + delay
   const tone = audio.createOscillator()
   const volume = audio.createGain()
   tone.type = 'triangle'
@@ -34,9 +35,13 @@ function note(frequency, duration = 0.09, pitch = 1.6) {
   volume.gain.setValueAtTime(0.095, now)
   volume.gain.exponentialRampToValueAtTime(0.001, now + duration)
   tone.connect(volume).connect(audio.destination)
-  tone.start()
+  tone.start(now)
   tone.stop(now + duration)
 }
+function chime(notes) {
+  notes.forEach((hz,i) => note(hz,.22,1.04,i*.085))
+}
+
 function enableAudio() {
   if (!muted && window.AudioContext) {
     audio ??= new AudioContext()
@@ -54,17 +59,21 @@ function toast(message) {
 function updateHud() {
   byId('gold').textContent = state.gold
   byId('lives').textContent = state.lives
-  byId('wave').textContent = Math.min(state.wave + (state.phase === 'ready' ? 1 : 0), RULES.waves.length)
-    + '/' + RULES.waves.length
+  const number = state.wave + (state.phase === 'ready' ? 1 : 0)
+  byId('wave').textContent = number + '/' + (number > RULES.waves.length ? '∞' : RULES.waves.length)
   for (const type of types) {
     byId(type).setAttribute('aria-disabled', RULES.towers[type].cost > state.gold)
   }
   if (state.phase === 'running') {
-    const total = RULES.waves[state.wave - 1].reduce((sum, group) => sum + group.count, 0)
+    const total = Game.wavePlan(state.wave).reduce((sum, group) => sum + group.count, 0)
     const left = state.enemies.length + state.queue.length
     byId('start').style.setProperty('--progress', (1 - left / total) * 100 + '%')
     byId('startText').textContent = left + ' left'
   }
+  const ready = state.charge >= RULES.strike.charge
+  byId('strike').style.setProperty('--power', state.charge / RULES.strike.charge * 100 + '%')
+  byId('charge').textContent = ready ? 'Ready' : state.charge + '/' + RULES.strike.charge
+  byId('strike').disabled = !ready || state.phase !== 'running'
   const upgrade = byId('buyLevel')
   if (upgrade) upgrade.disabled = state.gold < Game.stats(state.towers[selected]).upgrade
 }
@@ -116,7 +125,7 @@ function refresh() {
   byId('shop').hidden = !!tower
   byId('upgrade').hidden = !tower
   byId('cancel').hidden = !tower && !choice && selected === null
-  byId('shopTitle').textContent = selected === null ? 'Towers' : 'Build here'
+  byId('shopTitle').textContent = selected === null ? 'Build towers' : 'Build here'
   if (tower) showTower(tower)
   else byId('upgrade').replaceChildren()
   for (const type of types) byId(type).setAttribute('aria-pressed', choice === type)
@@ -131,9 +140,12 @@ function refresh() {
   if (tower) hint = descriptions[tower.type] + ' · Tap the tower again to close.'
   else if (choice) hint = descriptions[choice] + ' · Pick a + to place your ' + RULES.towers[choice].name + '.'
   else if (selected !== null) hint = 'Choose a tower for the highlighted spot.'
-  else if (!ready) hint = 'You can build and upgrade during a wave.'
-  else if (state.wave === RULES.waves.length - 1) hint = 'Boss incoming! A single escape can cost all your hearts.'
-  else if (state.wave) hint = 'Wave ' + state.wave + ' clear! ' + state.pops + ' balloons popped.'
+  else if (!ready) hint = 'Fire an orbital strike when ships bunch up at a bend.'
+  else if (state.wave) {
+    const fleet = Game.wavePlan(state.wave + 1)
+    const names = {red:'scouts',blue:'fighters',yellow:'speeders',green:'gunships',boss:'mothership'}
+    hint = 'Next up · ' + fleet.map(g => g.count + ' ' + names[g.type]).join(' · ')
+  }
   else if (state.towers.some(Boolean)) hint = 'Ready? Start the wave. Tap a tower to upgrade it.'
   byId('hint').textContent = hint
   updateHud()
@@ -153,7 +165,7 @@ function choose(type) {
   const cost = RULES.towers[type].cost
   if (cost > state.gold) {
     if (choice) clearSelection()
-    toast('Need ' + (cost - state.gold) + ' more gold')
+    toast('Need ' + (cost - state.gold) + ' more credits')
     return
   }
   if (selected !== null && !state.towers[selected]) return build(selected, type)
@@ -173,7 +185,7 @@ function selectPad(index) {
 function setup() {
   paintSky(byId('sky'))
   window.addEventListener('resize', () => paintSky(byId('sky')))
-  byId('logo').append(icon('blue'), icon('yellow'), icon('red'))
+  byId('logo').append(icon('red'))
   document.querySelector('link[rel=icon]').href = Art.red.toDataURL()
   for (const el of document.querySelectorAll('[data-art]')) el.append(icon(el.dataset.art))
   types.forEach((type, i) => {
@@ -206,13 +218,26 @@ function setup() {
   byId('start').onclick = () => {
     if (!state.towers.some(Boolean)) {
       if (types.some(type => RULES.towers[type].cost <= state.gold)) return toast('Build a tower on a + first')
-      return popup('Out of gold', '<p>You sold your last tower and cannot afford a replacement.</p>',
+      return popup('Out of credits', '<p>You sold your last tower and cannot afford a replacement.</p>',
         [['Restart game', restart], ['Go back', resume]])
     }
     if (!Game.start(state)) return
-    toast(state.wave === RULES.waves.length ? 'Final wave!' : 'Wave ' + state.wave)
-    note(400, 0.2, 2)
+    const boss = Game.wavePlan(state.wave).some(g => g.type === 'boss')
+    toast(boss ? 'Mothership incoming!' : 'Wave ' + state.wave)
+    chime(boss ? [196,147,98] : [392,523])
     clearSelection()
+  }
+  const strike = byId('strike')
+  strike.onpointerenter = () => aiming = true
+  strike.onpointerleave = () => aiming = false
+  strike.onclick = () => {
+    const events = Game.strike(state)
+    if (!events.length) return toast('Waiting for a target')
+    field.animate(events, state)
+    note(900, .48, .06)
+    note(185, .62, .2)
+    if (events.length > 2) toast('Direct hit! ' + (events.length - 1) + ' ships down')
+    updateHud()
   }
   byId('speed').onclick = () => {
     speed = speed === 3 ? 1 : speed + 1
@@ -271,15 +296,22 @@ function restart() {
   toast('')
   clearSelection()
 }
+function continueRun() {
+  if (!Game.continueEndless(state)) return
+  resume()
+  clearSelection()
+  toast('Endless mode · Wave ' + (state.wave + 1))
+}
 function pause() {
-  popup('Game paused', '<p>Your towers and gold are safe here. Restarting clears this run.</p>',
+  popup('Game paused', '<p>Your towers and credits are safe here. Restarting clears this run.</p>',
     [['Resume', resume], ['Restart game', restart]])
 }
 byId('pause').onclick = pause
 byId('help').onclick = () => popup('How to play',
-  '<p>Protect the castle for <b>' + RULES.waves.length + ' waves</b>. Balloons enter on the left. Each escape costs hearts.</p>' +
-  '<p>Choose a tower and tap a <b>+</b>. Try Dart near the first bend. Press <b>Start wave</b> when ready.</p>' +
-  '<p>Each pop earns gold. Tap a tower to upgrade or sell it. Use Cannon on groups, Frost to slow, and Storm to hit several targets.</p>' +
+  '<p>Defend the base for <b>' + RULES.waves.length + ' waves</b>. Aliens enter through the pink portal on the left. Each ship that reaches your base drains its shields.</p>' +
+  '<p>Choose a tower and tap a <b>+</b>. Try Pulse near the first bend. Press <b>Start wave</b> when ready.</p>' +
+  '<p>Destroy ships to earn credits. Tap a tower to upgrade or sell it. Use Cannon on groups, Cryo to slow, and Tesla to hit several targets.</p>' +
+  '<p>Every <b>' + RULES.strike.charge + ' tower kills</b> charge an orbital strike. Tap it or press <b>Q</b> to blast the front group. Wait for a bend to hit more ships.</p>' +
   '<p><b>1 to 4</b> pick towers. <b>Space</b> starts a wave or pauses play. <b>Esc</b> cancels placement.</p>',
   [['Got it', resume]])
 byId('remix').onclick = () => {
@@ -294,9 +326,9 @@ byId('remix').onclick = () => {
     }])
   }
   popup('Make it yours',
-    '<p>Open <b>' + file + '</b> in a text editor. Find <b>const RULES</b>, set the starting gold to <b>500</b> and save. Reload your copy to play.</p>' +
+    '<p>Open <b>' + file + '</b> in a text editor. Find <b>const RULES</b>, set <b>gold</b> (starting credits) to <b>500</b> and save. Reload your copy to play.</p>' +
     '<p>Or give the game to Codex or Claude Code and try this prompt.</p>' +
-    '<p><b>“Add a rainbow balloon that splits into three red ones when popped. Introduce it on wave 5.”</b></p>',
+    '<p><b>“On wave 5, send in a carrier that releases three tiny alien scouts when destroyed.”</b></p>',
     buttons)
 }
 modal.oncancel = e => { if (ended()) e.preventDefault() }
@@ -313,6 +345,7 @@ document.addEventListener('keydown', event => {
     }
     return
   }
+  if (event.code === 'KeyQ') byId('strike').click()
   if (event.key === 'Escape') clearSelection()
   if (/^[1-4]$/.test(event.key)) choose(types[Number(event.key) - 1])
   if (event.code === 'Space') {
@@ -323,25 +356,33 @@ document.addEventListener('keydown', event => {
 })
 
 function step() {
+  const charging = state.charge < RULES.strike.charge
   const events = Game.tick(state, 1 / 60)
   if (events.length) {
     field.animate(events, state)
     if (events.some(e => e.kind === 'leak')) note(230, 0.25, 0.25)
-    else if (events.some(e => e.kind === 'pop')) note(570 + state.pops % 6 * 45)
+    else if (charging && state.charge === RULES.strike.charge) chime([659,988])
+    else if (events.some(e => e.kind === 'pop')) {
+      const scale = [392,440,523,587,659,784]
+      note(scale[state.pops % scale.length],.11,1.25)
+    }
     updateHud()
   }
   if (state.phase === 'ready') {
-    note(530, 0.3, 2)
+    chime([523,659,784])
     toast('Wave ' + state.wave + ' clear!')
     refresh()
   } else if (ended()) {
     const won = state.phase === 'won'
-    note(won ? 400 : 350, 0.65, won ? 3 : 0.2)
-    popup(won ? 'Castle saved!' : 'Castle overrun',
-      '<p>Wave <b>' + state.wave + '</b> · <b>' + state.pops + '</b> balloons popped · <b>' + state.lives + '</b> hearts left</p>' +
-      (won ? '<p>The skies over Willow Bend are clear. Can you do it with fewer towers?</p>' :
-        '<p>Try a Frost tower near a bend. Its slowdown gives your other towers more time to fire.</p>'),
-      [['Play again', restart]])
+    chime(won ? [392,523,659,784,1047] : [294,247,196,147])
+    const endless = state.wave > RULES.waves.length
+    const actions = [['Play again', restart]]
+    if (won) actions.push(['Continue in endless mode', continueRun])
+    popup(won ? 'Sector secured!' : endless ? 'Endless run complete' : 'Base overrun',
+      '<p>Wave <b>' + state.wave + '</b> · <b>' + state.pops + '</b> ships down · <b>' + state.lives + '</b> shields left</p>' +
+      (won ? '<p>Vega Rift is safe! Keep your towers and shields in endless mode. Each new fleet has more armor.</p>' :
+        '<p>Try a Cryo tower near a bend. Its slowdown gives your other towers more time to fire.</p>'),
+      actions)
   }
 }
 
@@ -359,7 +400,7 @@ function frame(now) {
         step()
       }
     } else elapsed = 0
-    field.draw(state, selected ?? hover, choice, dt)
+    field.draw(state, selected ?? hover, choice, dt, aiming)
   }
   requestAnimationFrame(frame)
 }

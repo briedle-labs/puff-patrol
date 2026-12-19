@@ -1,231 +1,222 @@
-function landscape() {
-  const map = document.createElement('canvas')
-  map.width = 300
-  map.height = 192
-  const c = map.getContext('2d')
-  let seed = 815
-  function random(n) {
-    seed = seed * 16807 % 2147483647
-    return Math.floor(seed * n / 2147483647)
-  }
-  function box(x, y, w, h, color) {
-    c.fillStyle = color
-    c.fillRect(x, y, w, h)
-  }
-  function oval(x, y, w, h, color) {
-    for (let i = -h; i <= h; i++) {
-      const r = Math.round(w * Math.sqrt(1 - (i / (h + 0.2)) ** 2))
-      box(x - r, y + i, r * 2 + 1, 1, color)
-    }
-  }
-  function patch(x, y, w, color) {
-    oval(x, y, w, Math.ceil(w * 0.54), color)
-    for (let i = 0; i < 4; i++) {
-      oval(x - w + random(w * 2), y - (w >> 1) + random(w), 2 + random(4), 2, color)
-    }
-  }
-  box(0, 0, 300, 192, '#8ccf55')
-  for (let i = 0; i < 145; i++) {
-    patch(random(300), random(192), 4 + random(16), ['#7ec951', '#99d956', '#81ca50'][random(3)])
-  }
-  for (let i = 0; i < 1400; i++) {
-    const x = random(300), y = random(192)
-    const color = ['#69bc51', '#b2e761', '#a8e057', '#71c44d'][random(4)]
-    box(x, y, 1 + random(3), 1, color)
-    if (!random(3)) {
-      box(x - 1, y - 1, 1, 1, color)
-      box(x + 2, y - 2, 1, 2, color)
-    }
-  }
+// A fixed seed keeps the same stars, outcrops and terrain on every redraw.
+function randomSequence(seed) {
+  return () => (seed = seed * 16807 % 2147483647) / 2147483647
+}
 
-  function river(y) {
-    return Math.round(176 + 4 * Math.sin(y / 13) + 2 * Math.cos(y / 8) + 14 * Math.exp(-(((y - 74) / 20) ** 2)) - 19 / (1 + Math.exp((130 - y) / 7)))
-  }
-  for (let y = 0; y < 192; y++) {
-    const x = river(y)
-    const width = Math.round(10 + 2 * Math.cos(y / 10))
-    for (const [grow, color] of [[6,'#65b44b'],[4,'#b8e555'],[3,'#608844'],[2,'#a16c40'],
-      [1,'#d59756'],[0,'#f4d589'],[-1,'#85f2e5'],[-2,'#39d6df'],[-4,'#20b7e0']]) {
-      box(x - width - grow, y, (width + grow) * 2, 1, color)
+function stars(c, w, h, count) {
+  const random = randomSequence(530)
+  for (let i = 0; i < count; i++) {
+    const x = random()*w, y = random()*h
+    const r = i % 21 === 0 ? 1.35 : random()*.8 + .2
+    c.globalAlpha = .25 + random()*.7
+    if (r > 1) {
+      glow(c, x, y, 9, '#61cafa80')
+      c.fillStyle = '#b9eeff'
+      c.fillRect(x-.35, y-3, .7, 6)
+      c.fillRect(x-3, y-.35, 6, .7)
     }
-    if (!random(2)) box(x + random(11) - 7, y, 2 + random(4), 1, random(3) ? '#45cde7' : '#8bf5ef')
+    oval(c, x, y, r, r, '#e0f8ff')
   }
-
-  const road = RULES.path.map(([x, y]) => [x / 3, y / 3])
-  function trail(size, color) {
-    road.forEach(([x, y], i) => {
-      if (i) {
-        const [a, b] = road[i - 1]
-        box(Math.min(x, a) - (x === a ? size : 0), Math.min(y, b) - (y === b ? size : 0),
-          Math.abs(x - a) || size * 2 + 1, Math.abs(y - b) || size * 2 + 1, color)
-      }
-      oval(x, y, size, size, color)
-    })
-  }
-  trail(13, '#76b746')
-  trail(12, '#b4e455')
-  trail(11, '#ac713c')
-  trail(10, '#dc9950')
-  trail(9, '#f3b95e')
-  trail(8, '#f6c872')
-  for (let i = 1; i < road.length; i++) {
-    const [a, b] = road[i - 1], [x, y] = road[i]
-    for (let t = 0; t < Math.hypot(x - a, y - b); t++) {
-      const u = a + t * Math.sign(x - a), v = b + t * Math.sign(y - b)
-      for (const side of [-1,1]) {
-        const d = side * (7 + random(3))
-        box(u + (x === a ? d : 0), v + (y === b ? d : 0), random(3) + 1, 1, '#edac57')
-      }
-      const d = random(15) - 7
-      box(u + (x === a ? d : 0), v + (y === b ? d : 0), 1 + random(3), 1, random(2) ? '#eeb564' : '#ffdb88')
-    }
-  }
-  box(160, 31, 33, 24, '#80502e')
-  for (let x = 161; x <= 190; x += 4) {
-    const y = 32 - random(2)
-    box(x, y, 3, 21, '#d78945')
-    box(x, y, 1, 19, '#ffca72')
-    box(x + 2, y, 1, 19, '#b66737')
-    box(x + 1, y + random(12) + 3, 1, 4, '#ec9e4c')
-  }
-  for (const y of [29, 50]) {
-    box(157, y, 39, 4, '#663f2e')
-    box(157, y + 1, 39, 1, '#f1ac53')
-    for (const x of [157, 174, 191]) {
-      box(x, y - 2, 5, 7, '#573b2d')
-      box(x + 1, y - 1, 3, 5, '#ae602f')
-      box(x + 1, y - 1, 3, 2, '#ffd476')
-    }
-  }
-
-  function rock(x, y, r) {
-    oval(x, y, r + 2, 2, '#60a648')
-    oval(x, y - 1, r, r - 1, '#465869')
-    oval(x, y - 2, r - 1, r - 2, '#8195a0')
-    box(x - r + 2, y - r, r, 2, '#d0d7c3')
-    box(x - r + 1, y - r + 2, 2, r - 3, '#a8bcb2')
-  }
-  function fence(x, y, n) {
-    for (let j = 0; j < 2; j++) {
-      box(x, y + j * 4, n * 8, 3, '#804628')
-      box(x, y + j * 4, n * 8, 1, '#ffc36c')
-    }
-    for (let i = x; i <= x + n * 8; i += 8) {
-      box(i, y - 2, 4, 11, '#78482f')
-      box(i + 1, y - 3, 2, 10, '#cd793a')
-      box(i + 1, y - 3, 2, 2, '#ffda7f')
-    }
-  }
-  fence(9, 23, 4)
-  fence(81, 163, 3)
-  fence(245, 17, 4)
-  fence(240, 148, 3)
-  for (const [x, y, r] of [[35,19,4],[81,77,4],[86,78,3],[146,18,4],[211,17,4],[263,72,5],
-    [270,74,3],[18,118,5],[44,176,4],[114,159,3],[162,105,4],[202,165,5],[198,168,3],[279,149,5]]) rock(x,y,r)
-
-  function pine(x, y, h) {
-    const w = Math.round(h * 0.39)
-    oval(x + 2, y, w, 3, '#5aab46')
-    oval(x, y - 1, w - 3, 2, '#38844a')
-    box(x - 2, y - 9, 5, 10, '#553832')
-    box(x - 1, y - 9, 2, 9, '#ae6333')
-    for (let tier = 0; tier < 3; tier++) {
-      const size = w - tier * 2
-      const top = y - h + (2 - tier) * Math.round(h / 4)
-      for (let j = 0; j < size; j++) {
-        const row = top + Math.round(j * 1.4)
-        box(x - j - 1, row, j * 2 + 3, 4, '#155049')
-        box(x - j, row, j * 2 + 1, 3, '#178054')
-        box(x - j, row, j + (j % 3), 2, tier === 2 ? '#74d148' : '#4bbe49')
-        if (j > 2) box(x + 1, row + 1, j - 1, 1, '#21964a')
-        if (j % 3 === 1) box(x - j, row, 2, 1, '#b0e74d')
-      }
-      box(x - size + 3, top + Math.round(size * 1.4) + 1, 3, 2, '#155049')
-    }
-  }
-  const trees = []
-  function grove(x, y, count, dx, dy) {
-    for (let i = 0; i < count; i++) trees.push([x + i * dx + random(6), y + i * dy + random(5), 17 + random(13)])
-  }
-  grove(-5, 12, 12, 12, 0)
-  grove(197, 8, 10, 12, 0)
-  grove(0, 75, 10, 0, 13)
-  grove(292, 20, 7, 0, 13)
-  grove(-6, 187, 10, 12, 1)
-  grove(184, 194, 11, 12, -1)
-  trees.push([14,98,23],[32,122,22],[46,128,17],[112,78,24],[101,79,17],[96,125,17],
-    [209,94,25],[201,97,18],[281,51,24],[283,164,26],[271,169,19],[71,21,21],[14,23,21],[58,181,23])
-  trees.sort((a,b) => a[1] - b[1]).forEach(args => pine(...args))
-
-  for (const [x,y] of [[28,65],[39,98],[86,59],[86,116],[122,21],[154,91],[208,62],[189,113],
-    [209,149],[246,64],[269,108],[251,166],[109,178],[65,163],[16,137],[149,156],[140,16],[48,27]]) {
-    for (let i = 0; i < 5; i++) {
-      const a = x + random(12) - 6, b = y + random(9) - 4
-      box(a, b, 1, 3, '#388745')
-      box(a - 1, b, 3, 1, i % 2 ? '#ff7459' : '#fff4c2')
-      box(a, b - 1, 1, 2, i % 2 ? '#ffe048' : '#ffffff')
-    }
-  }
-
-  function turret(x, y) {
-    box(x - 6, y, 13, 23, '#35364d')
-    box(x - 5, y, 11, 22, '#787899')
-    box(x - 5, y, 8, 20, '#bcbfd1')
-    for (let i = 0; i < 5; i++) box(x - 5 + i % 2 * 4, y + i * 4, 4, 1, '#eae4d8')
-    box(x - 1, y + 6, 3, 6, '#383350')
-    for (let j = 0; j < 9; j++) {
-      box(x - j, y - 14 + j * 2, j * 2 + 1, 3, '#392742')
-      box(x + 1 - j, y - 14 + j * 2, Math.max(0, j * 2 - 1), 2, '#b03350')
-      box(x + 1 - j, y - 14 + j * 2, j, 2, '#ff6258')
-    }
-    box(x - 1, y - 15, 3, 2, '#ffce48')
-  }
-  oval(284, 143, 22, 6, '#599941')
-  box(267, 110, 33, 31, '#3d3448')
-  box(268, 111, 32, 28, '#999abd')
-  box(268, 113, 32, 3, '#74799b')
-  for (let i = 0; i < 6; i++) box(268 + i * 6, 108, 4, 5, '#e5e2d6')
-  oval(282, 126, 9, 9, '#ece8d4')
-  box(273, 126, 19, 13, '#ece8d4')
-  oval(282, 126, 7, 7, '#392c43')
-  box(275, 126, 15, 13, '#392c43')
-  for (let x = 277; x <= 287; x += 3) box(x, 121, 1, 4, '#916144')
-  box(282, 89, 1, 22, '#51303d')
-  box(283, 90, 12, 6, '#cc354a')
-  box(283, 90, 8, 4, '#ff6258')
-  turret(267, 119)
-  turret(296, 119)
-  return map
+  c.globalAlpha = 1
 }
 
 function paintSky(canvas) {
+  const w = innerWidth, h = innerHeight
+  const scale = Math.min(2, devicePixelRatio)
+  canvas.width = w * scale
+  canvas.height = h * scale
   const c = canvas.getContext('2d')
-  const w = canvas.width = Math.ceil(innerWidth / 3)
-  const h = canvas.height = Math.ceil(innerHeight / 3)
-  const sky = c.createLinearGradient(0, 0, 0, h)
-  sky.addColorStop(0, '#101535')
-  sky.addColorStop(0.65, '#2c3571')
-  sky.addColorStop(1, '#59539a')
-  c.fillStyle = sky
-  c.fillRect(0, 0, w, h)
-  for (let i = 1; i < w; i++) {
-    const x = i * 733 % w, y = Math.floor((Math.sin(i * 97) + 1) * h * 0.48)
-    c.fillStyle = i % 3 ? '#6573a2' : '#becafa'
-    c.fillRect(x, y, 1, 1)
-    if (i % 13 === 0) {
-      c.fillRect(x - 1, y, 3, 1)
-      c.fillRect(x, y - 1, 1, 3)
-    }
+  c.scale(scale,scale)
+  c.fillStyle = '#070b1b'
+  c.fillRect(0,0,w,h)
+  glow(c, .1*w, .1*h, .58*w, '#1c3056ac')
+  glow(c, .9*w, .9*h, .66*w, '#32165689')
+  stars(c, w, h, Math.floor(w*h/3900))
+}
+
+function planet(c) {
+  c.save()
+  c.translate(112, 14)
+  c.rotate(-.31)
+  glow(c, 0, 0, 144, '#bd63fbbb')
+  oval(c, 0, 0, 115, 18, null, '#c5afff93', 3)
+  oval(c, 0, 0, 105, 15, null, '#ffcda6bb', 7)
+  const globe = new Path2D()
+  globe.arc(0,0,66,0,Math.PI*2)
+  shape(c,globe,gradient(c,-64,67,'#fff5ad','#ff9794','#c65dc6','#5a37af'),'#f8bfff',2)
+  c.save()
+  c.clip(globe)
+  for (let i=0; i<13; i++) {
+    const y = -54+i*10
+    shape(c,'M-75 '+y+'q75 18 150 -3',null,i%3 ? '#692aaa42' : '#ffd9a947',i%3+2)
   }
-  for (const [base, color] of [[0.72,'#2c3266'],[0.82,'#202853'],[0.94,'#141b40']]) {
-    c.fillStyle = color
-    for (let x = 0; x < w; x++) {
-      const t = x + base * 2000
-      const y = Math.floor(h * base + 10 * Math.cos(t / 22) + 4 * Math.sin(t / 8))
-      c.fillRect(x,y,1,h)
-      if (x % 6) continue
-      const size = 3 + Math.round(2 * (Math.cos(t) + 1))
-      for (let j = 0; j < size; j++) c.fillRect(x - j, y - (size - j) * 3, j * 2 + 1, j + 4)
-    }
+  const shade = c.createRadialGradient(47,-12,12,40,-22,111)
+  shade.addColorStop(0,'#fff1b521')
+  shade.addColorStop(.65,'#56299a66')
+  shade.addColorStop(1,'#150f54e8')
+  shape(c,globe,shade)
+  c.restore()
+  for (const [rx,ry,color,width] of [[107,15,'#ffd5b2',6],[115,19,'#f3cfff',2],[94,12,'#ff88c7',2]]) {
+    const ring = new Path2D()
+    ring.ellipse(0,0,rx,ry,0,0,Math.PI)
+    shape(c,ring,null,color,width)
   }
+  c.restore()
+}
+
+function boulder(c,x,y,r) {
+  c.save()
+  c.translate(x,y)
+  c.scale(r/30,r/30)
+  oval(c, 0, 9, 34, 17, '#080e205e')
+  shape(c,'M-29 7L-21 -12L-6 -20L12 -17L27 -3L29 10L15 19L-10 20Z','#10142e')
+  shape(c,'M-29 5L-21 -12L-6 -20L12 -17L26 -3L8 3L-14 3Z','#4a4676')
+  shape(c,'M-29 5L-12 -4L-2 -2L-10 16L-24 12Z','#35325c')
+  shape(c,'M-12 -4L-6 -20L12 -17L20 -7L0 -2Z','#625989')
+  shape(c,'M-29 5L-21 -12L-6 -20L12 -17L-3 -16L-17 -9Z','#8473a9')
+  shape(c,'M-2 -2L20 -7L26 -3L12 9L-10 16Z','#252445')
+  c.restore()
+}
+
+function crystals(c,x,y,size,aqua=false) {
+  const colors = aqua ? ['#9bffff','#3cfced','#1094ce','#203381'] : ['#ffe0ff','#fa8eff','#ac4af4','#50229e']
+  const [shine,light,mid,dark] = colors
+  c.save()
+  c.translate(x,y)
+  c.scale(size,size)
+  glow(c,0,-12,70,light+'55')
+  boulder(c,0,0,28)
+  for (const [dx,dy,h,lean] of [[-10,0,38,-.65],[7,-4,53,.4],[-3,2,66,-.12],[10,6,29,.9],[-12,7,23,-.5]]) {
+    c.save()
+    c.translate(dx,dy)
+    c.rotate(lean)
+    c.scale(h/50,h/50)
+    shape(c, 'M-8 -8L-10 -36L0 -50L10 -36L8 -7L0 0Z',gradient(c,-50,0,light,mid,dark),'#1a123e',1.5)
+    shape(c, 'M0 -50L-10 -36L-3 -32L10 -36Z',shine)
+    shape(c, 'M0 -50L-3 -32L10 -36Z',light)
+    shape(c, 'M-10 -36L-3 -32L0 -1L-8 -8Z',gradient(c,-36,0,light,mid))
+    shape(c, 'M-3 -32L10 -36L7 -9L4 -23Z',mid)
+    shape(c, 'M-10 -36L-3 -32L0 -3',null,shine,1.1)
+    c.restore()
+  }
+  glow(c,1,-36,36,light+'4a')
+  for (const [px,py] of [[-27,-41],[14,-65],[31,-30],[-13,-22]]) {
+    shape(c,'M'+px+' '+py+'l1 4 3 1 -3 1 -1 4 -1 -4 -3 -1 3 -1Z',shine)
+  }
+  c.restore()
+}
+
+function crater(c,x,y,r) {
+  c.save()
+  c.translate(x,y)
+  c.scale(1,.57)
+  oval(c,0,0,r,r,'#414169','#171c3c',2)
+  oval(c,0,-3,r*.93,r*.93,gradient(c,-r,r,'#13162e','#36315a'))
+  oval(c,0,-2,r*.75,r*.75,gradient(c,-r,r,'#12152a','#272344'))
+  c.restore()
+}
+
+function track(c) {
+  const path = new Path2D()
+  const points = RULES.path
+  path.moveTo(...points[0])
+  for (let i=1; i<points.length-1; i++) {
+    path.arcTo(...points[i], ...points[i+1], 37)
+  }
+  path.lineTo(...points.at(-1))
+  c.save()
+  c.translate(0,6)
+  shape(c,path,null,'#0d102de0',82)
+  c.translate(0,-6)
+  c.shadowColor = '#29c5f8'
+  c.shadowBlur = 22
+  shape(c,path,null,'#111933',76)
+  c.shadowBlur = 0
+  shape(c,path,null,'#64749f',70)
+  shape(c,path,null,'#17203e',66)
+  shape(c,path,null,'#49d2f5',60)
+  shape(c,path,null,'#203359',56)
+  shape(c,path,null,'#354974',48)
+  c.lineCap = 'butt'
+  c.setLineDash([2,32])
+  shape(c,path,null,'#192b4a80',53)
+  c.setLineDash([11,57])
+  shape(c,path,null,'#bcfaff',61)
+  shape(c,path,null,'#354974',54)
+  c.setLineDash([7,11])
+  shape(c,path,null,'#a9c8f358',2.5)
+  c.restore()
+  for (const [x,y,a] of [[138,135,0],[180,232,1],[180,348,1],[290,423,0],[402,320,-1],[402,204,-1],[536,123,0],[672,214,1],[672,313,1],[756,378,0]]) {
+    c.save()
+    c.translate(x,y)
+    c.rotate(a*Math.PI/2)
+    shape(c,'M-8 -9L0 0L-8 9M2 -9L10 0L2 9',null,'#a2e6ff',4)
+    c.restore()
+  }
+}
+
+function reactor(c) {
+  c.save()
+  c.translate(847,378)
+  glow(c,0,0,80,'#26e5ff8a')
+  const armor = steel(c)
+  shape(c,'M-42 -22L-21 -44H21L42 -22V24L21 46H-21L-42 24Z',armor,ink,4)
+  shape(c,'M-38 -18L-19 -38H19L38 -18V18L19 38H-19L-38 18Z','#101c39','#6488ac',2)
+  oval(c,0,0,30,30,'#0c234c','#52eeff',3)
+  glow(c,0,0,39,'#36eeffdf')
+  shape(c,'M0 -21L18 -13V2Q17 14 0 23Q-17 14 -18 2V-13Z',gradient(c,-20,21,'#abffff','#11cdea','#306ffc'),'#f1ffff',2.6)
+  shape(c,'M0 -16L13 -10V1Q12 10 0 17Z','#1369dcd1')
+  for (const dy of [-36,36]) {
+    c.save()
+    c.translate(0,dy)
+    shape(c,'M-25 -7H25L19 7H-19Z',armor,ink,2)
+    shape(c,'M-13 0H13',null,ink,6)
+    shape(c,'M-13 0H13',null,'#50fffa',3)
+    c.restore()
+  }
+  c.restore()
+}
+
+function landscape() {
+  return surface(900,576,c=>{
+    const rand = randomSequence(3307)
+    c.fillStyle = gradient(c,0,576,'#161440','#38246a','#071832')
+    c.fillRect(0,0,900,576)
+    glow(c,690,5,250,'#405af5a6')
+    stars(c,900,576,760)
+    planet(c)
+    const island = new Path2D('M-10 95L40 73L94 89L135 71L209 66L255 24L315 16L384 47L467 31L501 45L574 30L660 51L700 43L737 66L835 28L920 64V530L843 521L816 563L738 568L695 605H249L193 564L78 549L46 516L-12 502Z')
+    c.save()
+    c.translate(0,28)
+    shape(c,island,'#0b0c20','#141336',7)
+    c.translate(0,-28)
+    shape(c,island,gradient(c,40,550,'#35305d','#24274c','#272449','#39305b'),'#615689',6)
+    c.clip(island)
+    for(let i=0;i<260;i++) {
+      const x=rand()*900, y=rand()*576
+      c.fillStyle = i%2 ? '#6c528514' : '#0a1c3c17'
+      c.beginPath()
+      c.moveTo(x,y)
+      c.lineTo(x+rand()*110,y+rand()*26)
+      c.lineTo(x+rand()*80,y+rand()*90)
+      c.fill()
+    }
+    for(let i=0;i<2200;i++) {
+      const x=rand()*900, y=rand()*576, r=rand()**3*2+.4
+      oval(c,x,y,r,r*.64,i%2 ? '#baaff52b' : '#15102b66')
+    }
+    for(const args of [[70,350,30],[228,514,23],[300,214,30],[315,244,9],[531,322,23],[614,216,12],[476,394,13],[570,485,37],[616,514,13],[836,214,23],[832,480,14],[216,105,11]]) crater(c,...args)
+    for (let i=0; i<85; i++) boulder(c,rand()*900,rand()*576,rand()*9+3)
+    c.restore()
+    for(const [x,y,r] of [[9,463,52],[36,500,35],[70,532,32],[170,547,44],[320,554,37],[753,545,43],[809,531,53],[873,516,41],[880,84,41],[839,62,28],[216,76,23],[338,49,34],[590,55,26],[715,69,34],[597,303,24],[273,362,25],[24,291,28],[474,485,26],[853,273,27]]) {
+      boulder(c,x,y,r)
+      boulder(c,x+r*.74,y+r*.33,r*.55)
+    }
+    track(c)
+    for (const args of [[28,433,1.3],[124,537,.8,true],[266,541,1.05],[324,379,.83,true],[247,248,.52],[347,77,.75],[477,75,.6,true],[569,300,1.18],[502,530,.78,true],[800,517,1.4],[870,319,.88,true],[848,119,1.14],[29,226,.7,true],[634,554,.55]]) crystals(c,...args)
+    glow(c,12,135,68,'#ff188caa')
+    oval(c,6,135,20,48,'#8c2cb2','#ff57d0',5)
+    oval(c,6,135,15,42,'#ff77f9','#ffecff',3)
+    reactor(c)
+  })
 }

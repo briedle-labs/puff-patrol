@@ -2,18 +2,22 @@ const RULES = {
   gold: 150,
   lives: 20,
   waveBonus: 12,
+  // After victory, replay the last four waves with tougher ships each round.
+  endless: { repeat: 4, extraHealth: 0.3 },
   safeEntryPixels: 66,
+  // Tower kills charge one orbital strike. The blast never charges itself.
+  strike: { charge: 12, damage: 48, radius: 125 },
 
   // Each upgrade costs the same as the tower. Damage lists levels 1, 2 and 3.
   // Range is in pixels. Interval is the wait in seconds between shots.
   towers: {
-    dart:   { name: 'Dart',   cost: 60,  range: 150, damage: [2, 4, 6],  interval: 0.3 },
+    dart:   { name: 'Pulse',   cost: 60,  range: 150, damage: [2, 4, 6],  interval: 0.3 },
     cannon: { name: 'Cannon', cost: 90,  range: 165, damage: [6, 12, 20], interval: 1.2, splash: 95 },
-    frost:  { name: 'Frost',  cost: 75,  range: 145, damage: [3, 6, 9],  interval: 0.6, slow: 0.45, duration: 1.5 },
-    storm:  { name: 'Storm',  cost: 115, range: 160, damage: [3, 6, 10], interval: 0.6, chain: 4, reach: 120 }
+    frost:  { name: 'Cryo',  cost: 75,  range: 145, damage: [3, 6, 9],  interval: 0.6, slow: 0.45, duration: 1.5 },
+    storm:  { name: 'Tesla',  cost: 115, range: 160, damage: [3, 6, 10], interval: 0.6, chain: 4, reach: 120 }
   },
 
-  // A pop earns gold. An escape costs lives. Speed is pixels per second.
+  // Downed ships earn credits (gold). Leaks cost shields (lives). Speed is pixels per second.
   enemies: {
     red:    { hp: 6,   speed: 90,  gold: 3, lives: 1 },
     blue:   { hp: 16,  speed: 80,  gold: 5, lives: 2 },
@@ -22,7 +26,7 @@ const RULES = {
     boss:   { hp: 885, speed: 64,  gold: 100, lives: 20 }
   },
 
-  // Each row is a wave. Gap is the wait in seconds after each balloon.
+  // Each row is a wave. Gap is the wait in seconds after each ship.
   waves: [
     [{ type: 'red', count: 12, gap: 0.62 }],
     [{ type: 'red', count: 10, gap: 0.8 }, { type: 'blue', count: 5, gap: 1.4 }],

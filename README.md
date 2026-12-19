@@ -1,18 +1,20 @@
-# Puff Patrol
+# Xeno Watch
 
 [Play in your browser](https://briedle-labs.github.io/puff-patrol/) · [Download source ZIP](https://github.com/briedle-labs/puff-patrol/archive/refs/heads/main.zip)
 
-Protect the castle at Willow Bend through 12 waves of balloons. Start with a Dart tower near the first bend. Spend the gold you earn on upgrades, or save for a Storm tower to catch groups. Keep an eye out for the purple boss.
+Defend Vega Rift from 12 waves of alien ships. Place a Pulse tower near the first bend and a Cannon around the next turn. Spend credits to upgrade your defenses before the mothership arrives. If it reaches your base, it drains all 20 shields.
+
+Charge **Orbital strike** with 12 tower kills. Fire it when a group rounds a bend to catch ships on both sides of the turn. After wave 12, **Continue in endless mode** keeps your towers and shields. Each new fleet gains another 30% of its base health.
 
 ## Play offline
 
-Choose **Download game** under the [map](https://briedle-labs.github.io/puff-patrol/). Double-click **Puff Patrol.html** to start a fresh game in your browser. The file includes the code, artwork, sounds, and font. You can play and edit it offline without a GitHub account.
+Choose **Download game** under the [map](https://briedle-labs.github.io/puff-patrol/). Double-click **Xeno Watch.html** to start a fresh game in your browser. The file includes the code, artwork, sounds, and font. You can play and edit it offline without a GitHub account.
 
 ## Try your first change
 
 1. Open the saved HTML file in a text editor.
 2. Search for `const RULES`. Change the first `gold` value to `500` and save.
-3. Refresh your local game. You now have 500 gold. Build one of each tower before the first wave.
+3. Refresh your local game. You now have 500 credits. Build one of each tower before the first wave.
 
 Try another edit. In the first row of `waves`, change `'red'` to `'yellow'`. Refresh the game and watch how much faster the first wave moves.
 
@@ -24,7 +26,7 @@ Pick one prompt, then refresh your local game to see what changed.
 
 > Give the Cannon a bigger blast radius at level 3. Show the new radius when I select the tower. Keep levels 1 and 2 the same.
 
-> Add a rainbow balloon on wave 5. When it pops, spawn three red balloons a short distance apart at the same spot on the path. Show me how to change the number of balloons it releases.
+> On wave 5, send a carrier that releases three tiny alien scouts when destroyed. Space them out along the path. Show me how to change the squad size.
 
 > Add a second map with a different route and new tower sites. Let me pick my map before wave 1. Keep both maps playable offline.
 
@@ -38,6 +40,7 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 | Upgrade or sell | Tap a tower on the map. |
 | Start a wave | Press **Start wave** or Space. |
 | Pause or resume | Use the pause button or Space during play. |
+| Orbital strike | After 12 tower kills, press Q or tap **Orbital strike** to hit the lead ship and its neighbors. Save it for a bend. |
 | Speed up | Tap **1×** to cycle through three speeds. |
 | Restart | Pause and choose **Restart game**. |
 | Keyboard | Press 1 through 4 to pick a tower. Press Escape to cancel. |
@@ -46,10 +49,10 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 
 | File | What to change |
 | --- | --- |
-| [rules.js](rules.js) | Starting resources, prices, attacks, balloons, waves, and map coordinates |
-| [game.js](game.js) | How balloons move, towers aim, and waves end |
-| [sprites.js](sprites.js) | Pixel art for towers, balloons, and icons |
-| [landscape.js](landscape.js) | Terrain, bridge, castle, and sky |
+| [rules.js](rules.js) | Starting resources, prices, attacks, ships, waves, and map coordinates |
+| [game.js](game.js) | How ships move, towers aim, and waves end |
+| [sprites.js](sprites.js) | Vector art for towers, ships, and icons |
+| [landscape.js](landscape.js) | Terrain, route, reactor, and sky |
 | [display.js](display.js) | Animations, effects, and range previews |
 | [play.js](play.js) | Buttons, sound, and game clock |
 | [download.js](download.js) | How the website packs the game into one HTML file |
@@ -59,4 +62,4 @@ The game runs entirely in the browser. Each refresh starts a new run. The game m
 
 If you have Node.js 22 or newer, run `node --test game.test.cjs` in this folder. [The tests](game.test.cjs) play through a win and a loss without opening a browser. Playing the game requires only a browser.
 
-The [Jersey 10 font](https://github.com/google/fonts/tree/main/ofl/jersey10) ships under the [SIL Open Font License](fonts/OFL.txt).
+The [Oxanium font](https://github.com/google/fonts/tree/main/ofl/oxanium) uses a default weight of 700 in this game and ships under the [SIL Open Font License](fonts/OFL.txt).

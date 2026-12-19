@@ -3,14 +3,27 @@ const Game = (() => {
 
   function newGame() {
     return {
-      phase: 'ready', gold: rules.gold, lives: rules.lives, wave: 0, pops: 0,
+      phase: 'ready', gold: rules.gold, lives: rules.lives, wave: 0, pops: 0, charge: 0,
       towers: rules.pads.map(() => null), enemies: [], queue: [], delay: 0
     }
   }
 
+  function continueEndless(s) {
+    if (s.phase !== 'won') return false
+    s.phase = 'ready'
+    return true
+  }
+
+  function wavePlan(number) {
+    const count = rules.waves.length
+    if (number <= count) return rules.waves[number - 1]
+    const repeat = Math.min(count, rules.endless.repeat)
+    return rules.waves[count - repeat + (number - count - 1) % repeat]
+  }
+
   function start(s) {
-    if (s.phase !== 'ready' || s.wave >= rules.waves.length) return false
-    const groups = rules.waves[s.wave]
+    if (s.phase !== 'ready') return false
+    const groups = wavePlan(s.wave + 1)
     s.queue = groups.flatMap(group => Array(group.count).fill(group))
     s.delay = 0
     s.wave++
@@ -81,10 +94,47 @@ const Game = (() => {
     return false
   }
 
+  function inView(enemy) {
+    return enemy.hp > 0 && enemy.distanceAlongPath >= rules.safeEntryPixels
+  }
+
+  function hit(s, enemy, shot, events) {
+    enemy.hp -= shot.damage
+    if (shot.slow) {
+      enemy.chill = shot.duration
+      enemy.slow = shot.slow
+    }
+    if (enemy.hp > 0) return
+    const { type, x, y } = enemy
+    if (shot !== rules.strike) s.charge = Math.min(rules.strike.charge, s.charge + 1)
+    s.pops++
+    s.gold += rules.enemies[type].gold
+    events.push({ kind: 'pop', type, x, y })
+  }
+
+  function strikeTarget(s) {
+    if (s.phase === 'running' && s.charge >= rules.strike.charge) return s.enemies.find(inView)
+  }
+
+  function strike(s) {
+    const target = strikeTarget(s)
+    if (!target) return []
+    const { x, y } = target
+    const events = [{ kind: 'strike', x, y }]
+    s.charge = 0
+    for (const enemy of s.enemies) {
+      if (inView(enemy) && Math.hypot(enemy.x - x, enemy.y - y) <= rules.strike.radius) {
+        hit(s, enemy, rules.strike, events)
+      }
+    }
+    s.enemies = s.enemies.filter(enemy => enemy.hp > 0)
+    return events
+  }
+
   function fire(s, pad, tower, events) {
     const shot = stats(tower)
     const [x, y] = rules.pads[pad]
-    const visible = s.enemies.filter(e => e.hp > 0 && e.distanceAlongPath >= rules.safeEntryPixels)
+    const visible = s.enemies.filter(inView)
     const first = visible.find(e => Math.hypot(e.x - x, e.y - y) <= shot.range)
     if (!first) return
 
@@ -105,25 +155,16 @@ const Game = (() => {
     tower.cooldown += shot.interval
     let from = null
     for (const enemy of targets) {
-      const { type, x, y } = enemy
+      const { x, y } = enemy
       if (enemy === first || shot.chain) {
         events.push({ kind: 'shot', pad, x, y, from })
         from = { x, y }
       }
-      enemy.hp -= shot.damage
-      if (shot.slow) {
-        enemy.chill = shot.duration
-        enemy.slow = shot.slow
-      }
-      if (enemy.hp <= 0) {
-        s.pops++
-        s.gold += rules.enemies[type].gold
-        events.push({ kind: 'pop', type, x, y })
-      }
+      hit(s, enemy, shot, events)
     }
   }
 
-  function closestToCastleFirst(a, b) {
+  function closestToBaseFirst(a, b) {
     return b.distanceAlongPath - a.distanceAlongPath
   }
 
@@ -134,7 +175,8 @@ const Game = (() => {
     s.delay -= dt
     if (s.queue.length && s.delay <= 0) {
       const group = s.queue.shift()
-      const hp = rules.enemies[group.type].hp
+      const extra = Math.max(0, s.wave - rules.waves.length) * rules.endless.extraHealth
+      const hp = Math.round(rules.enemies[group.type].hp * (1 + extra))
       s.enemies.push({ type: group.type, hp, maxHp: hp, distanceAlongPath: 0, chill: 0 })
       s.delay += group.gap
     }
@@ -151,7 +193,7 @@ const Game = (() => {
       return events
     }
 
-    s.enemies.sort(closestToCastleFirst)
+    s.enemies.sort(closestToBaseFirst)
     s.towers.forEach((tower, pad) => {
       if (!tower) return
       if (tower.cooldown > 0) tower.cooldown -= dt
@@ -165,7 +207,7 @@ const Game = (() => {
     return events
   }
 
-  return { newGame, start, build, upgrade, sell, stats, tick }
+  return { newGame, start, continueEndless, wavePlan, build, upgrade, sell, stats, strikeTarget, strike, tick }
 })()
 
 if (typeof module !== 'undefined') module.exports = Game

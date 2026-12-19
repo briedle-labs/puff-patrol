@@ -20,7 +20,7 @@ async function offlineGame() {
 
   const stylesheet = page.querySelector('link[rel="stylesheet"]')
   const scripts = [...page.querySelectorAll('script[src]')]
-  const fontPath = 'fonts/Jersey10-Regular.ttf'
+  const fontPath = 'fonts/Oxanium.ttf'
   const [css, font, license, ...sources] = await Promise.all([
     readAsset(stylesheet.getAttribute('href')).then(r => r.text()),
     embeddedFont(fontPath),
@@ -49,10 +49,10 @@ if (location.protocol !== 'file:') {
     try {
       const link = document.createElement('a')
       link.href = URL.createObjectURL(await offlineGame())
-      link.download = 'Puff Patrol.html'
+      link.download = 'Xeno Watch.html'
       link.click()
       setTimeout(() => URL.revokeObjectURL(link.href), 30000)
-      toast('Open Puff Patrol.html to play offline')
+      toast('Open Xeno Watch.html to play offline')
     } catch {
       toast('Download failed. Connect and try again.')
     } finally {
