@@ -14,6 +14,7 @@
   <script defer src="landscape.js"></script>
   <script defer src="display.js"></script>
   <script defer src="play.js"></script>
+  <script defer id="downloader" src="download.js"></script>
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
@@ -56,7 +57,10 @@
     <footer>
       <span class="map"><svg viewBox="0 0 24 24"><path d="m2 5 6-2 8 2 6-2v16l-6 2-8-2-6 2zm6-2v16m8-14v16"/></svg>Willow Bend</span>
       <span id="hint" aria-live="polite"></span>
-      <button id="remix"><svg viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>Make it yours</button>
+      <div class="tools">
+        <button id="download" hidden title="Save one HTML file for offline play"><svg viewBox="0 0 24 24"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>Download game</button>
+        <button id="remix"><svg viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>Make it yours</button>
+      </div>
     </footer>
   </main>
   <dialog id="modal" aria-labelledby="modalTitle">
