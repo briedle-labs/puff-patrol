@@ -6,6 +6,12 @@ Defend Vega Rift from 12 waves of alien ships. Place a Pulse tower near the firs
 
 Charge **Orbital strike** with 12 tower kills. Fire it when a group rounds a bend to catch ships on both sides of the turn. After wave 12, **Continue in endless mode** keeps your towers and shields. Each new fleet gains another 30% of its base health.
 
+## A one-tower challenge
+
+Can you get **five ships in one shot** and finish the first wave with **all 20 shields**? Place a single Cannon and choose **Swarm**. Try a different bend if you get four.
+
+Swarm sends the same ships closer together. A perfect wave with a five-ship shot earns 20 extra credits. The challenge is optional on each wave. **Start wave** keeps the usual spacing.
+
 ## Play offline
 
 Choose **Download game** under the [map](https://briedle-labs.github.io/puff-patrol/). Double-click **Xeno Watch.html** to start a fresh game in your browser. The file includes the code, artwork, sounds, and font. You can play and edit it offline without a GitHub account.
@@ -15,6 +21,8 @@ Choose **Download game** under the [map](https://briedle-labs.github.io/puff-pat
 1. Open the saved HTML file in a text editor.
 2. Search for `const RULES`. Change the first `gold` value to `500` and save.
 3. Refresh your local game. You now have 500 credits. Build one of each tower before the first wave.
+
+Want to experiment with Swarm? Find `swarm` in the rules and change `gapScale` from `0.5` to `0.8`. That gives your tower more time between ships, but makes it harder to catch five in one blast.
 
 Try another edit. In the first row of `waves`, change `'red'` to `'yellow'`. Refresh the game and watch how much faster the first wave moves.
 
@@ -39,8 +47,9 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 | Build | Pick a tower and tap a +, or pick the site first. |
 | Upgrade or sell | Tap a tower on the map. |
 | Start a wave | Press **Start wave** or Space. |
+| Swarm | Choose **Swarm** or press S to send a tighter formation. |
 | Pause or resume | Use the pause button or Space during play. |
-| Orbital strike | After 12 tower kills, press Q or tap **Orbital strike** to hit the lead ship and its neighbors. Save it for a bend. |
+| Orbital strike | After 12 tower kills, press Q or tap **Orbital strike** to hit the lead ship and its neighbors. The number beside the ready strike shows how many ships are in range. |
 | Speed up | Tap **1×** to cycle through three speeds. |
 | Restart | Pause and choose **Restart game**. |
 | Keyboard | Press 1 through 4 to pick a tower. Press Escape to cancel. |
@@ -49,7 +58,7 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 
 | File | What to change |
 | --- | --- |
-| [rules.js](rules.js) | Starting resources, prices, attacks, ships, waves, and map coordinates |
+| [rules.js](rules.js) | Starting resources, prices, attacks, ships, waves, Swarm settings, and map coordinates |
 | [game.js](game.js) | How ships move, towers aim, and waves end |
 | [sprites.js](sprites.js) | Vector art for towers, ships, and icons |
 | [landscape.js](landscape.js) | Terrain, route, reactor, and sky |
@@ -61,5 +70,7 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 The game runs entirely in the browser. Each refresh starts a new run. The game makes no requests to an AI service.
 
 If you have Node.js 22 or newer, run `node --test game.test.cjs` in this folder. [The tests](game.test.cjs) play through a win and a loss without opening a browser. Playing the game requires only a browser.
+
+Agents can use the [Xeno Watch verification skill](.agents/skills/verify-xeno-watch/SKILL.md) to play the game in an isolated browser, check the layout and test offline edits. The verification tools are optional for players.
 
 The [Oxanium font](https://github.com/google/fonts/tree/main/ofl/oxanium) uses a default weight of 700 in this game and ships under the [SIL Open Font License](fonts/OFL.txt).

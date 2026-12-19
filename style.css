@@ -24,7 +24,7 @@ body {
   padding: 20px 2.4vw;
 }
 #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1 }
-main { width: min(95.2vw, max(970px, 202svh - 319px), 1400px); max-width: 100%; container-type: inline-size }
+main { width: min(95.2vw, max(720px, 168svh - 79px), 2120px); max-width: 100%; container-type: inline-size }
 h1,h2,p { margin: 0 }
 button,.button {
   display: flex;
@@ -118,8 +118,16 @@ h2 { font-size: 1.14em; font-weight: 800; letter-spacing: -.03em }
 .price canvas { width: 1.02em }
 kbd { font: 700 .71em/1.44 Oxanium,sans-serif; border: 1px solid #465575; border-radius: .33em; text-align: center; color: #acbcdd; background: #0b132a8c; width: 1.54em }
 .card kbd { position: absolute; right: .6cqw; top: .55cqw }
+#fleet, #fleet span, #commands, #powers { display: flex; align-items: center; gap: .6cqw }
+#fleet { color: #d6e4ff; font-size: .86em; font-weight: 700 }
+#fleet::before { content: "Incoming"; font-size: .85em; color: var(--muted); font-weight: 600 }
+#fleet:has(span:nth-child(3))::before { display: none }
+#fleet span { gap: .12em }
+#fleet canvas { width: 1.68em }
+#commands { flex-direction: column; align-items: stretch }
+#powers { height: 3.48cqw }
 #strike {
-  gap: .44em; height: 3.48cqw; font-size: .84em; font-weight: 700;
+  flex: 1; gap: .38em; height: 100%; font-size: .81em; font-weight: 700;
   background: linear-gradient(90deg,#593786 var(--power),#1e2141 var(--power)); border-color: #64498b; color: #e3c9ff;
 }
 #strike:enabled { border-color: #f5bfff; box-shadow: 0 0 14px #bc45fd55; color: white }
@@ -127,8 +135,14 @@ kbd { font: 700 .71em/1.44 Oxanium,sans-serif; border: 1px solid #465575; border
 #charge { font-weight: 800; font-size: .94em }
 #strike kbd { color: #ecd9ff; border-color: #9378a8 }
 #controls { gap: .65cqw; height: 4.46cqw }
-#controls button { height: 100%; font-size: 1.02em; font-weight: 800 }
-#speed { width: 22% }
+#controls button { height: 100%; font-size: .94em; font-weight: 800 }
+#swarm { flex: .88; background: linear-gradient(160deg,#8a295b,#551f52); border-color: #ee619e; box-shadow: 0 3px #430e37; gap: .25em }
+#swarm i { width: 1.63em; transform: rotate(-10deg) }
+#swarm:disabled { border-color: #425580; background: #1c2944; box-shadow: none; color: #dfeaff }
+#swarm:disabled i { display: none }
+#swarm.bonus { color: var(--lime); border-color: #799e55 }
+#swarm:enabled #swarmText::after { content: "Closer ships"; display: block; font: 500 .72em/1.2 system-ui,sans-serif; color: #ffcee7 }
+#speed { height: 100%; width: 20% }
 .primary { background: linear-gradient(#ceff7b,#a3eb43); border: 1px solid #d4ff8a; box-shadow: 0 3px #538425; color: #15260c; font-weight: 800 }
 #start { flex: 1 }
 #start:disabled { background: linear-gradient(90deg,#245656 var(--progress),#203550 var(--progress)); color: #aef9f3; box-shadow: none; border-color: #427077 }
@@ -158,16 +172,36 @@ dialog h2 { font-size: 27px; margin-bottom: 18px }
 .badge canvas { width: 60px }
 .badge canvas:only-child { width: 114px }
 @media (max-width: 980px) {
-  main { width: 95.2vw }
   .desc { font-size: 1.28cqw }
   .card kbd,#strike kbd { display: none }
   aside { font-size: 1.7cqw }
   #shop { gap: .5cqw }
   .tools { gap: .8em }
 }
-@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
+/* Let the board take the full row when the screen has room for a dock. */
+@media (min-width: 761px) and (max-aspect-ratio: 5/4) and (aspect-ratio > 4/5) {
+  main { width: min(95.2vw, 104svh - 57px, 2240px) }
+  .game { flex-direction: column; gap: 1cqw }
+  .frame,aside { width: 100% }
+  #fleet:has(span:nth-child(3))::before { display: block }
+  aside { padding: 1cqw 1.25cqw 1.25cqw; gap: .85cqw; font-size: clamp(15px,1.58cqw,28px) }
+  .heading { height: max(28px,2.6cqw) }
+  #shop { grid-template-columns: repeat(4,1fr); grid-template-rows: auto; gap: 1cqw }
+  .card { padding: .57cqw; gap: .6cqw }
+  .portrait { width: 7.15cqw }
+  .desc { font-size: max(11px,1.12cqw) }
+  #commands { display: grid; grid-template-columns: 4fr 6fr; gap: 1cqw }
+  #powers,#controls { height: max(40px,4.25cqw); gap: .8cqw }
+  #strike { font-size: .94em }
+  #controls button { font-size: 1.06em }
+  #upgrade { height: max(70px,8.45cqw); flex: none; flex-direction: row; gap: 2.6cqw }
+  #upgrade .portrait { width: 7cqw }
+  #upgrade button { width: 21%; padding: .85em .4em }
+  #cancel { font-size: 1.25em }
+}
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
   body { padding: 10px 2vw; align-content: safe center }
-  main { width: min(96vw, max(380px, 57svh), 760px) }
+  main { width: min(96vw, max(380px, 57svh), 1050px) }
   header { flex-wrap: wrap; gap: 2cqw; margin: 1.5cqw 1cqw 2.8cqw }
   h1 { font-size: clamp(20px,5.8cqw,30px) }
   nav { gap: 1.2cqw }
@@ -181,7 +215,8 @@ dialog h2 { font-size: 27px; margin-bottom: 18px }
   #board { border-radius: 3cqw }
   #pads button { width: max(10%,40px) }
   aside { padding: 2.5cqw; gap: 2cqw; font-size: clamp(15px,4cqw,20px) }
-  .heading { height: 6cqw }
+  .heading { height: max(24px,6cqw) }
+  #fleet { gap: 1.4cqw }
   h2 { font-size: 1.04em }
   #shop { grid-template-columns: repeat(4,1fr); grid-template-rows: auto; gap: 1.5cqw }
   .card { flex-direction: column; gap: 0; text-align: center; border-radius: 2.5cqw; padding: 1cqw 0 1.8cqw; justify-content: center }
@@ -191,7 +226,9 @@ dialog h2 { font-size: 27px; margin-bottom: 18px }
   .desc { display: none }
   #hint { line-height: 1.35 }
   .price { font-size: .91em }
-  #strike { height: max(38px,9cqw); font-size: .95em }
+  #commands,#powers { gap: 2cqw }
+  #powers { height: max(38px,9cqw) }
+  #strike { font-size: .95em }
   #controls { height: max(46px,11cqw); gap: 2cqw; margin-bottom: .8cqw }
   #upgrade { display: grid; grid-template-columns: 1fr 1fr; text-align: center; gap: 2cqw; min-height: 28cqw }
   #upgrade .portrait { display: none }

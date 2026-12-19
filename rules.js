@@ -2,6 +2,8 @@ const RULES = {
   gold: 150,
   lives: 20,
   waveBonus: 12,
+  // Swarm packs ships closer. Hit the target in one attack and lose no shields for the bonus.
+  swarm: { gapScale: 0.5, minimumGap: 0.24, target: 5, bonus: 20 },
   // After victory, replay the last four waves with tougher ships each round.
   endless: { repeat: 4, extraHealth: 0.3 },
   safeEntryPixels: 66,

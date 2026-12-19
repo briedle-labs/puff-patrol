@@ -4,6 +4,7 @@ const Game = (() => {
   function newGame() {
     return {
       phase: 'ready', gold: rules.gold, lives: rules.lives, wave: 0, pops: 0, charge: 0,
+      swarm: false, entryLives: rules.lives, bestShot: 0, waveBest: 0,
       towers: rules.pads.map(() => null), enemies: [], queue: [], delay: 0
     }
   }
@@ -21,10 +22,13 @@ const Game = (() => {
     return rules.waves[count - repeat + (number - count - 1) % repeat]
   }
 
-  function start(s) {
+  function start(s, swarm = false) {
     if (s.phase !== 'ready') return false
     const groups = wavePlan(s.wave + 1)
     s.queue = groups.flatMap(group => Array(group.count).fill(group))
+    s.swarm = swarm
+    s.entryLives = s.lives
+    s.waveBest = 0
     s.delay = 0
     s.wave++
     s.phase = 'running'
@@ -116,17 +120,35 @@ const Game = (() => {
     if (s.phase === 'running' && s.charge >= rules.strike.charge) return s.enemies.find(inView)
   }
 
-  function strike(s) {
+  function recordShot(s, before, target, events) {
+    const count = s.pops - before
+    if (count <= s.waveBest) return
+    s.waveBest = count
+    s.bestShot = Math.max(s.bestShot, count)
+    if (count >= 3) events.push({kind:'combo', count, x:target.x, y:target.y})
+  }
+
+  function swarmBonus(s) {
+    return s.swarm && s.waveBest >= rules.swarm.target && s.lives === s.entryLives
+      ? rules.swarm.bonus : 0
+  }
+
+  function strikeTargets(s) {
     const target = strikeTarget(s)
     if (!target) return []
-    const { x, y } = target
+    return s.enemies.filter(e => inView(e) &&
+      Math.hypot(e.x - target.x, e.y - target.y) <= rules.strike.radius)
+  }
+
+  function strike(s) {
+    const targets = strikeTargets(s)
+    if (!targets.length) return []
+    const { x, y } = targets[0]
     const events = [{ kind: 'strike', x, y }]
     s.charge = 0
-    for (const enemy of s.enemies) {
-      if (inView(enemy) && Math.hypot(enemy.x - x, enemy.y - y) <= rules.strike.radius) {
-        hit(s, enemy, rules.strike, events)
-      }
-    }
+    const before = s.pops
+    for (const enemy of targets) hit(s, enemy, rules.strike, events)
+    recordShot(s, before, targets[0], events)
     s.enemies = s.enemies.filter(enemy => enemy.hp > 0)
     return events
   }
@@ -153,6 +175,7 @@ const Game = (() => {
     }
 
     tower.cooldown += shot.interval
+    const before = s.pops
     let from = null
     for (const enemy of targets) {
       const { x, y } = enemy
@@ -162,6 +185,7 @@ const Game = (() => {
       }
       hit(s, enemy, shot, events)
     }
+    recordShot(s, before, first, events)
   }
 
   function closestToBaseFirst(a, b) {
@@ -178,7 +202,8 @@ const Game = (() => {
       const extra = Math.max(0, s.wave - rules.waves.length) * rules.endless.extraHealth
       const hp = Math.round(rules.enemies[group.type].hp * (1 + extra))
       s.enemies.push({ type: group.type, hp, maxHp: hp, distanceAlongPath: 0, chill: 0 })
-      s.delay += group.gap
+      const { minimumGap, gapScale } = rules.swarm
+      s.delay += s.swarm ? Math.min(group.gap, Math.max(minimumGap, group.gap * gapScale)) : group.gap
     }
 
     s.enemies = s.enemies.filter(enemy => {
@@ -201,13 +226,13 @@ const Game = (() => {
     })
     s.enemies = s.enemies.filter(enemy => enemy.hp > 0)
     if (s.queue.length === 0 && s.enemies.length === 0) {
-      s.gold += rules.waveBonus
+      s.gold += rules.waveBonus + swarmBonus(s)
       s.phase = s.wave === rules.waves.length ? 'won' : 'ready'
     }
     return events
   }
 
-  return { newGame, start, continueEndless, wavePlan, build, upgrade, sell, stats, strikeTarget, strike, tick }
+  return { newGame, start, continueEndless, wavePlan, build, upgrade, sell, stats, strikeTarget, strikeTargets, strike, swarmBonus, tick }
 })()
 
 if (typeof module !== 'undefined') module.exports = Game

@@ -3,8 +3,8 @@ const assert = require('node:assert/strict')
 const Game = require('./game.js')
 const RULES = require('./rules.js')
 
-function playWave(s) {
-  assert.ok(Game.start(s))
+function playWave(s, swarm = false) {
+  assert.ok(Game.start(s, swarm))
   const events = []
   for (let tick = 0; tick < 120 * 60; tick++) {
     events.push(...Game.tick(s, 1 / 60))
@@ -118,8 +118,11 @@ test('orbital strike carries charge and hits three ships around a bend once', ()
   assert.deepEqual(Game.strike(s), [])
   for (let i = 0; i < 200; i++) Game.tick(s, 1 / 60)
   const before = s.gold
+  const aimed = Game.strikeTargets(s)
   const events = Game.strike(s)
+  assert.equal(aimed.length, 3)
   assert.equal(events[0].kind, 'strike')
+  assert.equal(s.waveBest, 3)
   assert.equal(events.filter(e => e.kind === 'pop').length, 3)
   assert.equal(s.gold, before + 3 * RULES.enemies.red.gold)
   assert.equal(s.charge, 0)
@@ -164,4 +167,53 @@ test('endless mode is a choice after victory and strengthens each new fleet', ()
   const nextBoss = Game.wavePlan(s.wave + 3)
   assert.ok(nextBoss.some(g => g.type === 'boss'))
   assert.deepEqual(Game.wavePlan(s.wave+4), Game.wavePlan(s.wave))
+})
+
+test('swarming rewards a well placed cannon only for a perfect five', () => {
+  function run(swarm) {
+    const s = Game.newGame()
+    Game.build(s, 2, 'cannon')
+    const events = playWave(s, swarm)
+    assert.equal(s.lives, 20)
+    assert.equal(s.pops, 12)
+    assert.equal(events.filter(e => e.kind === 'combo').at(0).count, s.waveBest)
+    return s
+  }
+  const normal = run(false)
+  const packed = run(true)
+  assert.equal(normal.waveBest, 3)
+  assert.equal(packed.waveBest, 5)
+  assert.equal(packed.gold, normal.gold + RULES.swarm.bonus)
+  const nearMiss = Game.newGame()
+  Game.build(nearMiss, 0, 'cannon')
+  playWave(nearMiss, true)
+  assert.equal(nearMiss.waveBest, 4)
+  assert.equal(nearMiss.gold, normal.gold)
+  assert.ok(Game.start(packed))
+  assert.equal(packed.swarm, false)
+  assert.equal(packed.waveBest, 0)
+  assert.equal(packed.bestShot, 5)
+})
+
+test('the same pulse tower stays perfect normally but leaks against a swarm', () => {
+  for (const swarm of [false, true]) {
+    const s = Game.newGame()
+    Game.build(s, 0, 'dart')
+    playWave(s, swarm)
+    assert.equal(s.lives, swarm ? 14 : 20)
+    assert.equal(s.bestShot, 1)
+  }
+})
+
+test('a swarm with a shield leak forfeits the bonus even after a big hit', () => {
+  const s = Game.newGame()
+  Game.build(s, 2, 'cannon')
+  Game.start(s, true)
+  while (s.waveBest < 5 && s.phase === 'running') Game.tick(s, 1 / 60)
+  assert.equal(s.waveBest, 5)
+  Game.sell(s, 2)
+  const gold = s.gold
+  while (s.phase === 'running') Game.tick(s, 1 / 60)
+  assert.ok(s.lives < s.entryLives)
+  assert.equal(s.gold, gold + RULES.waveBonus)
 })

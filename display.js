@@ -42,7 +42,7 @@ function battlefield(canvas) {
         aim[event.pad] = {angle, time}
         effects.push({...event, age:0, type, start, duration:.18})
       } else {
-        effects.push({...event, age:0, duration:.51})
+        effects.push({...event, age:0, duration:event.kind === 'combo' ? 1.05 : .51})
       }
     }
   }
@@ -52,7 +52,20 @@ function battlefield(canvas) {
     const t = e.age/e.duration
     c.save()
     c.globalAlpha = 1-t*t
-    if (kind === 'strike') {
+    if (kind === 'combo') {
+      const text = e.count + ' IN ONE!'
+      const left = Math.min(810,Math.max(90,x))
+      const top = Math.max(28,y-75-t*30)
+      const color = e.count >= RULES.swarm.target ? '#b6ff5c' : '#fff'
+      c.font = '800 24px Oxanium, sans-serif'
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      const badge = new Path2D()
+      badge.roundRect(left-77,top-20,154,40,18)
+      shape(c,badge,ink,color,2)
+      c.fillStyle = color
+      c.fillText(text,left,top+1)
+    } else if (kind === 'strike') {
       const r = RULES.strike.radius * Math.min(1, t*2.3)
       const laser = new Path2D()
       laser.moveTo(x+48,-20)
@@ -114,6 +127,10 @@ function battlefield(canvas) {
   function draw(s,focus,choice,dt,aiming) {
     time += dt
     c.drawImage(ground,0,0,900,576)
+    if (s.swarm && s.phase === 'running') {
+      glow(c,8,135,72,'#ff489bcf')
+      oval(c,6,135,20+Math.sin(time*8)*4,47,null,'#ffaeed',3)
+    }
     if (s.phase === 'ready') {
       const wave = Game.wavePlan(s.wave + 1)
       const next = wave.find(group=>group.type==='boss') || wave[0]
@@ -190,8 +207,9 @@ function battlefield(canvas) {
       const e = effects[i]
       e.age+=dt
       if (e.age >= e.duration) effects.splice(i,1)
-      else effect(e)
+      else if (e.kind !== 'combo') effect(e)
     }
+    for (const e of effects) if (e.kind === 'combo') effect(e)
   }
   return {draw,animate,reset() { effects.length=0; aim.length=0 }}
 }
