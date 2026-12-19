@@ -177,12 +177,13 @@ kbd { position: absolute; top: 0.6cqw; right: 0.65cqw; font: 1.35cqw/1 Jersey; c
 }
 #speed { width: 4.9cqw; }
 footer { gap: 1.5cqw; margin: 1.4cqw 0.5cqw 0; color: var(--muted); }
-.map, #remix { gap: 0.55cqw; font: 2cqw/1 Jersey, monospace; }
+.map, .tools button { gap: 0.55cqw; font: 2cqw/1 Jersey, monospace; }
 footer svg { width: 1.6cqw; height: 1.6cqw; }
 .map { color: var(--paper); }
 #hint { font-size: 1.25cqw; padding-left: 1.5cqw; border-left: 2px solid #475484; }
-#remix { margin-left: auto; background: transparent; border: none; box-shadow: none; color: #b9cffc; }
-#remix:hover { color: white; }
+.tools { margin-left: auto; display: flex; gap: 1.6cqw; }
+.tools button { background: transparent; border: none; box-shadow: none; color: #b9cffc; white-space: nowrap; }
+.tools button:hover { color: white; }
 #upgrade { flex: 1; display: flex; flex-direction: column; gap: 1cqw; justify-content: center; }
 #upgrade .portrait { width: 9cqw; height: 9cqw; align-self: center; --accent: #97c1ff; }
 #upgrade p { font: 1.85cqw/1.1 Jersey; color: var(--muted); text-align: center; }
@@ -250,7 +251,8 @@ dialog #close { width: 38px; height: 38px; position: absolute; top: 24px; right:
   .heading h2 { font-size: 7cqw; }
   footer { flex-direction: column; gap: 3cqw; margin-top: 3cqw; }
   #hint { font-size: 3.8cqw; padding: 0; border: 0; text-align: center; }
-  #remix { margin: 0; font-size: 5cqw; gap: 1.7cqw; }
+  .tools { margin: 0; gap: 6cqw; }
+  .tools button { font-size: 5cqw; gap: 1.7cqw; min-height: 40px; }
   footer svg { width: 4.5cqw; height: 4.5cqw; }
 }
 

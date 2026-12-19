@@ -282,12 +282,23 @@ byId('help').onclick = () => popup('How to play',
   '<p>Each pop earns gold. Tap a tower to upgrade or sell it. Use Cannon on groups, Frost to slow, and Storm to hit several targets.</p>' +
   '<p><b>1 to 4</b> pick towers. <b>Space</b> starts a wave or pauses play. <b>Esc</b> cancels placement.</p>',
   [['Got it', resume]])
-byId('remix').onclick = () => popup('Make it yours',
-  '<p>Download the ZIP, extract it and open <b>index.html</b>. You can play offline. No account or install needed.</p>' +
-  '<p>Open <b>rules.js</b> in a text editor. Change the starting gold to <b>500</b>, save, then refresh the game.</p>' +
-  '<p>Want a bigger change? Open the folder in Codex or Claude Code and try this prompt.</p>' +
-  '<p><b>“Add a rainbow balloon that splits into three red ones when popped. Introduce it on wave 5.”</b></p>',
-  [['Download game', repo + '/archive/refs/heads/main.zip'], ['View code on GitHub', repo]])
+byId('remix').onclick = () => {
+  const download = byId('download')
+  const buttons = [['Download source ZIP', repo + '/archive/refs/heads/main.zip'], ['View code on GitHub', repo]]
+  let file = download ? 'rules.js' : 'this HTML file'
+  if (download && !download.hidden) {
+    file = 'the downloaded HTML file'
+    buttons.unshift(['Download game', () => {
+      resume()
+      download.click()
+    }])
+  }
+  popup('Make it yours',
+    '<p>Open <b>' + file + '</b> in a text editor. Find <b>const RULES</b>, set the starting gold to <b>500</b> and save. Reload your copy to play.</p>' +
+    '<p>Or give the game to Codex or Claude Code and try this prompt.</p>' +
+    '<p><b>“Add a rainbow balloon that splits into three red ones when popped. Introduce it on wave 5.”</b></p>',
+    buttons)
+}
 modal.oncancel = e => { if (ended()) e.preventDefault() }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.phase === 'running' && !modal.open) pause()
