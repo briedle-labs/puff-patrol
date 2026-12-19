@@ -48,7 +48,7 @@ test('invalid purchases and duplicate starts leave the game unchanged', () => {
   assert.equal(s.gold, gold)
 })
 
-test('one cannon blast pops a group after it comes into view', () => {
+test('one cannon blast takes out a group after it comes into view', () => {
   const s = Game.newGame()
   Game.build(s, 0, 'cannon')
   const events = playWave(s)
@@ -57,7 +57,7 @@ test('one cannon blast pops a group after it comes into view', () => {
   assert.equal(s.gold, RULES.gold - RULES.towers.cannon.cost + s.pops * RULES.enemies.red.gold + RULES.waveBonus)
 })
 
-test('storm jumps between balloons and frost slows the leader', () => {
+test('Tesla jumps between ships and Cryo slows the leader', () => {
   const storm = Game.newGame()
   Game.build(storm, 0, 'storm')
   assert.ok(playWave(storm).some(e => e.kind === 'shot' && e.from && e.from.x !== e.x))
@@ -92,7 +92,7 @@ test('a mixed team bought with earned gold can beat the boss', () => {
   assert.equal(Game.start(s), false)
 })
 
-test('undefended balloons cost lives and a loss ends the game', () => {
+test('undefended ships drain shields and a loss ends the game', () => {
   const s = Game.newGame()
   const leaks = playWave(s).filter(e => e.kind === 'leak')
   assert.equal(leaks.length, 12)
@@ -105,4 +105,63 @@ test('undefended balloons cost lives and a loss ends the game', () => {
   assert.equal(Game.build(s, 2, 'dart'), false)
   assert.deepEqual(Game.tick(s, 1 / 60), [])
   assert.deepEqual(s, before)
+})
+
+test('orbital strike carries charge and hits three ships around a bend once', () => {
+  const s = Game.newGame()
+  Game.build(s, 0, 'cannon')
+  playWave(s)
+  assert.equal(s.charge, RULES.strike.charge)
+  assert.deepEqual(Game.strike(s), [])
+  Game.sell(s, 0)
+  Game.start(s)
+  assert.deepEqual(Game.strike(s), [])
+  for (let i = 0; i < 200; i++) Game.tick(s, 1 / 60)
+  const before = s.gold
+  const events = Game.strike(s)
+  assert.equal(events[0].kind, 'strike')
+  assert.equal(events.filter(e => e.kind === 'pop').length, 3)
+  assert.equal(s.gold, before + 3 * RULES.enemies.red.gold)
+  assert.equal(s.charge, 0)
+  assert.deepEqual(Game.strike(s), [])
+  assert.ok(s.enemies.every(e => e.hp > 0))
+  assert.ok(s.enemies.length > 0)
+})
+
+test('a strike can rescue the base but a lone tower cannot win using strikes', () => {
+  const s = Game.newGame()
+  Game.build(s, 0, 'dart')
+  let fired = 0
+  while (Game.start(s)) {
+    for (let i=0; i<7200 && s.phase==='running'; i++) {
+      Game.tick(s, 1/60)
+      if (s.enemies.some(e => e.x > 710) && Game.strike(s).length) fired++
+    }
+  }
+  assert.ok(fired > 0)
+  assert.equal(s.phase, 'lost')
+})
+
+test('endless mode is a choice after victory and strengthens each new fleet', () => {
+  const s = Game.newGame()
+  assert.equal(Game.continueEndless(s), false)
+  Game.build(s, 0, 'cannon')
+  s.wave = RULES.waves.length
+  s.phase = 'won'
+  const before = structuredClone(s)
+  assert.ok(Game.continueEndless(s))
+  assert.equal(s.phase, 'ready')
+  assert.equal(s.gold, before.gold)
+  assert.equal(s.lives, before.lives)
+  assert.equal(s.wave, before.wave)
+  assert.deepEqual(s.towers, before.towers)
+  assert.equal(Game.continueEndless(s), false)
+  assert.ok(Game.start(s))
+  Game.tick(s, 1/60)
+  assert.equal(s.wave, RULES.waves.length + 1)
+  const first = s.enemies[0]
+  assert.ok(first.hp > RULES.enemies[first.type].hp)
+  const nextBoss = Game.wavePlan(s.wave + 3)
+  assert.ok(nextBoss.some(g => g.type === 'boss'))
+  assert.deepEqual(Game.wavePlan(s.wave+4), Game.wavePlan(s.wave))
 })

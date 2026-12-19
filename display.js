@@ -1,193 +1,197 @@
+function buildPad(active) {
+  return surface(90,90,c=>{
+    c.translate(45,45)
+    const color = active ? '#b6ff59' : '#89d9f4'
+    if (active) glow(c,0,0,45,'#a0fc7a83')
+    oval(c,0,4,30,30,'#090e25')
+    oval(c,0,0,29,29,gradient(c,-30,30,'#7384ad','#263452'),'#0b1227',2)
+    oval(c,0,0,25,25,'#101a34','#bacff7',1)
+    oval(c,0,0,20,20,active ? '#284d3d' : '#1c3052')
+    for (let i=0;i<4;i++) {
+      const p = new Path2D()
+      p.arc(0,0,24,-.51,.51)
+      shape(c,p,null,color,2.5)
+      c.rotate(Math.PI/2)
+    }
+    shape(c,'M-9 0H9M0 -9V9',null,color,5)
+  })
+}
+
 function battlefield(canvas) {
   const c = canvas.getContext('2d')
-  c.imageSmoothingEnabled = false
-  const map = landscape()
+  c.scale(canvas.width/900,canvas.height/576)
+  c.lineJoin = c.lineCap = 'round'
+  const ground = landscape()
+  const pad = buildPad(false), litPad = buildPad(true)
   const effects = []
-  const facing = RULES.pads.map(() => 1)
-  const colors = { dart: '#ffe680', cannon: '#ff9552', frost: '#75f5ff', storm: '#e191ff' }
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const shadow = '#192039'
+  const aim = []
   let time = 0
 
-  function rect(x, y, width, height, color) {
-    c.fillStyle = color
-    c.fillRect(Math.round(x), Math.round(y), width, height)
-  }
-  function oval(x, y, w, h, color) {
-    c.beginPath()
-    c.ellipse(x, y, w, h, 0, 0, Math.PI * 2)
-    c.fillStyle = color
-    c.fill()
-  }
-  function sprite(name, x, y, size) {
-    c.drawImage(Art[name], Math.round(x), Math.round(y), Art[name].width * size, Art[name].height * size)
+  function stamp(image,x,y,size) {
+    c.drawImage(image,x-size/2,y-size/2,size,size)
   }
 
-  function platform(x, y, active) {
-    const edge = active ? '#684120' : '#467846'
-    oval(x, y + 9, 34, 27, '#34522355')
-    oval(x, y + 4, 32, 27, edge)
-    oval(x, y + 3, 29, 25, active ? '#e99530' : '#919865')
-    oval(x, y, 31, 27, edge)
-    oval(x, y, 28, 24, active ? '#fff9a2' : '#f7eaa8')
-    oval(x, y + 1, 23, 19, active ? '#ffd047' : '#c9cc80')
-    oval(x, y + 3, 23, 17, active ? '#ffdc54' : '#dadd87')
-  }
-
-  function drawPad(tower, pad, active, preview) {
-    const [x, y] = RULES.pads[pad]
-    platform(x, y, active)
-    if (!tower && !preview) {
-      const plus = active ? '#87522c' : '#69884c'
-      rect(x - 4, y - 11, 8, 24, plus)
-      rect(x - 12, y - 3, 24, 8, plus)
-      return
-    }
-    const { type, level } = tower || preview
-    if (!tower) c.globalAlpha = 0.65
-    const recoil = effects.some(e => e.pad === pad && e.age < 0.065) ? 4 : 0
-    c.save()
-    c.translate(x, y)
-    if (tower) c.scale(facing[pad], 1)
-    sprite(type, -33, -54 + recoil, 3)
-    c.restore()
-    if (level > 1) {
-      for (let i = 0; i < level; i++) {
-        const dot = x + 12 * (i - (level - 1) / 2)
-        rect(dot - 6, y + 10, 12, 12, shadow)
-        rect(dot - 3, y + 13, 6, 6, '#ffe251')
-      }
-    }
-    c.globalAlpha = 1
-  }
-
-  function balloon(type, x, y, hp, maxHp, chilled) {
-    const boss = type === 'boss'
-    const scale = boss ? 6 : type === 'green' ? 4 : 3
-    const w = scale * 13
-    const top = y - scale * 11 + (reduced.matches ? 0 : Math.sin(time * 4 + x / 47 + y / 83) * 3)
-    oval(x, y + scale * 7, w * 0.42, scale * 1.6, '#59392745')
-    rect(x - 1, top + 15 * scale, 3, 3 * scale, '#674058')
-    if (chilled) oval(x, y - 9, w * 0.65, w * 0.76, '#99faffaa')
-    sprite(type, x - w / 2, top, scale)
-    if (boss) {
-      rect(x - 24, top - 7, 48, 16, shadow)
-      rect(x - 21, top - 4, 42, 10, '#ffb428')
-      for (const dx of [-17,0,17]) rect(x + dx - 4, top - 13, 8, 15, '#ffe761')
-    }
-    if (hp < maxHp || boss) {
-      const bar = top - (boss ? 28 : 10)
-      rect(x - w / 2, bar, w, 7, shadow)
-      rect(x - w / 2 + 2, bar + 2, Math.ceil((w - 4) * hp / maxHp), 3, '#95ff5c')
-    }
-  }
-
-  function burst(e) {
-    if (e.kind === 'shot') {
-      c.beginPath()
-      c.moveTo(e.fromX, e.fromY)
-      if (e.type === 'storm') {
-        for (let i = 1; i <= 5; i++) {
-          c.lineTo(e.fromX + (e.x - e.fromX) * i / 6 + (i % 2 ? 9 : -9),
-            e.fromY + (e.y - 10 - e.fromY) * i / 6 + (i % 2 ? -9 : 9))
-        }
-      }
-      c.lineTo(e.x,e.y - 10)
-      c.strokeStyle = colors[e.type]
-      c.lineWidth = 7
-      c.stroke()
-      c.strokeStyle = '#fffddf'
-      c.lineWidth = 3
-      c.stroke()
-      if (e.type === 'cannon') oval(e.x, e.y, 14 + e.age * 390, 14 + e.age * 390, '#ffb34966')
-      return
-    }
-    if (e.kind === 'reward') {
-      const x = Math.max(24, e.x)
-      const y = e.y - 37 - (reduced.matches ? 0 : e.age * 60)
-      c.font = '28px Jersey, monospace'
-      c.textAlign = 'center'
-      c.lineWidth = 5
-      c.strokeStyle = shadow
-      c.strokeText(e.label, x, y)
-      c.fillStyle = e.loss ? '#ff8982' : '#ffe471'
-      c.fillText(e.label, x, y)
-      return
-    }
-    const radius = 9 + e.age * 105
-    for (let j = 0; j < 10; j++) {
-      const angle = j * 2 * Math.PI / 10
-      rect(e.x - 3 + Math.cos(angle) * radius, e.y - 16 + Math.sin(angle) * radius,
-        6, 6, j % 2 ? '#fff' : e.kind === 'leak' ? '#ef3d53' : '#ffdf44')
-    }
-  }
-
-  function animate(events, s) {
+  function animate(events,s) {
     for (const event of events) {
-      const effect = { ...event, age: 0, duration: 0.29 }
       if (event.kind === 'shot') {
-        effect.type = s.towers[event.pad].type
-        const [x, y] = RULES.pads[event.pad]
-        if (effect.type === 'dart' || effect.type === 'cannon') {
-          facing[event.pad] = event.x < x ? -1 : 1
-          effect.fromX = x + 15 * facing[event.pad]
-          effect.fromY = y - 38
-        } else {
-          effect.fromX = event.from?.x ?? x
-          effect.fromY = event.from ? event.from.y - 10 : y - 39
-        }
-        effect.duration = 0.13
-      } else if (event.kind === 'pop' || event.kind === 'leak') {
-        const loss = event.kind === 'leak'
-        const stats = RULES.enemies[event.type]
-        const label = loss ? '-' + stats.lives : '+' + stats.gold
-        effects.push({ ...event, kind: 'reward', age: 0, duration: 0.6, label, loss })
+        const type = s.towers[event.pad].type
+        const [x,y] = RULES.pads[event.pad]
+        const angle = Math.atan2(event.y-y+6,event.x-x)
+        const length = guns[type] ? 33 : 0
+        const start = event.from || { x:x+Math.cos(angle)*length, y:y-6+Math.sin(angle)*length }
+        aim[event.pad] = {angle, time}
+        effects.push({...event, age:0, type, start, duration:.18})
+      } else {
+        effects.push({...event, age:0, duration:.51})
       }
-      effects.push(effect)
     }
   }
 
-  function draw(s, focus, choice, dt) {
-    time += dt
-    c.drawImage(map, 0, 0, 900, 576)
-    if (focus !== null) {
-      const [x,y] = RULES.pads[focus]
-      const tower = s.towers[focus] || (choice && {type: choice, level: 1})
-      if (tower) {
-        const { range } = Game.stats(tower)
-        oval(x, y, range, range, '#ffffff33')
-        c.strokeStyle = '#fffeeb'
-        c.lineWidth = 3
-        c.setLineDash([9, 6])
-        c.stroke()
-        c.setLineDash([])
+  function effect(e) {
+    const {x,y,start,kind,type} = e
+    const t = e.age/e.duration
+    c.save()
+    c.globalAlpha = 1-t*t
+    if (kind === 'strike') {
+      const r = RULES.strike.radius * Math.min(1, t*2.3)
+      const laser = new Path2D()
+      laser.moveTo(x+48,-20)
+      laser.lineTo(x,y)
+      shape(c,laser,null,'#ea48ff77',50*(1-t))
+      shape(c,laser,null,'#fc9aff',23*(1-t))
+      shape(c,laser,null,'#fff',10*(1-t))
+      glow(c,x,y,Math.max(1,r*1.25),'#ff87ffdb')
+      oval(c,x,y,r,r,'#ff8aff32','#ff9eef',8*(1-t))
+      oval(c,x,y,r*.87,r*.87,null,'#fff',3*(1-t))
+    } else if (kind === 'shot') {
+      const beam = new Path2D()
+      beam.moveTo(start.x,start.y)
+      if (type === 'storm') {
+        for (let i=1;i<8;i++) {
+          beam.lineTo(start.x + (x-start.x)*i/8 + Math.sin(i*9+t*40)*6,
+                      start.y + (y-start.y)*i/8 + Math.cos(i*9+t*40)*6)
+        }
+      }
+      beam.lineTo(x,y)
+      shape(c,beam,null,beams[type]+'75',8*(1-t)+2)
+      shape(c,beam,null,beams[type],4*(1-t)+1)
+      shape(c,beam,null,'#ffffff',1.4)
+      glow(c,start.x,start.y,16,beams[type]+'b0')
+      if (type === 'cannon' || type === 'frost') {
+        const r = (RULES.towers[type].splash || 30)*t
+        oval(c,x,y,r,r,beams[type]+'33',beams[type],2)
+      }
+      glow(c,x,y,21,beams[type])
+    } else {
+      const color = kind==='leak' ? '#ff507d' : kind==='build' ? '#abff75' : '#ffdc72'
+      const r = 12+34*t
+      c.globalAlpha = 1-t
+      oval(c,x,y,r,r,null,color,3*(1-t))
+      for (let i=0;i<10;i++) {
+        const a = i*Math.PI/5, d=r*(1+i%3*.16)
+        oval(c,x+d*Math.cos(a),y+d*Math.sin(a),2.2,2.2,color)
+      }
+      if (kind !== 'build') {
+        const label = kind === 'pop' ? '+'+RULES.enemies[type].gold : '−'+RULES.enemies[type].lives
+        c.font = '800 18px Oxanium, sans-serif'
+        c.textAlign = 'center'
+        c.lineWidth = 4
+        c.strokeStyle = ink
+        c.fillStyle = color
+        c.strokeText(label,x,y-18-31*t)
+        c.fillText(label,x,y-18-31*t)
       }
     }
-    s.towers.forEach((tower, pad) => drawPad(tower, pad, focus === pad,
-      focus === pad && choice ? {type: choice, level: 1} : null))
-    if (s.phase === 'ready') {
-      const queue = RULES.waves[s.wave]
-      const types = [...new Set(queue.map(group => group.type))]
-      for (let i = 2; i >= 0; i--) {
-        balloon(types[i % types.length], 88 - i * 35, 136 + (i % 2 ? -6 : 2))
-      }
-      const x = 119 + (reduced.matches ? 0 : Math.sin(time * 4) * 4)
-      for (let j = 0; j < 5; j++) {
-        rect(x + j * 3, 120 + j * 3, 10, 27 - j * 6, '#a56128')
-        rect(x + j * 3, 120 + j * 3, 7, 24 - j * 6, '#fffbd7')
-      }
-    }
-    for (const e of s.enemies) balloon(e.type, e.x, e.y, e.hp, e.maxHp, e.chill > 0)
-    for (let i = effects.length - 1; i >= 0; i--) {
-      const e = effects[i]
-      e.age += dt
-      if (e.age > e.duration) effects.splice(i, 1)
-      else {
-        c.globalAlpha = 1 - e.age / e.duration
-        burst(e)
-      }
-    }
-    c.globalAlpha = 1
+    c.restore()
   }
-  return { draw, animate, reset() { effects.length = 0; facing.fill(1) } }
+
+  function ship(type,x,y,scale=1) {
+    const size = (type==='boss' ? 83 : type==='green' ? 59 : 49)*scale
+    oval(c,x,y+size*.29,size*.37,size*.105,'#080e2599')
+    stamp(Art[type],x,y-5+Math.sin(time*3+x*.04)*2,size)
+  }
+
+  function draw(s,focus,choice,dt,aiming) {
+    time += dt
+    c.drawImage(ground,0,0,900,576)
+    if (s.phase === 'ready') {
+      const wave = Game.wavePlan(s.wave + 1)
+      const next = wave.find(group=>group.type==='boss') || wave[0]
+      if (next.type==='boss') ship('boss',73,135)
+      else {
+        ship(next.type,47,134,1)
+        ship(next.type,98,134,1.22)
+      }
+    }
+    const selected = s.towers[focus] || (choice && {type:choice,level:1})
+    if (focus != null && selected) {
+      const [x,y] = RULES.pads[focus]
+      const r = Game.stats(selected).range
+      const color = beams[selected.type]
+      oval(c,x,y,r,r,color+'20',color,2)
+    }
+    RULES.pads.forEach(([x,y],i)=>{
+      const tower = s.towers[i]
+      if (!tower) {
+        stamp(i===focus || choice ? litPad : pad,x,y,i===focus ? 104 : 90)
+        if (choice && i===focus) {
+          c.globalAlpha=.72
+          stamp(Art[choice],x,y-6,80)
+          c.globalAlpha=1
+        }
+        return
+      }
+      if (i===focus) oval(c,x,y,37,37,'#172645',beams[tower.type],3)
+      const gun = guns[tower.type]
+      if (gun) {
+        stamp(gun.base,x,y-7,82)
+        const lastShot = aim[i]?.time
+        c.save()
+        c.translate(x,y-5)
+        c.rotate((aim[i]?.angle ?? -.65)+.65)
+        const kick = lastShot == null ? 0 : Math.max(0,1-(time-lastShot)*7)
+        stamp(gun.head,-5*kick,-2+4*kick,82)
+        c.restore()
+      } else {
+        stamp(Art[tower.type],x,y-7,82)
+        glow(c,x,y-22,23,beams[tower.type]+'55')
+      }
+      for (let n=0;n<tower.level;n++) {
+        oval(c,x+10*(n-(tower.level-1)/2),y+27,4.5,4.5,beams[tower.type],ink,1.7)
+      }
+    })
+    const target = Game.strikeTarget(s)
+    if (target && aiming) {
+      const {x,y} = target
+      const r = RULES.strike.radius
+      oval(c,x,y,r,r,'#ff57ee2e','#ffa0f6',2)
+      c.save()
+      c.translate(x,y)
+      for (let i=0;i<4;i++) {
+        shape(c,'M0 -28V-51',null,'#ffafff',3)
+        c.rotate(Math.PI/2)
+      }
+      c.restore()
+    }
+    for (const enemy of s.enemies) {
+      const {type,x,y,hp,maxHp,chill} = enemy
+      const boss = type==='boss'
+      if (chill>0) oval(c,x,y,boss ? 44 : 26,boss ? 39 : 23,'#70f5ff40',beams.frost,2)
+      ship(type,x,y)
+      if (hp < maxHp || boss) {
+        const w=boss ? 72 : 32, top=y-(boss ? 55 : 36)
+        c.fillStyle=ink
+        c.fillRect(x-w/2-2,top-2,w+4,8)
+        c.fillStyle=chill>0 ? beams.frost : boss ? '#fe6ed3' : '#c4ff62'
+        c.fillRect(x-w/2,top,w*hp/maxHp,4)
+      }
+    }
+    for(let i=effects.length-1;i>=0;i--) {
+      const e = effects[i]
+      e.age+=dt
+      if (e.age >= e.duration) effects.splice(i,1)
+      else effect(e)
+    }
+  }
+  return {draw,animate,reset() { effects.length=0; aim.length=0 }}
 }

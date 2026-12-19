@@ -1,189 +1,182 @@
-const Art = (() => {
-  const ink = '#181a34'
-  const palette = {
-    X: ink, W:'#fff9dc', w:'#ffffff', S:'#becde0', s:'#7783a7', i:'#444c71',
-    b:'#5d342a', o:'#a55231', m:'#df8236', y:'#ffbf37', Y:'#ffed77',
-    r:'#963052', R:'#ed4455', p:'#ff8766', L:'#bdfeff', C:'#55e5ff',
-    c:'#0cabe8', B:'#3572d7', v:'#5e399c', V:'#a55bf4', P:'#e5acff'
+// Draw once at double resolution. Game distances stay in map coordinates.
+function surface(width, height, paint) {
+  const canvas = document.createElement('canvas')
+  canvas.width = width * 2
+  canvas.height = height * 2
+  const c = canvas.getContext('2d')
+  c.scale(2, 2)
+  c.lineJoin = c.lineCap = 'round'
+  paint(c)
+  return canvas
+}
+
+function gradient(c, y, end, ...colors) {
+  const g = c.createLinearGradient(0, y, 0, end)
+  colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color))
+  return g
+}
+
+function shape(c, path, fill, edge, width = 2) {
+  if (typeof path === 'string') path = new Path2D(path)
+  if (fill) {
+    c.fillStyle = fill
+    c.fill(path)
   }
-  const patterns = {
-    heart: [
-      '..XXX...XXX..',
-      '.XppRXXXRRRX.',
-      'XpwppRRRRRRrX',
-      'XpwpRRRRRRRrX',
-      'XpRRRRRRRRRrX',
-      'XRRRRRRRRRrrX',
-      '.XRRRRRRRrrX.',
-      '..XRRRRRrrX..',
-      '...XRRRrrX...',
-      '....XRrrX....',
-      '.....XrX.....',
-      '......X......'
-    ],
-    coin: [
-      '....XXXX....',
-      '..XXYYYYXX..',
-      '.XYWWyyyymX.',
-      '.XYyymmyymX.',
-      'XYWymYYmyymX',
-      'XYYymYYmyymX',
-      'XYyymYYmyymX',
-      'XyyymYYmyomX',
-      '.XyyymmyomX.',
-      '.XmyyyyoomX.',
-      '..XXmmmmXX..',
-      '....XXXX....'
-    ],
-    flag: [
-      '.XX..........',
-      'XYYXXXXX.....',
-      '.XSXppRRXXXX.',
-      '.XSXRRRRRRRrX',
-      '.XsXRRRRRRrrX',
-      '.XsXrrrRRRrrX',
-      '.XsXXXXXrrrX.',
-      '.XsX....XXX..',
-      '.XsX.........',
-      '.XsX.........',
-      '.XsX.........',
-      '.XXX.........'
-    ],
-    dart: [
-      '.................XX...',
-      '................XWWX..',
-      '...............XWSSX..',
-      '..............XWSssX..',
-      '.............XWssXX...',
-      '.......XXX..XWsXX.....',
-      '......XYmyXXymX...XX..',
-      '......XYoyXymX...XYX..',
-      '.....XoYmoymX...XYmX..',
-      '....XyoXymomXXXXymX...',
-      '...XYyoXommmmyyymX....',
-      '...XymoXyyoXmmmXX.....',
-      '....XoXyyyoXXXX.......',
-      '.....XWWSSssX.........',
-      '....XiiissiiiX........',
-      '...XXooomooobXX.......',
-      '...XyomyymommoX.......',
-      '..XyoomymmoommoX......',
-      '..XSSSWSSSSSsssX......',
-      '.XWWSSSSSSSSSssiX.....',
-      '.XssssssssssiiiiX.....',
-      '..XXXXXXXXXXXXXX......'
-    ],
-    cannon: [
-      '..............XXXX....',
-      '.............XSSssX...',
-      '............XWSiXisX..',
-      '...........XWSiXXiisX.',
-      '..........XSSSiXXiisX.',
-      '........XXSsisiiiiiX..',
-      '......XXWSsiissiiiX...',
-      '....XXSWssiiiisXXX....',
-      '...XWSssiiiiiiiX......',
-      '..XWSssiiiiiiiX.......',
-      '..XSsiXXXXiiiX........',
-      '..XsiXyyymXXX.........',
-      '...XXYyyymmX..........',
-      '...XWYmXXmoX..........',
-      '....XyyymmoX..........',
-      '...XXmmooobXX.........',
-      '..XSSXXXXXXssX........',
-      '..XsRRpRRRRrsX........',
-      '.XWSrrrrrrrrisX.......',
-      '.XWSSSSSSSSsssX.......',
-      'XSSssssssssiiiiX......',
-      '.XXXXXXXXXXXXXX.......'
-    ],
-    frost: [
-      '..........XX..........',
-      '.........XwLX.........',
-      '........XwwLCX........',
-      '.......XwwLLCCX.......',
-      '......XwwLLCCCcX......',
-      '.....XwwLLLCCcccX.....',
-      '.....XLLCCCCCcccX.....',
-      '.....XCCCcccccBBX.....',
-      '......XCCccccBBX......',
-      '.......XcccBBBX.......',
-      '....XX..XcBBBX..XX....',
-      '...XLCX..XBBX..XLCX...',
-      '...XwCcXXXXXXXCccBX...',
-      '...XCCcBSSSSSBccBBX...',
-      '....XBBBBCccBBBBBX....',
-      '.....XSLCCccBBsiX.....',
-      '.....XSSLCccBssiX.....',
-      '....XLSsCCccBsisiX....',
-      '....XWWSSSSSSSssiX....',
-      '...XLLCCCCCCCCccBBX...',
-      '...XCCcccccccccBBBX...',
-      '....XXXXXXXXXXXXXX....'
-    ],
-    storm: [
-      '..........XX..........',
-      '.........XYX..........',
-      '........XYYX..........',
-      '.......XWYX...........',
-      '......XWYYXXXX........',
-      '.....XWYYYYyyX........',
-      '.....XXXXYyyX.........',
-      '........XyyX..........',
-      '....XX.XyyX...XX......',
-      '...XPVXXyX...XPVX.....',
-      '...XPVVXXXXXXVVvX.....',
-      '....XVPVVVVVVVvX......',
-      '.....XvvPPPVvvX.......',
-      '.....XSSsssiiiX.......',
-      '.....XvPVVVvvvX.......',
-      '.....XvPVVVvvvX.......',
-      '....XWSSSSSSssiX......',
-      '....XvVPVVPVVvvX......',
-      '...XvVPVVVPVVvvvX.....',
-      '...XWSSSSSSSSssiX.....',
-      '..XssssssssssiiiiX....',
-      '...XXXXXXXXXXXXXX.....'
-    ],
-    balloon: [
-      '....XXXXX....',
-      '..XXpppRRXX..',
-      '.XpppRRRRRrX.',
-      '.XpwRRRRRRrX.',
-      'XpwRRRRRRRRrX',
-      'XpwRRRRRRRRrX',
-      'XpRRRRRRRRRrX',
-      'XRRRXXRRRXXrX',
-      'XRRRXXRRRXXrX',
-      '.XRRRRRRRrrX.',
-      '.XRRRRRRrrrX.',
-      '..XRRRRrrrX..',
-      '...XrrrrrX...',
-      '....XXXXX....',
-      '.....XrX.....',
-      '....XXXXX....'
-    ]
+  if (edge) {
+    c.strokeStyle = edge
+    c.lineWidth = width
+    c.stroke(path)
   }
-  const shades = {
-    red: {}, blue:{p:'#86eeff',R:'#299bf7',r:'#2d56b9'},
-    green:{p:'#b8fc60',R:'#52cf46',r:'#218853'},
-    yellow:{p:'#fff7a1',R:'#ffcd27',r:'#e48626'},
-    boss:{p:'#eb9bff',R:'#b754e9',r:'#7b35a0'}
-  }
-  function make(rows, colors) {
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.max(...rows.map(row => row.length))
-    canvas.height = rows.length
-    const ctx = canvas.getContext('2d')
-    rows.forEach((row, y) => [...row].forEach((key, x) => {
-      if (key === '.') return
-      ctx.fillStyle = colors[key] || palette[key]
-      ctx.fillRect(x, y, 1, 1)
-    }))
-    return canvas
-  }
-  const images = {}
-  for (const [key, rows] of Object.entries(patterns)) images[key] = make(rows, {})
-  for (const [key, colors] of Object.entries(shades)) images[key] = make(patterns.balloon, colors)
-  return images
-})()
+}
+
+function oval(c, x, y, rx, ry, ...paint) {
+  const p = new Path2D()
+  p.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)
+  shape(c, p, ...paint)
+}
+
+function glow(c, x, y, r, color) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r)
+  g.addColorStop(0, color)
+  g.addColorStop(1, color.slice(0, 7) + '00')
+  c.fillStyle = g
+  c.fillRect(x - r, y - r, r * 2, r * 2)
+}
+
+function mirrored(c, draw) {
+  c.save()
+  draw()
+  c.scale(-1, 1)
+  draw()
+  c.restore()
+}
+
+const beams = { dart:'#9dff55', cannon:'#ff9148', frost:'#54eeff', storm:'#c68aff' }
+const ink = '#080e23'
+const steel = c => gradient(c, -24, 28, '#f2faff', '#91aacf', '#334973', '#17203e')
+
+function invader(skin, trim, boss = false) {
+  return surface(100, 100, c => {
+    c.translate(50, 51)
+    glow(c, 0, 13, 37, trim + 'a0')
+    if (boss) {
+      mirrored(c, () => {
+        shape(c, 'M15 0L30 -30L44 -38L41 -12L48 1L42 22L18 20Z', steel(c), ink, 3)
+        shape(c, 'M33 -22L41 -33L37 -10L25 6Z', trim)
+      })
+    }
+    oval(c, 0, 24, 22, 12, ink)
+    oval(c, 0, 28, 16, 6, trim)
+    oval(c, 0, 26, 10, 5, '#fff')
+    oval(c, 0, 14, 40, 16, gradient(c, 11, 31, '#50659d', '#182249'), ink, 3)
+    oval(c, 0, 10, 43, 15, gradient(c, -5, 24, '#ecf6ff', '#6681be', '#192952'), ink, 3)
+    oval(c, 0, 5, 30, 12, '#1e2b4a', trim, 2)
+    oval(c, 0, -9, 29, 30, gradient(c, -42, 10, '#b8faff', '#5285be', '#1c3155'), ink, 3)
+    oval(c, 0, -9, 26, 27, '#112141')
+    mirrored(c, () => {
+      shape(c, 'M10 -20L17 -31', null, skin, 2.8)
+      oval(c, 17, -30, 3, 3, skin)
+    })
+    shape(c, 'M-22 -9C-22 -33 22 -33 22 -9C22 1 8 13 0 13S-22 1 -22 -9Z',
+      gradient(c, -27, 13, '#fcffb9', skin, skin, '#19848f'), ink, 2)
+    mirrored(c, () => {
+      shape(c, 'M4 2Q3 -11 17 -12Q19 2 4 2Z', '#090d28')
+      oval(c, 12, -8, 2.2, 1.7, '#fff')
+    })
+    shape(c, 'M-3 5 Q0 8 3 5', null, '#152440', 1.7)
+    shape(c, 'M-24 -19 Q-21 -30 -10 -33', null, '#fff', 3)
+    shape(c, 'M23 -6 L21 0', null, '#aff4ff', 2)
+    shape(c, 'M-40 12Q0 33 40 12', null, trim, 3)
+    for (const x of [-30, -15, 0, 15, 30]) {
+      const y = 22 - x*x/121
+      oval(c, x, y, 4.5, 3.8, ink)
+      oval(c, x, y, 3, 2.5, '#fff')
+    }
+  })
+}
+
+function drawBase(c, light, armor) {
+  oval(c, 0, 23, 41, 17, '#040820a0')
+  shape(c, 'M-39 12L-27 0H27L39 12V24L24 34H-24L-39 24Z', armor, ink, 4)
+  shape(c, 'M-38 15L-24 24H24L38 15V22L24 32H-24L-38 22Z', '#101d38')
+  shape(c, 'M-32 20L-21 27H21L32 20', null, light, 3)
+  oval(c, 0, 10, 34, 14, '#283456', ink, 3)
+  oval(c, 0, 9, 28, 11, light)
+  shape(c, 'M-23 -8H23V10Q0 25 -23 10Z', armor, ink, 3)
+}
+
+function turret(type, part = "whole") {
+  return surface(100, 100, c => {
+    c.translate(50, 55)
+    const light = beams[type]
+    const armor = steel(c)
+    const neon = gradient(c, -34, 18, '#fff', light, light, '#263054')
+    if (part !== 'head') drawBase(c, light, armor)
+    if (part === 'base') return
+    if (type === 'dart' || type === 'cannon') {
+      const heavy = type === 'cannon'
+      shape(c, 'M-28 -12L-16 -26L7 -29L27 -14L25 3L11 13H-14L-28 2Z', armor, ink, 3)
+      shape(c, 'M-28 -10L-13 -7L-6 11H-14L-28 2Z', '#101934')
+      shape(c, 'M-24 -12L-15 -22L2 -24L-10 -12Z', light)
+      for (const x of [-21,-17,-13]) shape(c, 'M'+x+' -3l2 5', null, light, 2)
+      c.rotate(-0.65)
+      for (const y of heavy ? [0] : [-8, 8]) {
+        c.save()
+        c.translate(0, y)
+        const r = heavy ? 17 : 7
+        const barrel = new Path2D()
+        barrel.roundRect(0, -r, 40, 2*r, 4)
+        shape(c, barrel, gradient(c,-r,r,'#efffff','#788cba','#2f4268','#111b36'),ink,3)
+        shape(c,'M6 0H32',null,light,4)
+        oval(c, 33, 0, r*.58, r*1.1, light, ink, 2)
+        oval(c, 39, 0, r*.6, r*1.1, '#4d6287', ink, 2)
+        oval(c, 40, 0, r*.4, r*.8, ink, '#bed4ee', 1.8)
+        oval(c, 40, 0, r*.28, r*.6, light)
+        c.restore()
+      }
+      oval(c, -1, -2, 11, 12, armor, ink, 2.5)
+      oval(c, -1, -2, 6, 7, light, ink, 2)
+    } else {
+      mirrored(c, () => {
+        shape(c,'M12 11L11 -10L24 -32L33 -10L26 4Z',armor,ink,3)
+        shape(c,'M18 -7L24 -24L27 -9L19 2Z',light)
+      })
+      if (type === 'frost') {
+        shape(c, 'M0 -49L18 -22L10 0L0 10L-10 0L-18 -22Z',neon,ink,3)
+        shape(c, 'M0 -46L-5 -17L-16 -22Z', '#fff')
+        shape(c, 'M0 -46L16 -22L-5 -17L0 7L9 0L16 -22Z', '#0095da')
+        shape(c, 'M-5 -17L0 -46L16 -22Z','#9ffffb')
+      } else {
+        oval(c, 0, -4, 20, 8, armor, ink, 3)
+        oval(c, 0, -12, 20, 8, armor, ink, 3)
+        oval(c, 0, -26, 21, 21, gradient(c,-47,-6,'#ffd1ff','#af55fb','#492490'), ink, 3)
+        shape(c,'M4 -44L-11 -23H-2L-6 -9L12 -31H3Z','#fff')
+        shape(c, 'M-16 -30Q-14 -38 -9 -39', null, '#fff', 2.4)
+      }
+      glow(c, 0, -20, 30, light + '44')
+    }
+  })
+}
+
+const Art = {
+  red: invader('#a1ff52','#fd6488'), blue: invader('#4cedff','#55a2ff'),
+  yellow: invader('#ffe754','#ff9d45'), green: invader('#55ffb2','#29f99b'),
+  boss: invader('#fa88ff','#da59ff',true),
+  heart: surface(32,32,c => {
+    shape(c,'M16 2L29 7V15Q29 24 16 30Q3 24 3 15V7Z',gradient(c,2,28,'#94ffec','#13cbea','#2373e6'),'#b9faff',1.5)
+    shape(c,'M16 7L24 10V15Q24 20 16 25Z','#2466c2')
+  }),
+  coin: surface(32,32,c => {
+    shape(c,'M16 1L29 8V24L16 31L3 24V8Z', gradient(c,1,31,'#fff695','#ffc531','#f28a13'),'#fff2a6',1.5)
+    shape(c,'M16 6L25 11V21L16 26L7 21V11Z','#e68a15')
+    shape(c,'M20 12H13V20H20',null,'#fff9a3',3.5)
+  }),
+  flag: surface(32,32,c => {
+    shape(c,'M2 8L16 16L30 8M2 17L16 25L30 17',null,'#c39aff',4.5)
+  })
+}
+for (const type of Object.keys(beams)) Art[type] = turret(type)
+const guns = {}
+for (const type of ['dart', 'cannon']) {
+  guns[type] = { base: turret(type, 'base'), head: turret(type, 'head') }
+}
