@@ -1,0 +1,108 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const Game = require('./game.js')
+const RULES = require('./rules.js')
+
+function playWave(s) {
+  assert.ok(Game.start(s))
+  const events = []
+  for (let tick = 0; tick < 120 * 60; tick++) {
+    events.push(...Game.tick(s, 1 / 60))
+    if (s.phase !== 'running') return events
+  }
+  assert.fail('Wave ' + s.wave + ' never ended')
+}
+
+test('buy, upgrade and sell a tower during play', () => {
+  const s = Game.newGame()
+  const cost = RULES.towers.dart.cost
+  assert.ok(Game.build(s, 0, 'dart'))
+  assert.equal(s.gold, RULES.gold - cost)
+  const preview = Game.stats(s.towers[0])
+  Game.start(s)
+  assert.ok(Game.upgrade(s, 0))
+  assert.ok(Game.stats(s.towers[0]).damage > preview.damage)
+  assert.equal(s.gold, RULES.gold - cost - preview.upgrade)
+  assert.ok(Game.sell(s, 0))
+  assert.equal(s.gold, RULES.gold - cost - preview.upgrade + 90)
+  assert.equal(s.towers[0], null)
+})
+
+test('invalid purchases and duplicate starts leave the game unchanged', () => {
+  const s = Game.newGame()
+  Game.build(s, 0, 'dart')
+  Game.start(s)
+  const before = structuredClone(s)
+  assert.equal(Game.start(s), false)
+  assert.equal(Game.build(s, 0, 'dart'), false)
+  assert.equal(Game.build(s, -1, 'dart'), false)
+  assert.equal(Game.build(s, 1, 'missing'), false)
+  assert.equal(Game.upgrade(s, 5), false)
+  assert.equal(Game.sell(s, 1), false)
+  assert.deepEqual(s, before)
+  for (let pad = 1; pad < s.towers.length && s.gold >= RULES.towers.dart.cost; pad++) {
+    Game.build(s, pad, 'dart')
+  }
+  const gold = s.gold
+  assert.equal(Game.build(s, 9, 'storm'), false)
+  assert.equal(s.gold, gold)
+})
+
+test('one cannon blast pops a group after it comes into view', () => {
+  const s = Game.newGame()
+  Game.build(s, 0, 'cannon')
+  const events = playWave(s)
+  assert.ok(events.every(event => event.x >= 39))
+  assert.ok(events.filter(e => e.kind === 'shot').length < s.pops)
+  assert.equal(s.gold, RULES.gold - RULES.towers.cannon.cost + s.pops * RULES.enemies.red.gold + RULES.waveBonus)
+})
+
+test('storm jumps between balloons and frost slows the leader', () => {
+  const storm = Game.newGame()
+  Game.build(storm, 0, 'storm')
+  assert.ok(playWave(storm).some(e => e.kind === 'shot' && e.from && e.from.x !== e.x))
+  function progress(type) {
+    const s = Game.newGame()
+    if (type) Game.build(s, 0, type)
+    Game.start(s)
+    for (let i = 0; i < 75; i++) Game.tick(s, 1 / 60)
+    return s.enemies[0].x
+  }
+  assert.ok(progress('frost') < progress())
+})
+
+test('a mixed team bought with earned gold can beat the boss', () => {
+  const s = Game.newGame()
+  const team = [[0, 'dart'], [2, 'cannon'], [5, 'frost'], [8, 'storm'], [1, 'dart'], [6, 'cannon'], [4, 'frost']]
+  const plan = [...team, ...team, ...team]
+  let finale
+  while (s.phase === 'ready') {
+    while (plan.length) {
+      const [pad, type] = plan[0]
+      const paid = s.towers[pad] ? Game.upgrade(s, pad) : Game.build(s, pad, type)
+      if (!paid) break
+      plan.shift()
+    }
+    finale = playWave(s)
+  }
+  assert.equal(s.phase, 'won')
+  assert.equal(s.wave, RULES.waves.length)
+  assert.ok(finale.some(e => e.kind === 'pop' && e.type === 'boss'))
+  assert.equal(Game.stats(s.towers[0]).upgrade, null)
+  assert.equal(Game.start(s), false)
+})
+
+test('undefended balloons cost lives and a loss ends the game', () => {
+  const s = Game.newGame()
+  const leaks = playWave(s).filter(e => e.kind === 'leak')
+  assert.equal(leaks.length, 12)
+  assert.equal(s.lives, 8)
+  playWave(s)
+  assert.equal(s.lives, 0)
+  assert.equal(s.phase, 'lost')
+  const before = structuredClone(s)
+  assert.equal(Game.start(s), false)
+  assert.equal(Game.build(s, 2, 'dart'), false)
+  assert.deepEqual(Game.tick(s, 1 / 60), [])
+  assert.deepEqual(s, before)
+})

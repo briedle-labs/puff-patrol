@@ -1,0 +1,45 @@
+const RULES = {
+  gold: 150,
+  lives: 20,
+  waveBonus: 12,
+  safeEntryPixels: 66,
+
+  // Each upgrade costs the same as the tower. Damage lists levels 1, 2 and 3.
+  // Range is in pixels. Interval is the wait in seconds between shots.
+  towers: {
+    dart:   { name: 'Dart',   cost: 60,  range: 150, damage: [2, 4, 6],  interval: 0.3 },
+    cannon: { name: 'Cannon', cost: 90,  range: 165, damage: [6, 12, 20], interval: 1.2, splash: 95 },
+    frost:  { name: 'Frost',  cost: 75,  range: 145, damage: [3, 6, 9],  interval: 0.6, slow: 0.45, duration: 1.5 },
+    storm:  { name: 'Storm',  cost: 115, range: 160, damage: [3, 6, 10], interval: 0.6, chain: 4, reach: 120 }
+  },
+
+  // A pop earns gold. An escape costs lives. Speed is pixels per second.
+  enemies: {
+    red:    { hp: 6,   speed: 90,  gold: 3, lives: 1 },
+    blue:   { hp: 16,  speed: 80,  gold: 5, lives: 2 },
+    yellow: { hp: 8,   speed: 175, gold: 4, lives: 1 },
+    green:  { hp: 76,  speed: 66,  gold: 8, lives: 3 },
+    boss:   { hp: 885, speed: 64,  gold: 100, lives: 20 }
+  },
+
+  // Each row is a wave. Gap is the wait in seconds after each balloon.
+  waves: [
+    [{ type: 'red', count: 12, gap: 0.62 }],
+    [{ type: 'red', count: 10, gap: 0.8 }, { type: 'blue', count: 5, gap: 1.4 }],
+    [{ type: 'blue', count: 7, gap: 1.1 }, { type: 'yellow', count: 12, gap: 0.65 }],
+    [{ type: 'red', count: 18, gap: 0.4 }, { type: 'green', count: 4, gap: 2.5 }],
+    [{ type: 'blue', count: 12, gap: 0.85 }, { type: 'yellow', count: 18, gap: 0.4 }],
+    [{ type: 'green', count: 6, gap: 1.5 }, { type: 'red', count: 24, gap: 0.32 }],
+    [{ type: 'blue', count: 16, gap: 0.6 }, { type: 'green', count: 6, gap: 1.4 }, { type: 'yellow', count: 8, gap: 0.3 }],
+    [{ type: 'yellow', count: 16, gap: 0.36 }, { type: 'blue', count: 20, gap: 0.45 }, { type: 'yellow', count: 16, gap: 0.32 }],
+    [{ type: 'green', count: 14, gap: 0.8 }, { type: 'yellow', count: 20, gap: 0.35 }],
+    [{ type: 'blue', count: 24, gap: 0.4 }, { type: 'green', count: 16, gap: 0.65 }, { type: 'yellow', count: 10, gap: 0.28 }],
+    [{ type: 'green', count: 24, gap: 0.42 }, { type: 'blue', count: 20, gap: 0.35 }, { type: 'yellow', count: 20, gap: 0.24 }],
+    [{ type: 'green', count: 10, gap: 0.8 }, { type: 'boss', count: 1, gap: 1 }, { type: 'yellow', count: 24, gap: 0.35 }]
+  ],
+
+  path: [[-24,135],[180,135],[180,423],[402,423],[402,123],[672,123],[672,378],[849,378]],
+  pads: [[90,246],[280,114],[278,294],[105,453],[400,516],[495,228],[582,390],[768,150],[771,282],[690,480]]
+}
+
+if (typeof module !== 'undefined') module.exports = RULES
