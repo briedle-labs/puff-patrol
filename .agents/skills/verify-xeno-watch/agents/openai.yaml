@@ -1,0 +1,3 @@
+interface:
+  display_name: "Verify Xeno Watch"
+  short_description: "Play Xeno Watch in isolated Chrome and check offline copies"

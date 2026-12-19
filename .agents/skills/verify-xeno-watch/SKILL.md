@@ -1,0 +1,59 @@
+---
+name: verify-xeno-watch
+description: Use before reporting a change to Xeno Watch as done, or to drive Xeno Watch in Chrome for layout, tower controls, waves, Swarm, or offline downloads.
+---
+
+# Verify Xeno Watch
+
+## Launch
+
+Run from the project root with [uv](https://docs.astral.sh/uv/) and Chrome installed. No build, server, login or saved game is needed. The first run of uv installs the pinned Playwright library in its cache. This shortcut works in Bash and PowerShell.
+
+```sh
+uv run --script .agents/skills/verify-xeno-watch/control.py launch
+```
+
+Each command owns a separate headless Chrome profile. It opens the checkout, checks readiness, captures the initial screen and closes Chrome on exit. Expect a painted map, four towers, ten sites, 150 credits, 20 shields and an enabled Start wave button on wave 1/12. A fresh checkout has no player data. Concurrent commands have separate evidence folders.
+
+## Doctor
+
+When anything looks wrong, run the read-only readiness check on the same target first.
+
+```sh
+uv run --script .agents/skills/verify-xeno-watch/control.py doctor
+```
+
+Read the printed folder's `actions.jsonl` for the Chrome version, PID list, page URL and counters. Compare `start.png` with the intended build. Append `--root ../other-checkout` to exercise another tree or `--live` for [the published game](https://briedle-labs.github.io/puff-patrol/). A ready page proves it loaded. To verify a particular release, also check its changed behavior on that target.
+
+## Drive
+
+Read the [feature map](features/README.md) and run the journeys covering the change. Use `node --test game.test.cjs` for simulation changes as well. Those tests cover numerical outcomes without testing input or rendering. The Chrome journeys use real taps and keys, rendered counters and screenshots. The mute check covers the control's state. Listen separately for audio changes.
+
+```sh
+uv run --script .agents/skills/verify-xeno-watch/control.py drive layout
+uv run --script .agents/skills/verify-xeno-watch/control.py drive towers
+uv run --script .agents/skills/verify-xeno-watch/control.py drive battle
+uv run --script .agents/skills/verify-xeno-watch/control.py drive swarm
+uv run --script .agents/skills/verify-xeno-watch/control.py drive campaign
+uv run --script .agents/skills/verify-xeno-watch/control.py drive offline
+```
+
+Local layout and download checks let Chrome fetch the checkout's actual files at a test origin. Other local checks open `index.html` directly. The test origin covers packaging and controls but cannot prove hosting, cache freshness or server headers. Repeat affected checks with `--live` after publishing.
+
+## Evidence
+
+Each run prints its directory under `%LOCALAPPDATA%/XenoWatch-verify/<run-id>/` on Windows or the temporary directory elsewhere. Keep the action log, before and after screenshots, and downloaded files together. Check the exit code, the final pass entry, screenshots and the effects of each changed action. For a download, confirm both copies match, the original plays offline, the edited copy visibly changes, and the log reports zero web requests during offline play.
+
+Use player controls for proof. Leave the simulation, timers and game handlers intact. Verify what a supposed offline or dry run actually does by observing its files and network activity.
+
+- A drive that observed nothing fails. Zero rows or an empty table is a broken harness, not a pass.
+- A check is trusted once it has gone red. Use `--root` with a checkout before the fix and confirm the same check fails for the intended reason.
+- An entry point you could not reach is reported as unreached, with the command tried and the missing precondition, never as verified through another entry point.
+
+## Cleanup
+
+Cleanup runs in the command's `finally` blocks on success and failure. The context closes before the owned browser. Playwright removes the temporary profile and transient downloads. No port is opened for incoming connections. Verify the cleanup log entry and that the PNGs and log remain after exit. For an interrupted process, check the logged PID and its current identity before stopping only that run's process. Keep the evidence.
+
+## Helpers
+
+[control.py](control.py) implements all commands above. Use `uv run --script .agents/skills/verify-xeno-watch/control.py --help` for options. Add new journeys and matching feature entries together.

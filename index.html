@@ -45,16 +45,25 @@
         </section>
       </div>
       <aside>
-        <div class="heading"><h2 id="shopTitle">Build towers</h2><button id="cancel" hidden aria-label="Cancel selection">×</button></div>
+        <div class="heading">
+          <h2 id="shopTitle">Towers</h2>
+          <div id="fleet" role="group" aria-label="Incoming fleet"></div>
+          <button id="cancel" hidden aria-label="Cancel selection">×</button>
+        </div>
         <div id="shop"></div>
         <section id="upgrade" hidden></section>
-        <button id="strike" title="Hit the leading ship and its neighbors (Q)" disabled>
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></svg>
-          Orbital strike <span id="charge"></span><kbd>Q</kbd>
-        </button>
-        <div id="controls">
-          <button id="start" class="primary"><span class="play"></span><span id="startText">Start wave</span></button>
-          <button id="speed" title="Change game speed">1×</button>
+        <div id="commands">
+          <div id="powers">
+            <button id="strike" title="Hit the leading ship and its neighbors (Q)" disabled>
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></svg>
+              Orbital strike <span id="charge"></span><kbd>Q</kbd>
+            </button>
+            <button id="speed" title="Change game speed">1×</button>
+          </div>
+          <div id="controls">
+            <button id="start" class="primary"><span class="play"></span><span id="startText">Start wave</span></button>
+            <button id="swarm"><i data-art="red"></i><span id="swarmText">Swarm</span></button>
+          </div>
         </div>
       </aside>
     </div>

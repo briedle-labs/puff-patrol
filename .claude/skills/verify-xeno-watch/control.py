@@ -1,0 +1,343 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["playwright==1.61.0"]
+# ///
+"""Exercise Xeno Watch through Chrome controls in a new disposable profile."""
+
+import argparse
+import datetime
+import json
+import os
+import re
+import tempfile
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import Page, expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[3]
+LIVE = "https://briedle-labs.github.io/puff-patrol/"
+SIZES = [(1852, 1708), (1424, 1314), (1024, 900), (1366, 768), (1920, 1080),
+         (768, 1024), (390, 844), (320, 640)]
+
+
+def capture(page: Page, name: str) -> None:
+    """Keep the action log, visible counters and matching screenshot together."""
+    page.screenshot(path=out / f"{name}.png")
+    log(name, hud=page.locator(".hud").inner_text().splitlines())
+
+
+def log(action: str, **observations) -> None:
+    with (out / "actions.jsonl").open("a", encoding="utf-8") as file:
+        print(json.dumps(dict(action=action, **observations)), file=file)
+
+
+def doctor(page: Page, credits: int = 150) -> None:
+    expect(page).to_have_title("Xeno Watch · Tower Defense")
+    expect(page.locator("#wave")).to_have_text("1/12")
+    expect(page.locator("#gold")).to_have_text(str(credits))
+    expect(page.locator("#lives")).to_have_text("20")
+    expect(page.locator("#shop .card")).to_have_count(4)
+    expect(page.locator("#pads button")).to_have_count(10)
+    expect(page.locator("#start")).to_be_enabled()
+    page.evaluate("document.fonts.ready")
+    page.wait_for_function("""() => {
+        const canvas = document.querySelector('#scene')
+        return canvas.getContext('2d').getImageData(100,100,1,1).data[3] > 0
+    }""")
+    log("ready", url=page.url, credits=credits)
+
+
+def layout(page: Page) -> None:
+    for w, h in SIZES:
+        page.set_viewport_size(dict(width=w, height=h))
+        capture(page, f"layout-{w}x{h}")
+        board = page.locator("#board").bounding_box()
+        main = page.locator("main").bounding_box()
+        log("layout", width=w, height=h, board=board, main=main)
+        print(f"{w}x{h}: board {board['width']:.0f}x{board['height']:.0f}, content {main['height']/h:.0%}")
+        assert abs(board["height"] - .64 * board["width"]) < 1, "Stretched map"
+        assert main["x"] >= 0 and main["x"] + main["width"] <= w + 1
+        if 1 <= w/h <= 1.15:
+            assert main["height"] >= h*.82 and board["width"] >= w*.83, "Excess letterboxing"
+        for key in ("#scene", "#start", "#strike", "#speed", "#swarm", "#shop", "#remix", "#download"):
+            expect(page.locator(key)).to_be_in_viewport(ratio=.99)
+        for pad in page.locator("#pads button").all():
+            assert pad.evaluate("""b => {
+                const r=b.getBoundingClientRect()
+                return document.elementFromPoint(r.x+r.width/2, r.y+r.height/2) === b
+            }"""), "Build site is obscured"
+
+
+def tap(page: Page, selector: str) -> None:
+    log("tap", selector=selector)
+    page.locator(selector).tap()
+
+
+def press(page: Page, key: str) -> None:
+    log("press", key=key)
+    page.keyboard.press(key)
+
+
+def towers(page: Page) -> None:
+    page.set_viewport_size(dict(width=390, height=844))
+    tap(page, "#start")
+    expect(page.locator("#toast")).to_contain_text("Build a tower")
+    for key, name in enumerate(("Pulse", "Cannon", "Cryo", "Tesla"), 1):
+        press(page, str(key))
+        expect(page.locator('[aria-pressed="true"] .name')).to_have_text(name)
+        press(page, "Escape")
+        expect(page.locator('[aria-pressed="true"]')).to_have_count(0)
+    tap(page, "#dart")
+    tap(page, "#pad0")
+    expect(page.locator("#gold")).to_have_text("90")
+    tap(page, "#pad0")
+    tap(page, "#buyLevel")
+    expect(page.locator("#shopTitle")).to_have_text("Pulse · Lv 2")
+    expect(page.locator("#gold")).to_have_text("30")
+    capture(page, "upgrade")
+    tap(page, "#upgrade button:last-child")
+    expect(page.locator("#gold")).to_have_text("120")
+    expect(page.locator("#pad0")).to_have_accessible_name("Empty site 1")
+    tap(page, "#pad0")
+    tap(page, "#cannon")
+    expect(page.locator("#pad0")).to_have_accessible_name("Cannon, level 1 site 1")
+    expect(page.locator("#gold")).to_have_text("30")
+    capture(page, "rebuild")
+
+
+def local_files(page: Page) -> str:
+    """Let Chrome fetch checkout files over a test origin without a listening port."""
+    root = args.root.resolve()
+
+    def serve(route):
+        path = (root / urlsplit(route.request.url).path.lstrip("/")).resolve()
+        if path.is_relative_to(root) and path.is_file():
+            route.fulfill(path=path)
+        else:
+            route.fulfill(status=404)
+    page.route("https://game.test/**", serve)
+    return "https://game.test/index.html"
+
+
+def offline(page: Page) -> None:
+    downloads = []
+    for button in ("#download", "#actions button"):
+        if downloads:
+            tap(page, "#remix")
+            expect(page.get_by_role("link", name="View code on GitHub")).to_have_attribute(
+                "href", "https://github.com/briedle-labs/puff-patrol")
+            capture(page, "remix")
+        with page.expect_download(timeout=15000) as saved:
+            tap(page, button)
+        assert saved.value.suggested_filename == "Xeno Watch.html"
+        file = out / f"copy-{len(downloads)}.html"
+        saved.value.save_as(file)
+        downloads.append(file.read_bytes())
+    assert downloads[0] == downloads[1] and b"const RULES" in downloads[0]
+    page.unroute_all()
+    page.context.set_offline(True)
+    requests = []
+    page.on("request", lambda req: requests.append(req.url) if req.url.startswith("http") else None)
+    page.goto(file.as_uri())
+    doctor(page)
+    expect(page.locator("#download")).to_have_count(0)
+    tap(page, "#cannon")
+    tap(page, "#pad0")
+    tap(page, "#speed")
+    tap(page, "#speed")
+    tap(page, "#start")
+    expect(page.locator("#wave")).to_have_text("2/12", timeout=20000)
+    capture(page, "offline-wave")
+    edited = out / "remix.html"
+    edited.write_bytes(downloads[0].replace(b"gold: 150", b"gold: 500", 1))
+    page.goto(edited.as_uri())
+    doctor(page, 500)
+    for i, tower in enumerate(("dart", "cannon", "frost", "storm")):
+        tap(page, f"#{tower}")
+        tap(page, f"#pad{i}")
+    expect(page.locator("#gold")).to_have_text("160")
+    capture(page, "edited")
+    log("offline", web_requests=requests, bytes=len(downloads[0]))
+    assert not requests, requests
+
+
+def battle(page: Page) -> None:
+    tap(page, "#help")
+    expect(page.get_by_role("dialog")).to_contain_text("orbital")
+    tap(page, "#close")
+    tap(page, "#sound")
+    expect(page.locator("#sound")).to_have_accessible_name("Enable sound")
+    tap(page, "#sound")
+    expect(page.locator("#sound")).to_have_accessible_name("Mute sound")
+    for key in ("Space", "#pause"):
+        tap(page, "#cannon")
+        tap(page, "#pad0")
+        press(page, "Space")
+        expect(page.locator("#start")).to_be_disabled()
+        if key == "Space":
+            press(page, key)
+        else:
+            tap(page, key)
+        expect(page.get_by_role("dialog")).to_contain_text("Game paused")
+        frozen = page.locator("#scene").screenshot()
+        page.wait_for_timeout(400)
+        assert frozen == page.locator("#scene").screenshot(), "The map moved while paused"
+        capture(page, "pause-" + key.strip("#"))
+        if key == "Space":
+            press(page, "Space")
+        else:
+            tap(page, "#actions button:first-child")
+        tap(page, "#speed")
+        tap(page, "#speed")
+        expect(page.locator("#speed")).to_have_text("3×")
+        expect(page.locator("#wave")).to_have_text("2/12", timeout=20000)
+        expect(page.locator("#charge")).to_have_text("Ready")
+        tap(page, "#speed")
+        tap(page, "#pad0")
+        tap(page, "#upgrade button:last-child")
+        tap(page, "#dart")
+        tap(page, "#pad8")
+        tap(page, "#start")
+        # The lead ship needs to clear the portal. Aim after a second scout arrives.
+        expect(page.locator("#charge")).to_have_text(re.compile(r"×[23]"))
+        if key == "Space":
+            press(page, "q")
+        else:
+            tap(page, "#strike")
+        expect(page.locator("#charge")).to_have_text("0/12")
+        expect(page.locator("#toast")).to_contain_text("Direct hit")
+        capture(page, "strike-" + key.strip("#"))
+        tap(page, "#pause")
+        tap(page, "#actions button:last-child")
+        doctor(page)
+
+
+def swarm(page: Page) -> None:
+    page.set_viewport_size(dict(width=1024, height=900))
+    for mode, high, credits in [("regular", 3, 108), ("swarm", 5, 128), ("s", 5, 128)]:
+        tap(page, "#cannon")
+        tap(page, "#pad2")
+        expect(page.locator("#hint")).to_contain_text("5 in one shot")
+        if mode == "s":
+            press(page, "s")
+        else:
+            tap(page, "#start" if mode == "regular" else "#swarm")
+        expect(page.locator("#swarm")).to_be_disabled()
+        expect(page.locator("#swarmText")).to_have_text(f"Best ×{high}", timeout=12000)
+        expect(page.locator("#fleet span")).to_have_text(str(12-high), timeout=1500)
+        capture(page, f"{mode}-combo")
+        expect(page.locator("#wave")).to_have_text("2/12", timeout=18000)
+        expect(page.locator("#hint")).to_contain_text(f"Best shot ×{high} · Perfect shields")
+        expect(page.locator("#gold")).to_have_text(str(credits))
+        expect(page.locator("#lives")).to_have_text("20")
+        expect(page.locator("#fleet span")).to_have_count(2)
+        capture(page, f"{mode}-result")
+        tap(page, "#pause")
+        tap(page, "#actions button:last-child")
+        doctor(page)
+
+
+def campaign(page: Page) -> None:
+    tap(page, "#speed")
+    tap(page, "#speed")
+    tap(page, "#dart")
+    tap(page, "#pad1")
+    for wave in range(1, 4):
+        tap(page, "#start")
+        expect(page.locator("#start:enabled, dialog[open]")).to_be_visible(timeout=45000)
+        if page.locator("#modal").is_visible():
+            break
+    expect(page.locator("#modalTitle")).to_have_text("Base overrun")
+    capture(page, "loss")
+    tap(page, "#actions button")
+    doctor(page)
+    # Spend the visible balance on the next build or upgrade in order.
+    team = [(0,"dart"), (2,"cannon"), (5,"frost"), (8,"storm"),
+            (1,"dart"), (6,"cannon"), (4,"frost")]
+    orders = team * 3
+    for wave in range(1, 13):
+        while orders:
+            pad, tower = orders[0]
+            price = int(page.locator(f"#{tower} .price").inner_text())
+            if int(page.locator("#gold").inner_text()) < price:
+                break
+            site = f"#pad{pad}"
+            if page.locator(site).get_attribute("aria-label").startswith("Empty"):
+                tap(page, f"#{tower}")
+                tap(page, site)
+            else:
+                tap(page, site)
+                tap(page, "#buyLevel")
+                tap(page, "#cancel")
+            orders.pop(0)
+        expect(page.locator("#wave")).to_have_text(f"{wave}/12")
+        tap(page, "#start")
+        expect(page.locator("#start")).to_be_disabled()
+        expect(page.locator("#start:enabled, dialog[open]")).to_be_visible(timeout=45000)
+        capture(page, f"after-{wave:02}")
+    expect(page.locator("#modalTitle")).to_have_text("Sector secured!")
+    remaining = page.locator("#lives").inner_text()
+    tap(page, "#actions button:last-child")
+    expect(page.locator("#wave")).to_have_text("13/∞")
+    expect(page.locator("#lives")).to_have_text(remaining)
+    tap(page, "#start")
+    expect(page.locator("#start")).to_be_disabled()
+    expect(page.locator("#wave")).to_have_text("14/∞", timeout=45000)
+    capture(page, "endless")
+
+
+def run() -> None:
+    errors = []
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel="chrome")
+        try:
+            session = browser.new_browser_cdp_session()
+            processes = session.send("SystemInfo.getProcessInfo")["processInfo"]
+            log("launch", chrome=browser.version, pids=[p["id"] for p in processes])
+            ctx = browser.new_context(viewport=dict(width=1366, height=768), has_touch=True)
+            page = ctx.new_page()
+            page.set_default_timeout(5000)
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            try:
+                url = (args.root.resolve() / "index.html").as_uri()
+                if args.feature in ("offline", "layout") and not args.live:
+                    url = local_files(page)
+                page.goto(LIVE if args.live else url)
+                doctor(page)
+                capture(page, "start")
+                if args.command == "drive":
+                    journeys[args.feature](page)
+                assert not errors, errors
+            except Exception as exc:
+                log("failure", reason=str(exc), errors=errors)
+                page.screenshot(path=out / "failure.png")
+                raise
+            finally:
+                ctx.close()
+        finally:
+            browser.close()
+            log("cleanup", disconnected=not browser.is_connected())
+    assert (out / "start.png").stat().st_size > 0
+    log("pass")
+    print("PASS", args.command, args.feature or "")
+
+
+if __name__ == "__main__":
+    journeys = {"layout": layout, "towers": towers, "offline": offline,
+                "battle": battle, "campaign": campaign, "swarm": swarm}
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=["launch", "doctor", "drive"])
+    parser.add_argument("feature", choices=journeys, nargs="?")
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--root", type=Path, default=ROOT)
+    target.add_argument("--live", action="store_true")
+    args = parser.parse_args()
+    if (args.command == "drive") != bool(args.feature):
+        parser.error("Only drive takes a feature and requires one.")
+    evidence = Path(os.getenv("LOCALAPPDATA", tempfile.gettempdir())) / "XenoWatch-verify"
+    evidence.mkdir(exist_ok=True)
+    out = Path(tempfile.mkdtemp(prefix=datetime.datetime.now().strftime("%Y%m%d-%H%M%S-"), dir=evidence))
+    print(out, flush=True)
+    run()
