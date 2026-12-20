@@ -17,7 +17,7 @@ const Game = (() => {
     return rules.sectors[s.sector]
   }
 
-  function newGame(key = 'vega') {
+  function newGame(key = rules.firstSector) {
     if (!Object.hasOwn(rules.sectors, key)) key = 'vega'
     return {
       sector: key, launched: 0, waveTotal: 0, swarms: 0, strikes: 0, totalDamage: 0,
@@ -37,12 +37,17 @@ const Game = (() => {
     if (s.tech.includes('repair')) s.lives = Math.min(rules.lives, s.lives + tech.repair.shields)
   }
 
+  function batteryCharge() {
+    const base = rules.strike.charge
+    return tech.battery.charge < base ? tech.battery.charge : Math.max(1,Math.floor(base * 2 / 3))
+  }
+
   function discover(s, id) {
     if (!offer(s)?.choices.includes(id)) return false
     s.tech.push(id)
     if (id === 'repair') repair(s)
     if (id === 'battery') {
-      s.weapon.charge = tech.battery.charge
+      s.weapon.charge = batteryCharge()
       s.charge = Math.min(s.charge, s.weapon.charge)
     }
     if (id === 'nova') {
@@ -362,7 +367,7 @@ const Game = (() => {
   }
 
   return { newGame, sector, start, continueEndless, wavePlan, build, upgrade, sell, stats,
-    offer, discover, strikeTarget, strikeTargets, strike, swarmBonus, tick }
+    offer, discover, batteryCharge, strikeTarget, strikeTargets, strike, swarmBonus, tick }
 })()
 
 if (typeof module !== 'undefined') module.exports = Game

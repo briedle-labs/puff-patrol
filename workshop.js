@@ -1,0 +1,156 @@
+const presets = {
+  Classic: Remix.defaults,
+  Loaded: { gold:500, lives:20, charge:12 },
+  'One hit': { gold:350, lives:1, charge:8 },
+  Mayhem: { gold:225, lives:10, charge:3 }
+}
+
+function openGame(fresh = false) {
+  const settings = Remix.read(location.hash)
+  Remix.apply(settings || Remix.defaults)
+  progress = Progress.create(undefined, settings ? 'xeno-watch:remix' : 'xeno-watch')
+  if (fresh) progress.clear()
+  const previous = progress.load()
+  saved = !!previous
+  byId('remix').classList.toggle('active',!!settings)
+  return previous || Game.newGame()
+}
+
+function switchGame(hash, fresh = false) {
+  const url = new URL(location.href)
+  url.hash = hash
+  history.pushState(null,'',url)
+  changeGame(fresh)
+}
+
+function changeGame(fresh = false) {
+  document.querySelector('main').inert = false
+  loadDefense(openGame(fresh))
+  if (saved) toast('Defense restored · Wave ' + (state.wave+1))
+  else toast((Remix.read(location.hash) ? 'Remix · ' : '') + Game.sector(state).name)
+}
+window.addEventListener('hashchange', () => changeGame())
+
+function sourceLesson(settings) {
+  const prompt = 'Add a tech upgrade that makes Pulse shots freeze aliens. Let me change the freeze duration in RULES.'
+  const file = canDownload ? 'your downloaded HTML file' : 'rules.js'
+  const next = settings.gold === 500 ? 800 : 500
+  popup('Edit the game',
+    '<p>Open ' + file + ' in a text editor. Find <b>const RULES</b>. Replace the starting credits line with</p>' +
+    '<pre>gold: ' + next + ',</pre>' +
+    '<p>Save, then refresh your local copy. You’ll start with ' + next + ' credits.</p>' +
+    '<p>Or open the file or extracted source folder in Codex or Claude Code. Try this prompt.</p>' +
+    '<blockquote>“' + prompt + '”</blockquote>',
+    [['Back to editor', () => workshop(settings)], ['Download source ZIP', repo + '/archive/refs/heads/main.zip'],
+      ['View code on GitHub',repo]])
+  modal.classList.add('lesson')
+}
+
+function workshop(initial) {
+  const linked = Remix.read(location.hash)
+  const buttons = [['Play remix', play]]
+  if (canDownload) buttons.push(['Download game', download])
+  buttons.push(['Share link', share])
+  if (linked) buttons.push(['Back to campaign', () => switchGame('')])
+  popup('Make it yours','',buttons)
+  modal.classList.add('workshop')
+  byId('content').append(byId('lab').content.cloneNode(true))
+  const fields = {gold:byId('credits'), lives:byId('shields'), charge:byId('kills')}
+  const select = byId('sectorPicker')
+  for (const key of sectorKeys) select.add(new Option(RULES.sectors[key].name,key))
+  select.value = initial?.sector ?? state.sector
+  select.onchange = refreshSettings
+  for (const input of Object.values(fields)) input.oninput = refreshSettings
+  for (const [name, preset] of Object.entries(presets)) {
+    const button = document.createElement('button')
+    button.textContent = name
+    button.onclick = () => setControls(preset)
+    byId('presets').append(button)
+  }
+  const save = canDownload && byId('actions').children[1]
+  if (save) save.id = 'saveRemix'
+  byId('actions').children[save ? 2 : 1].id = 'shareSetup'
+  byId('sourceLesson').onclick = () => sourceLesson(values())
+  byId('copyLink').onclick = async () => {
+    const link = byId('shareUrl')
+    try {
+      await navigator.clipboard.writeText(link.value)
+      notice('Link copied. Send it to a friend to play these settings.')
+    } catch {
+      link.focus()
+      link.select()
+      notice('Select and copy the link.')
+    }
+  }
+  byId('shareUrl').onclick = event => event.target.select()
+  setControls(initial || linked || Remix.defaults)
+
+  function values() {
+    const settings = {sector:select.value}
+    for (const [name,field] of Object.entries(fields)) settings[name] = field.valueAsNumber
+    return settings
+  }
+
+  function notice(message) {
+    const status = byId('labMessage')
+    if (status) status.textContent = message
+  }
+
+  function setControls(settings) {
+    for (const [name,field] of Object.entries(fields)) field.value = settings[name]
+    refreshSettings()
+  }
+
+  function refreshSettings() {
+    const settings = values()
+    byId('shareBox').hidden = true
+    const preview = byId('labPreview')
+    if (preview.dataset.sector !== settings.sector) {
+      preview.dataset.sector = settings.sector
+      preview.replaceChildren(landscape(settings.sector,.5))
+    }
+    for (const [key,field] of Object.entries(fields)) {
+      const fraction = (settings[key] - field.min) / (field.max - field.min)
+      field.style.setProperty('--fill', fraction * 100 + '%')
+      field.parentNode.querySelector('output').value = settings[key]
+    }
+    for (const button of byId('presets').children) {
+      const preset = presets[button.textContent]
+      const exact = Object.keys(fields).every(k => preset[k] === settings[k])
+      button.setAttribute('aria-pressed',exact)
+    }
+    if (save) save.textContent = original(settings) ? 'Download game' : 'Save remix'
+    const affordable = Object.values(RULES.towers).reduce((n,t) => n+t.cost,0)
+    if (settings.lives === 1) notice('One ship gets through and it’s over. Make every shot count.')
+    else if (settings.charge <= 5) notice('Frequent strikes! Drag one onto a cluster to slow time and aim.')
+    else if (settings.gold >= affordable) notice('You can build all four towers before the first wave.')
+    else notice('Try a preset or tune the numbers. Your campaign has its own save.')
+  }
+
+  function original(settings) {
+    return Object.keys(settings).every(key => settings[key] === Remix.defaults[key])
+  }
+
+  function play() {
+    const settings = values()
+    const start = () => switchGame(Remix.hash(settings),true)
+    if ((linked || !saved) && (state.wave || state.towers.some(Boolean))) {
+      popup('Start a fresh remix?','<p>This will replace your current ' + (linked ? 'remix' : 'unsaved run') + '.</p>',
+        [['Play remix',start],['Back to editor',() => workshop(settings)]])
+    } else start()
+  }
+
+  function download() {
+    const settings = values()
+    downloadGame(save, original(settings) ? null : settings, notice)
+  }
+
+  function share() {
+    const base = 'https://briedle-labs.github.io/puff-patrol/'
+    byId('shareBox').hidden = false
+    byId('shareUrl').value = base + Remix.hash(values())
+    notice('The link shares these four settings. Save the file to share your own code edits.')
+    byId('shareUrl').focus()
+    byId('shareUrl').select()
+  }
+}

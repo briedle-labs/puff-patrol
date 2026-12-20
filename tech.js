@@ -79,7 +79,7 @@ function techDescription(id) {
   const descriptions = {
     split: () => 'Pulse hits ' + t.pulseTargets + ' ships. Tesla jumps to ' + t.extraJumps + ' more.',
     winter: () => 'Cannon slows groups by ' + t.chill*100 + '%. Cryo chills nearby ships too.',
-    battery: () => 'Charge strikes in ' + t.charge + ' kills instead of ' + RULES.strike.charge + '.',
+    battery: () => 'Charge strikes in ' + Game.batteryCharge() + ' kills instead of ' + RULES.strike.charge + '.',
     shatter: () => 'Chilled ships take ' + t.extraDamage*100 + '% more damage from every attack.',
     repair: () => 'Recover ' + t.shields + ' shields now and after each wave, up to ' + RULES.lives + '.',
     nova: () => 'Orbital strikes gain ' + t.extraDamage + ' damage and ' + t.extraRadius + ' blast radius.',

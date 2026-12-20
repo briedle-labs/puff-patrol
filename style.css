@@ -508,3 +508,90 @@ dialog h2 { font-size: 27px; margin-bottom: 18px }
 @media (min-width: 520px) and (max-height: 375px) {
   .paused #content:has(.loadout) p:first-child { display: none }
 }
+
+/* The editor uses the same names players will see in the saved source. */
+#remix.active { color: var(--lime) }
+#download[aria-busy=true] { color: #ffe08b }
+dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
+.settings { display: grid; gap: 14px; min-width: 0; align-content: center }
+.presets { display: grid; grid-template-columns: repeat(4,1fr); gap: 5px }
+.presets button { min-height: 38px; padding: 3px 0; font-size: 14px; border-radius: 10px }
+.presets button[aria-pressed=true] { border-color: #baf570; background: #2b4937; color: #d6ffaa }
+.mapPicker,.slider { display: grid; grid-template-columns: 1fr auto; gap: 4px; align-items: center; font-weight: 700 }
+.mapPicker select,#shareUrl {
+  min-width: 0; padding: 7px 9px; border: 1px solid #475b84; border-radius: 10px;
+  font: inherit; color: #d5edff; background: #0e172f;
+}
+.slider code { font: 600 14px ui-monospace,Consolas,monospace; color: #97b1da }
+.slider:has(#credits) { --accent: #ffce5b }
+.slider:has(#shields) { --accent: #77e7ff }
+.slider:has(#kills) { --accent: #d692ff }
+.slider output { color: var(--accent); font-size: 1.15em }
+.slider input {
+  grid-column: 1/-1; width: 100%; height: 30px; margin: 0; cursor: pointer; appearance: none;
+  background: linear-gradient(90deg,var(--accent) var(--fill),#394769 var(--fill)) center/100% 6px no-repeat;
+}
+.slider input::-webkit-slider-thumb {
+  appearance: none; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent); border: 3px solid white; box-shadow: 0 2px 5px #07172e;
+}
+.slider input::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 3px solid white;
+}
+#labPreview { display: none; overflow: hidden; border-radius: 11px; border: 1px solid #45587b }
+#labPreview canvas { display: block; width: 100% }
+@media (min-width: 640px) and (min-height: 640px) {
+  #labPreview { display: block }
+  .workshop .settings { align-content: space-evenly; gap: 18px }
+}
+@media (max-width: 639px) and (min-height: 730px) {
+  #labPreview { display: block }
+  .workshop .labInfo { grid-template-columns: 31% 1fr; align-items: center; column-gap: 12px }
+  #shareBox,#sourceLesson { grid-column: 1/-1 }
+}
+.workshop #content #labMessage { margin: 0; font-size: 15px; line-height: 1.4 }
+.labInfo { display: grid; gap: 10px; align-content: start; min-width: 0; padding: 16px; border-radius: 14px; background: #0a1127b0 }
+#sourceLesson { color: #b9defe; background: none; border: 0; min-height: 34px; font-size: 14px; font-weight: 700 }
+#sourceLesson span { color: var(--lime) }
+#shareBox { display: flex; gap: 5px }
+#shareUrl { width: 0; flex: 1; font: 13px ui-monospace,Consolas,monospace }
+#copyLink { padding: .4em .72em; font-size: 14px }
+.workshop #actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: end; margin-top: 15px }
+.workshop #actions button { font-size: 15px; padding: .85em .25em; min-height: 40px }
+.workshop #actions .primary,.workshop #actions button:last-child:nth-child(even) { grid-column: 1/-1 }
+.workshop #actions .primary { font-size: 18px; padding: .7em; margin-bottom: 2px }
+.lesson pre,.lesson blockquote { background: #090f24; border-radius: 12px; padding: .85em; margin: .5em 0; color: #c4e8ff; line-height: 1.45 }
+.lesson pre { color: var(--lime) }
+@media (min-width: 640px), (min-width: 520px) and (max-height: 500px) {
+  .workshop[open] {
+    display: grid; grid-template-columns: 1.12fr 1fr; column-gap: 4%;
+    grid-template-areas: "title title" "controls info" "controls actions";
+  }
+  .workshop form { position: absolute; inset: 0 0 auto }
+  .workshop h2 { grid-area: title }
+  .workshop #content { display: contents }
+  .workshop .settings { grid-area: controls }
+  .workshop .labInfo { grid-area: info }
+  .workshop #actions { grid-area: actions }
+}
+@media (max-width: 639px) and (min-height: 501px), (max-width: 519px) {
+  .labInfo { margin-top: 10px; gap: 4px; padding: 12px }
+  .settings { gap: 10px }
+}
+@media (max-width: 365px), (max-height: 530px) {
+  .workshop { font-size: 14px }
+  .settings { gap: 5px }
+  .presets button { font-size: 12px; min-height: 32px }
+  .mapPicker select { padding: 5px; max-width: 150px }
+  .slider code { font-size: 12px }
+  .slider input { height: 23px }
+  .workshop #content #labMessage { font-size: 13px }
+  .labInfo { padding: 7px; gap: 3px }
+  #sourceLesson { font-size: 12px; min-height: 32px }
+  .workshop #actions { margin-top: 7px; gap: 6px }
+  .workshop #actions button,.workshop #actions .primary { min-height: 34px; font-size: 14px; padding: .5em .25em }
+}
+@media (max-width: 599px) and (min-width: 520px) and (max-height: 500px) {
+  .workshop #actions button { font-size: 12px }
+  .workshop #actions .primary { font-size: 14px }
+}

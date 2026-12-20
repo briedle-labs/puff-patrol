@@ -9,6 +9,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script defer src="rules.js"></script>
+  <script defer src="remix.js"></script>
   <script defer src="game.js"></script>
   <script defer src="progress.js"></script>
   <script defer src="sprites.js"></script>
@@ -19,6 +20,7 @@
   <script defer src="sectors.js"></script>
   <script defer src="controls.js"></script>
   <script defer src="tech.js"></script>
+  <script defer src="workshop.js"></script>
   <script defer src="play.js"></script>
   <script defer id="downloader" src="download.js"></script>
 </head>
@@ -90,6 +92,30 @@
       </div>
     </footer>
   </main>
+  <template id="lab">
+    <div class="settings">
+      <div class="presets" id="presets"></div>
+      <label class="mapPicker">Sector <select id="sectorPicker"></select></label>
+      <label class="slider">Starting credits<code>gold: <output for="credits"></output></code>
+        <input type="range" id="credits" min="60" max="1000" step="1" aria-label="Starting credits">
+      </label>
+      <label class="slider">Shields<code>lives: <output for="shields"></output></code>
+        <input type="range" id="shields" min="1" max="20" aria-label="Shields">
+      </label>
+      <label class="slider">Kills per strike<code>charge: <output for="kills"></output></code>
+        <input type="range" id="kills" min="3" max="24" aria-label="Kills per strike">
+      </label>
+    </div>
+    <div class="labInfo">
+      <div id="labPreview" aria-hidden="true"></div>
+      <p id="labMessage" role="status"></p>
+      <div id="shareBox" hidden>
+        <input id="shareUrl" readonly aria-label="Share this setup">
+        <button id="copyLink">Copy</button>
+      </div>
+      <button id="sourceLesson" type="button"><span aria-hidden="true">&lt;/&gt;</span> Edit the code &amp; get the source</button>
+    </div>
+  </template>
   <dialog id="modal" aria-labelledby="modalTitle">
     <form method="dialog"><button id="close" aria-label="Close">×</button></form>
     <h2 id="modalTitle"></h2>

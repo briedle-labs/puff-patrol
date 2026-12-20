@@ -40,9 +40,23 @@ Can you get **five ships in one shot** and finish the first wave with **all 20 s
 
 Swarm sends the same ships closer together. A perfect wave with a five-ship shot earns 20 extra credits. The challenge is optional on each wave. **Start wave** keeps the usual spacing.
 
+## Make a game for a friend
+
+Open **Make it yours** under the board. On a phone, look for **Remix**. The small map follows your sector choice. Try a preset or move any slider.
+
+- **Loaded** gives you 500 credits. Try all four towers at once.
+- **One hit** gives you one shield. Can you keep every ship out?
+- **Mayhem** gives you an orbital strike every three tower kills. Pick Power cells to bring that down to two.
+
+**Play remix** starts a separate run. Pause and choose **Back to campaign** to return to your regular defense. The browser remembers the last remix you played separately from the main campaign.
+
+**Share link** creates a link with only the chosen map, starting credits, shields and kills per strike. It opens the published game with those settings. [Try a five-shield Spore Hollow defense](https://briedle-labs.github.io/puff-patrol/#remix=bloom.500.5.4). You can copy the link and send it yourself. The game has no server for player data.
+
+**Save remix** puts your settings in the HTML file. This also works from a downloaded copy. Use this file if you changed any code or artwork.
+
 ## Play offline
 
-Choose **Download game** under the [map](https://briedle-labs.github.io/puff-patrol/). Double-click **Xeno Watch.html** to start a fresh game in your browser. The file includes the code, artwork, sounds, and font. You can play and edit it offline without a GitHub account.
+Choose **Download game** under the [map](https://briedle-labs.github.io/puff-patrol/). Double-click **Xeno Watch.html** to play in your browser. The download contains the starting rules and an empty board. The file includes the code, artwork, sounds, and font. You can play and edit it offline without a GitHub account.
 
 ## Try your first change
 
@@ -93,6 +107,7 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 | [rules.js](rules.js) | Starting resources, prices, attacks, ships, waves, tech, Swarm settings and map coordinates |
 | [game.js](game.js) | How ships move, towers aim, and waves end |
 | [sprites.js](sprites.js) | Vector art for towers, ships, and icons |
+| [remix.js](remix.js) and [workshop.js](workshop.js) | Which rules change with the sliders and how the share link works |
 | [progress.js](progress.js) | Saving defenses, retrying waves and keeping records in your browser |
 | [sectors.js](sectors.js) | Map selection, mission goals and stars |
 | [landscape.js](landscape.js) | Vega Rift, routes, reactors and sky |
@@ -106,7 +121,7 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 
 The game runs entirely in your browser. It makes no requests to an AI service.
 
-If you have Node.js 22 or newer, run `node --test` in this folder. The [game tests](game.test.cjs), [sector tests](sectors.test.cjs) and [save tests](progress.test.cjs) check combat, campaign outcomes and recovery without opening a browser. Playing the game requires only a browser.
+If you have Node.js 22 or newer, run `node --test` in this folder. The [game tests](game.test.cjs), [sector tests](sectors.test.cjs), [save tests](progress.test.cjs) and [remix tests](remix.test.cjs) check combat, campaign outcomes, recovery and sharing without opening a browser. Playing the game requires only a browser.
 
 Agents can use the [Xeno Watch verification skill](.agents/skills/verify-xeno-watch/SKILL.md) to play the game in an isolated browser, check the layout and test offline edits. The verification tools are optional for players.
 

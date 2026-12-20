@@ -59,7 +59,9 @@ const Progress = (() => {
 
     function load() {
       const data = read(run)
-      if (!data || JSON.stringify(data.rules) !== JSON.stringify(rules)) return null
+      if (!data?.rules) return null
+      const previous = { firstSector:'vega', ...data.rules }
+      if (JSON.stringify(previous) !== JSON.stringify({ firstSector:'vega', ...rules })) return null
       const ready = restore(data.planned)
       const base = restore(data.unspent)
       if (!ready || !base || base.sector !== ready.sector || base.wave !== ready.wave) return null
