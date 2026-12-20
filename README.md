@@ -42,7 +42,7 @@ Close the tab mid-wave and reopen the game in the same browser. Your defense ret
 
 If you played the earlier 12-wave version, reload in the same browser to continue. Old endless runs bring their defense into wave 13 of the new campaign.
 
-Progress stays in this browser. If saving is blocked, you can still play, undo and retry in the open tab. Pause to check the save status. Restarting or changing sectors ends the current run and keeps your records. Editing the rules starts a fresh defense so you can try your changes.
+Progress stays in this browser. If saving is blocked, you can still play, undo and retry in the open tab. Pause to check the save status. Each map keeps its own defense. Switching in the middle of a wave takes you back to the start of that wave when you return. **Restart game** resets only the current map and keeps your records. Editing the rules starts a fresh defense so you can try your changes.
 
 ## Choose your sector
 
@@ -127,7 +127,7 @@ Ask the agent to show you the files it changed and how it checked its work. If y
 | Action | How |
 | --- | --- |
 | Build | Drag a tower onto a + to preview its range. Release to build or drop away from the sites to cancel. You can also tap a tower and a site in either order. |
-| Change sector | Tap **Maps** or press **M**. Confirming a switch ends the current run. |
+| Change sector | Tap **Maps** or press **M**. Choose a new map or resume your saved wave. |
 | Scout a wave | Tap the ship icons or press **F**. |
 | Upgrade, evolve or sell | Tap a tower on the map. Choose an evolution by tapping a card or pressing 1 or 2. |
 | Start a wave | Press **Start wave** or Space. |

@@ -3,13 +3,12 @@ function quickMaps() {
   for (const key of sectorKeys) {
     const button = document.createElement('button')
     button.dataset.map = key
-    button.title = RULES.sectors[key].brief
     const thumb = landscape(key,.22)
     thumb.setAttribute('aria-hidden','true')
     button.append(thumb,RULES.sectors[key].name)
     button.onclick = () => {
       if (key !== state.sector) newSector(key)
-      toast(Game.sector(state).brief)
+      if (!resumeWave(key)) toast(Game.sector(state).brief)
       note(392,.13)
     }
     list.append(button)

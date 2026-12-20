@@ -46,6 +46,11 @@ function showGoals(s, scored) {
   byId('content').append(section)
 }
 
+function resumeWave(key) {
+  const plan = progress.defense(key)
+  return plan && (plan.wave || plan.towers.some(Boolean) || plan.gold !== RULES.gold) ? plan.wave + 1 : 0
+}
+
 function chooseSector() {
   popup('Choose a map', '', [['Back to game', resume]])
   modal.classList.add('atlas')
@@ -58,7 +63,8 @@ function chooseSector() {
     card.setAttribute('aria-pressed',current)
     const info = document.createElement('span')
     info.innerHTML = '<em></em><b></b><span></span>'
-    info.querySelector('em').textContent = map.rank + (current ? ' · Current' : '')
+    const wave = current ? 0 : resumeWave(key)
+    info.querySelector('em').textContent = wave ? 'Resume wave ' + wave : map.rank + (current ? ' · Current' : '')
     info.querySelector('b').textContent = map.name
     info.querySelector('span').textContent = map.brief
     const best = progress.record(key)
@@ -70,8 +76,13 @@ function chooseSector() {
     card.onclick = () => {
       if (current) return resume()
       if (state.wave || state.towers.some(Boolean)) {
-        popup('Start ' + map.name + '?', '<p>Switching sectors ends this run and resets your towers, tech and credits.</p>',
-          [['Start new run', () => newSector(key)], ['Keep playing', resume]])
+        const here = Game.sector(state).name
+        const detail = state.phase === 'running'
+          ? 'Return to ' + here + ' at the start of wave ' + state.wave + '. Changes during this wave will reset.'
+          : 'Your towers, tech and credits will be here when you return to ' + here + '.'
+        const storage = saved ? '' : ' Keep this tab open. Saving is unavailable.'
+        popup('Switch to ' + map.name + '?', '<p>' + detail + storage + '</p>',
+          [[wave ? 'Resume wave ' + wave : 'Start ' + map.name, () => newSector(key)], ['Keep playing', resume]])
       } else newSector(key)
     }
     byId('content').append(card)
@@ -88,7 +99,13 @@ function showSector() {
   byId('map').title = state.blitz ? 'Blitz rules' : 'Choose a map (M)'
   byId('map').setAttribute('aria-label', (state.blitz ? 'Blitz rules' : 'Maps') + ' · ' + map.name)
   for (const button of byId('quickMaps').children) {
-    button.setAttribute('aria-current',button.dataset.map === state.sector)
+    const key = button.dataset.map
+    const current = key === state.sector
+    const wave = current ? 0 : resumeWave(key)
+    button.setAttribute('aria-current',current)
+    button.toggleAttribute('data-resume',!!wave)
+    button.title = wave ? 'Resume wave ' + wave : RULES.sectors[key].brief
+    button.setAttribute('aria-label', RULES.sectors[key].name + (wave ? ' · ' + button.title : ''))
   }
   byId('board').setAttribute('aria-label', map.name + ' battlefield')
   paintSky(byId('sky'), state.sector)
@@ -108,9 +125,11 @@ function showSector() {
 }
 
 function newSector(key) {
-  progress.clear()
-  saved = false
-  loadDefense(Game.newGame(key))
+  const previous = key !== state.sector && progress.defense(key)
+  const next = previous || Game.newGame(key)
+  saved = previous ? progress.save(next) : progress.checkpoint(next)
+  loadDefense(next)
+  if (previous && resumeWave(key)) toast('Defense restored · Wave ' + (next.wave+1))
 }
 
 function loadDefense(defense) {

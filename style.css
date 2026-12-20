@@ -661,6 +661,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   color: #d5deef; font-weight: 700; border-radius: 10px; white-space: nowrap;
 }
 #quickMaps button[aria-current=true] { color: #e8ffc2; border-color: #b6f774; background: #243834 }
+#quickMaps [data-resume]::after { content: '↻'; color: var(--lime); font: 700 1.1em/1 system-ui }
 #quickMaps canvas { width: 2.85em; border: 1px solid #ffffff29; border-radius: 6px }
 #start.suggest { box-shadow: 0 3px #59842f,0 0 1em #a3ff5959 }
 .guide { width: min(515px,94vw) }
