@@ -1,5 +1,10 @@
 const Game = (() => {
   const rules = typeof module === 'undefined' ? RULES : require('./rules.js')
+  const route = rules.path.slice(1).map(([endX, endY], i) => {
+    const [x, y] = rules.path[i]
+    const dx = endX - x, dy = endY - y
+    return { x, y, dx, dy, length: Math.hypot(dx, dy) }
+  })
 
   function newGame() {
     return {
@@ -36,11 +41,16 @@ const Game = (() => {
     return true
   }
 
-  function stats({ type, level }) {
+  function range({ type, level }) {
+    return rules.towers[type].range + 12 * (level - 1)
+  }
+
+  function stats(tower) {
+    const { type, level } = tower
     const base = rules.towers[type]
     return {
       ...base,
-      range: base.range + 12 * (level - 1),
+      range: range(tower),
       damage: base.damage[level - 1],
       upgrade: level < 3 ? base.cost : null,
       sell: Math.floor(base.cost * level * 0.75)
@@ -83,13 +93,10 @@ const Game = (() => {
     enemy.distanceAlongPath += speed * dt * (enemy.chill > 0 ? 1 - enemy.slow : 1)
     enemy.chill = Math.max(0, enemy.chill - dt)
     let left = enemy.distanceAlongPath
-    for (let i = 1; i < rules.path.length; i++) {
-      const [x, y] = rules.path[i - 1]
-      const [endX, endY] = rules.path[i]
-      const length = Math.hypot(endX - x, endY - y)
+    for (const { x, y, dx, dy, length } of route) {
       if (left < length) {
-        enemy.x = x + (endX - x) * left / length
-        enemy.y = y + (endY - y) * left / length
+        enemy.x = x + dx * left / length
+        enemy.y = y + dy * left / length
         return true
       }
       left -= length
@@ -100,6 +107,10 @@ const Game = (() => {
 
   function inView(enemy) {
     return enemy.hp > 0 && enemy.distanceAlongPath >= rules.safeEntryPixels
+  }
+
+  function within(enemy, x, y, radius) {
+    return inView(enemy) && (enemy.x - x) ** 2 + (enemy.y - y) ** 2 <= radius ** 2
   }
 
   function hit(s, enemy, shot, events) {
@@ -136,8 +147,7 @@ const Game = (() => {
   function strikeTargets(s) {
     const target = strikeTarget(s)
     if (!target) return []
-    return s.enemies.filter(e => inView(e) &&
-      Math.hypot(e.x - target.x, e.y - target.y) <= rules.strike.radius)
+    return s.enemies.filter(e => within(e, target.x, target.y, rules.strike.radius))
   }
 
   function strike(s) {
@@ -154,21 +164,19 @@ const Game = (() => {
   }
 
   function fire(s, pad, tower, events) {
-    const shot = stats(tower)
     const [x, y] = rules.pads[pad]
-    const visible = s.enemies.filter(inView)
-    const first = visible.find(e => Math.hypot(e.x - x, e.y - y) <= shot.range)
+    const radius = range(tower)
+    const first = s.enemies.find(e => within(e, x, y, radius))
     if (!first) return
-
+    const shot = stats(tower)
     let targets = [first]
     if (shot.splash) {
-      targets = visible.filter(e => Math.hypot(e.x - first.x, e.y - first.y) <= shot.splash)
+      targets = s.enemies.filter(e => within(e, first.x, first.y, shot.splash))
     }
     if (shot.chain) {
       while (targets.length < shot.chain) {
         const last = targets.at(-1)
-        const next = visible.find(e => !targets.includes(e) &&
-          Math.hypot(e.x - last.x, e.y - last.y) <= shot.reach)
+        const next = s.enemies.find(e => within(e, last.x, last.y, shot.reach) && !targets.includes(e))
         if (!next) break
         targets.push(next)
       }
@@ -194,7 +202,7 @@ const Game = (() => {
 
   function tick(s, dt) {
     const events = []
-    if (s.phase !== 'running') return events
+    if (s.phase !== 'running' || !Number.isFinite(dt) || dt <= 0) return events
 
     s.delay -= dt
     if (s.queue.length && s.delay <= 0) {
@@ -219,12 +227,13 @@ const Game = (() => {
     }
 
     s.enemies.sort(closestToBaseFirst)
+    const before = s.pops
     s.towers.forEach((tower, pad) => {
       if (!tower) return
       if (tower.cooldown > 0) tower.cooldown -= dt
       if (tower.cooldown <= 0) fire(s, pad, tower, events)
     })
-    s.enemies = s.enemies.filter(enemy => enemy.hp > 0)
+    if (s.pops !== before) s.enemies = s.enemies.filter(enemy => enemy.hp > 0)
     if (s.queue.length === 0 && s.enemies.length === 0) {
       s.gold += rules.waveBonus + swarmBonus(s)
       s.phase = s.wave === rules.waves.length ? 'won' : 'ready'

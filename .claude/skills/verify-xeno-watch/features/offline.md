@@ -21,3 +21,5 @@ Both paths require a web origin. Start with the unmodified 150-credit game.
 ## Gotchas
 
 The file itself omits the download button. Links to GitHub require a connection. Only the downloaded game and its local edit are tested offline.
+
+Chrome uses browser offline mode. Playwright WebKit rejects even local files in that mode, so its drive aborts every HTTP and HTTPS request instead. Both fail if the game attempts a web request.
