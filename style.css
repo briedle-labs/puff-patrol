@@ -56,7 +56,7 @@ header,footer,.heading { justify-content: space-between }
 header { gap: 1.5cqw; margin: 0 .3cqw 1.4cqw }
 h1 { gap: .65cqw; text-transform: uppercase; line-height: 1; font-size: clamp(25px, 2.92cqw, 44px); font-weight: 800; letter-spacing: -.06em }
 #logo { width: 1.94em; transform: rotate(-12deg); filter: drop-shadow(0 0 11px #86d9ff40) }
-.wordmark { transform: skewX(-9deg); display: block; text-shadow: 0 3px 0 #233455 }
+.wordmark { font-style: italic; display: block; text-shadow: 0 3px 0 #233455 }
 .wordmark span { color: var(--lime) }
 h1 small { display: flex; align-items: center; gap: .75em; color: #adc4eb; margin: .33em 0 0 .25em; font-size: .33em; letter-spacing: .28em; font-weight: 700 }
 h1 small::before,h1 small::after { content: ''; flex: 1; height: 2px; background: #5476a6 }
@@ -516,8 +516,8 @@ dialog h2 { font-size: 27px; margin-bottom: 18px }
 #download[aria-busy=true] { color: #ffe08b }
 dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .settings { display: grid; gap: 14px; min-width: 0; align-content: center }
-.presets { display: grid; grid-template-columns: repeat(4,1fr); gap: 5px }
-.presets button { min-height: 38px; padding: 3px 0; font-size: 14px; border-radius: 10px }
+.presets { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px }
+.presets button { min-height: 38px; padding: 3px 1px; font-size: clamp(11px,2.75vw,13px); line-height: 1.1; border-radius: 10px }
 .presets button[aria-pressed=true] { border-color: #baf570; background: #2b4937; color: #d6ffaa }
 .mapPicker,.slider { display: grid; grid-template-columns: 1fr auto; gap: 4px; align-items: center; font-weight: 700 }
 .mapPicker select,#shareUrl {
@@ -583,7 +583,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 @media (max-width: 365px), (max-height: 530px) {
   .workshop { font-size: 14px }
   .settings { gap: 5px }
-  .presets button { font-size: 12px; min-height: 32px }
+  .presets button { font-size: 11px; min-height: 32px }
   .mapPicker select { padding: 5px; max-width: 150px }
   .slider code { font-size: 12px }
   .slider input { height: 23px }
@@ -801,4 +801,39 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .scout .bossRoute canvas { width: 36px }
   .scoutRow span { line-height: 1.25 }
   #strike>svg { display: none }
+}
+
+#inviteChoices,.inviting #actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+#inviteChoices button { min-height: 42px; font-size: 15px }
+#inviteChoices [aria-pressed=true] { color: var(--lime); background: #233c35; border-color: #9cea72 }
+#inviteText {
+  display: block; width: 100%; margin: 14px 0; padding: .7em; border-radius: 12px;
+  font: 500 15px/1.45 system-ui,sans-serif; height: 8.8em; resize: vertical;
+  border: 1px solid #465775; background: #090f24; color: #d2e7ff;
+}
+.inviting #content #shareNote { margin: 0; font-size: 14px }
+.inviting #actions .primary,.inviting #actions>:last-child:nth-child(even) { grid-column: 1/-1 }
+.inviting #actions>* { padding: .7em .32em; min-height: 42px; text-align: center }
+@container (min-width: 595px) and (max-width: 1080px) {
+  .tools button span { display: none }
+  .tools button { min-width: 34px }
+}
+@media (max-width: 389px) {
+  #blitz svg,#download::after { display: none }
+  #download { width: 32px }
+}
+@media (max-height: 570px) and (min-width: 480px) {
+  .inviting { width: min(670px,95vw); padding: 12px }
+  .inviting #actions { margin-top: 8px; gap: 6px }
+  .inviting #actions>*,#inviteChoices button { padding: .42em .2em; min-height: 34px; font-size: 14px }
+  .inviting #actions { grid-template-columns: repeat(auto-fit,minmax(118px,1fr)) }
+  .inviting #actions .primary,.inviting #actions>:last-child:nth-child(even) { grid-column: auto }
+  #inviteText { margin-block: 8px; height: 5.6em; font-size: 14px }
+}
+
+@media (max-width: 479px) {
+  .inviting #actions { gap: 7px; margin-top: 10px }
+  .inviting #actions>* { font-size: 14px; padding: .6em .25em }
+  #inviteText { height: 10.8em; margin-block: 10px; font-size: 14px }
+  .inviting #content #shareNote { font-size: 13px }
 }

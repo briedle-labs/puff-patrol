@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#080e23">
+  <title>Build Saucer Siege together</title>
+  <meta name="description" content="Take a shot at 12 aliens, tune your Cannon, then make your first change with Claude Code or GitHub.">
+  <meta property="og:title" content="Build Saucer Siege together">
+  <meta property="og:description" content="Can you take out 12 aliens in one shot? Try a change, then put it in the game.">
+  <meta property="og:image" content="https://briedle-labs.github.io/saucer-siege/preview.png">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="build.css">
+  <script defer src="rules.js"></script>
+  <script defer src="remix.js"></script>
+  <script defer src="presets.js"></script>
+  <script defer src="blitz.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="sprites.js"></script>
+  <script defer src="landscape.js"></script>
+  <script defer src="invite.js"></script>
+  <script defer src="build.js"></script>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <header>
+    <a class="brand" href="index.html" aria-label="Saucer Siege"><span id="logo"></span>Saucer<span>Siege</span></a>
+    <nav><a href="#team">Code together</a><a class="button" href="index.html">Play game <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main>
+    <article>
+      <div class="scene">
+        <canvas id="range" width="1056" height="856" aria-label="A Cannon aims at a Swarm on the first bend of Vega Rift"></canvas>
+        <div class="tag">Vega Rift <span>·</span> Swarm</div>
+        <output id="score" aria-live="polite">Ready</output>
+      </div>
+      <div class="controls">
+        <h1>12 aliens.<br><em>One shot.</em></h1>
+        <p>How small a blast can take out the whole fleet? Slide to change the Cannon, then fire.</p>
+        <div class="label"><label for="radius">Blast radius</label><code id="radiusValue"></code></div>
+        <input id="radius" type="range" min="40" max="250" step="1" value="95">
+        <div class="tune">
+          <button id="standard">Standard</button>
+          <button id="preset">Big bang</button>
+        </div>
+        <div class="buttons">
+          <button class="primary" id="fire"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg>Fire Cannon</button>
+          <a id="play" class="button" href="index.html">Play this setup</a>
+        </div>
+        <button id="copyLab">Copy a link to my Cannon</button>
+        <input type="text" id="labLink" readonly hidden aria-label="Link to my Cannon">
+        <span id="feedback" role="status"></span>
+      </div>
+    </article>
+
+    <section id="team">
+      <h2>Build Saucer Siege together</h2>
+      <p>To publish, give the owner your GitHub username and accept the invitation to <a href="https://github.com/briedle-labs/saucer-siege">saucer-siege</a>. Both of you can then push to <code>main</code>. Each push updates the public game.</p>
+      <div class="choices" role="group" aria-label="How to edit">
+        <button id="agent" aria-pressed="true">Claude Code</button>
+        <button id="web" aria-pressed="false">GitHub in a browser</button>
+      </div>
+      <p id="assignment"></p>
+      <div id="usingAgent">
+        <div class="step">
+          <span>1</span>
+          <div>
+            <h3>Try your change locally</h3>
+            <p>Open an empty folder in Claude Code or Codex. Paste this prompt. Already have the game? Open its folder instead.</p>
+            <details><summary>Read the prompt</summary><textarea id="firstPrompt" readonly aria-label="First change prompt"></textarea></details>
+          </div>
+          <button data-copy="firstPrompt">Copy first prompt</button>
+        </div>
+        <div class="step">
+          <span>2</span>
+          <div>
+            <h3>Put it in the game</h3>
+            <p>Happy with the local test? Paste this in the same chat. Use your own GitHub login when asked.</p>
+            <details><summary>Read the prompt</summary><textarea id="shipPrompt" readonly aria-label="Publish prompt">Publish just the Big bang preset change we tested to briedle-labs/saucer-siege. Check that origin is the shared repository, that I'm signed in to GitHub with my own Write access, and that my public Git commits use my GitHub noreply email. Help me set that for this repo if needed. Review the diff and commit only this edit. Fetch origin/main, rebase my commit on top if needed, and stop if there is a conflict or someone already changed the same preset. Never force-push. Rerun the relevant tests, then push to main. Give me the commit link and check whether the new radius has reached https://briedle-labs.github.io/saucer-siege/.</textarea></details>
+          </div>
+          <button data-copy="shipPrompt">Copy publish prompt</button>
+        </div>
+        <p id="actionStatus" role="status"></p>
+      </div>
+      <div id="usingWeb" hidden>
+        <ol>
+          <li><a href="https://github.com/briedle-labs/saucer-siege/edit/main/presets.js" target="_blank" rel="noopener">Edit presets.js on GitHub ↗</a> in your invited account.</li>
+          <li>Find <b>Big bang</b>. Change only its <code>radius</code> number to <strong id="editValue"></strong>.</li>
+          <li>Choose <b>Commit changes</b>, check the one-line edit and commit directly to <code>main</code>. If GitHub offers only a fork, check your invitation and account.</li>
+        </ol>
+      </div>
+      <p class="verify">After GitHub Pages updates, refresh <a href="index.html">the game</a> and open <b>Make it yours → Big bang</b>. On a phone, use <b>Remix</b>.</p>
+    </section>
+  </main>
+  <footer>
+    <a href="https://github.com/briedle-labs/saucer-siege/blob/main/CONTRIBUTING.md">Working together</a>
+    <a href="https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip">Source ZIP</a>
+    <a href="https://github.com/briedle-labs/saucer-siege">GitHub ↗</a>
+  </footer>
+</body>
+</html>

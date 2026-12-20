@@ -5,7 +5,7 @@ const types = Object.keys(RULES.towers)
 const descriptions = {
   dart: 'Rapid fire', cannon: 'Splash damage', frost: 'Slows ships', storm: 'Chain lightning'
 }
-const repo = 'https://github.com/briedle-labs/puff-patrol'
+const repo = 'https://github.com/briedle-labs/saucer-siege'
 let progress
 let saved
 let state = openGame()
@@ -324,7 +324,7 @@ function setup() {
   byId('map').onclick = () => state.blitz ? pauseBlitz() : chooseSector()
   byId('fleet').onclick = inspectFleet
   byId('blitz').onclick = () => blitzLobby()
-  byId('invite').onclick = () => inviteFriend()
+  byId('invite').onclick = () => state.blitz ? inviteFriend() : shareGame()
   window.addEventListener('resize', () => paintSky(byId('sky'), state.sector))
   byId('logo').append(icon('red'))
   document.querySelector('link[rel=icon]').href = Art.red.toDataURL()

@@ -1,10 +1,3 @@
-const presets = {
-  Classic: Remix.defaults,
-  Loaded: { gold:500, lives:20, charge:12 },
-  'One hit': { gold:350, lives:1, charge:8 },
-  Mayhem: { gold:225, lives:10, charge:3 }
-}
-
 function openGame(fresh = false) {
   const settings = Remix.read(location.hash)
   const challenge = Blitz.read(location.hash)
@@ -51,13 +44,15 @@ function sourceLesson(settings) {
     '<p>Save, then refresh your local copy. You’ll start with ' + next + ' credits.</p>' +
     '<p>Or open the file or extracted source folder in Codex or Claude Code. Try this prompt.</p>' +
     '<blockquote>“' + prompt + '”</blockquote>',
-    [['Back to editor', () => workshop(settings)], ['Download source ZIP', repo + '/archive/refs/heads/main.zip'],
+    [['Back to editor', () => workshop(settings)], ['Try the Cannon lab',Invite.lab(settings.radius)],
+      ['Download source ZIP', repo + '/archive/refs/heads/main.zip'],
       ['View code on GitHub',repo]])
   modal.classList.add('lesson')
 }
 
 function workshop(initial) {
   const linked = Remix.read(location.hash)
+  let radius = (initial || linked)?.radius
   const buttons = [['Play remix', play]]
   if (canDownload) buttons.push(['Download game', download])
   buttons.push(['Share link', share])
@@ -85,6 +80,7 @@ function workshop(initial) {
 
   function values() {
     const settings = {sector:select.value}
+    if (radius !== undefined) settings.radius = radius
     for (const [name,field] of Object.entries(fields)) settings[name] = field.valueAsNumber
     return settings
   }
@@ -95,6 +91,7 @@ function workshop(initial) {
   }
 
   function setControls(settings) {
+    radius = settings.radius
     for (const [name,field] of Object.entries(fields)) field.value = settings[name]
     refreshSettings()
   }
@@ -114,12 +111,13 @@ function workshop(initial) {
     }
     for (const button of byId('presets').children) {
       const preset = presets[button.textContent]
-      const exact = Object.keys(fields).every(k => preset[k] === settings[k])
+      const exact = preset.radius === radius && Object.keys(fields).every(k => preset[k] === settings[k])
       button.setAttribute('aria-pressed',exact)
     }
     if (save) save.textContent = original(settings) ? 'Download game' : 'Save remix'
     const affordable = Object.values(RULES.towers).reduce((n,t) => n+t.cost,0)
-    if (settings.lives === 1) notice('One ship gets through and it’s over. Make every shot count.')
+    if (radius) notice('Cannon blast radius · ' + radius + ' px. Try Swarm to catch the whole fleet.')
+    else if (settings.lives === 1) notice('One ship gets through and it’s over. Make every shot count.')
     else if (settings.charge <= 5) notice('Frequent strikes! Drag one onto a cluster to slow time and aim.')
     else if (settings.gold >= affordable) notice('You can build all four towers before the first wave.')
     else notice('Try a preset or tune the numbers. Your campaign has its own save.')
@@ -145,7 +143,7 @@ function workshop(initial) {
 
   function share() {
     revealLink(Remix.hash(values()),notice)
-    notice('The link shares these four settings. Save the file to share your own code edits.')
+    notice(radius ? 'Includes your ' + radius + ' px Cannon blast.' : 'The link shares these four settings. Save the file to share your own code edits.')
     byId('shareUrl').focus()
     byId('shareUrl').select()
   }
@@ -153,7 +151,7 @@ function workshop(initial) {
 
 function revealLink(hash,notice) {
   byId('shareBox').hidden = false
-  byId('shareUrl').value = 'https://briedle-labs.github.io/puff-patrol/' + hash
+  byId('shareUrl').value = Invite.home + hash
   byId('copyLink').onclick = async () => {
     const link = byId('shareUrl')
     try {

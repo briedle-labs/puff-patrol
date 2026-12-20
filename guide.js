@@ -33,6 +33,13 @@ function openingHint(hint,ready,tower) {
   if (!state.blitz && ready && state.wave === 1 && selected === null && !choice) {
     hint += ' · Tap a tower to upgrade it.'
   }
+  if (untouched && Remix.read(location.hash)?.radius) {
+    byId('quickMaps').hidden = true
+    byId('tip').hidden = false
+    hint = 'Pick Cannon · ' + RULES.towers.cannon.splash + ' px blast. Try Swarm!'
+  } else if (choice === 'cannon' && Remix.read(location.hash)?.radius) {
+    hint = 'Cannon · ' + RULES.towers.cannon.splash + ' px blast. Tap a +, then try Swarm.'
+  }
   byId('tip').textContent = hint
 }
 

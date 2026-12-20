@@ -1,10 +1,12 @@
-# Xeno Watch
+# Saucer Siege
 
-[Play in your browser](https://briedle-labs.github.io/puff-patrol/) · [Download source ZIP](https://github.com/briedle-labs/puff-patrol/archive/refs/heads/main.zip)
+[Play in your browser](https://briedle-labs.github.io/saucer-siege/) · [Build together](https://briedle-labs.github.io/saucer-siege/build.html) · [Download source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip)
+
+**Making this with a friend?** Open [the Cannon lab](https://briedle-labs.github.io/saucer-siege/build.html). Try hitting 12 aliens in one shot. Use **Share → Build together** in the game to send a friend the guide. Invited teammates can [push straight to the game](CONTRIBUTING.md) with Claude Code or the GitHub editor.
 
 Defend three maps from **30 waves each**. Try Vega Rift first. Pick a Cannon, tap a **+** near a bend, then press **Start wave**. The tower fires on its own. Tap it again to upgrade it. The number below it shows its level.
 
-[Start with 500 credits](https://briedle-labs.github.io/puff-patrol/#remix=vega.500.20.12) to try all four towers at once. This setup has a separate save.
+[Start with 500 credits](https://briedle-labs.github.io/saucer-siege/#remix=vega.500.20.12) to try all four towers at once. This setup has a separate save.
 
 Charge **Orbital strike** with 12 tower kills. Drag from its button to slow time and aim at a crowd. Release when the count looks good. A miss keeps your charge. A quick tap hits the lead group.
 
@@ -20,7 +22,7 @@ Between bosses, aim at the green cross to stop a Mender repairing nearby ships. 
 
 ## A one-minute challenge
 
-[Can you beat 5,910 points?](https://briedle-labs.github.io/puff-patrol/#blitz=120000.5910) Choose a kit, build your towers and tap **Start Blitz**. Spend credits as the fleet approaches. You can change kits before launch.
+[Can you beat 5,910 points?](https://briedle-labs.github.io/saucer-siege/#blitz=120000.5910) Choose a kit, build your towers and tap **Start Blitz**. Spend credits as the fleet approaches. You can change kits before launch.
 
 - **Glacier** gives Cannon and Cryo a way to chill groups, then boosts damage to chilled ships.
 - **Voltage** extends range, adds targets to Pulse and Tesla, and increases damage to heavy ships.
@@ -82,16 +84,17 @@ Open **Make it yours** under the board. On a phone, look for **Remix**. The smal
 - **Loaded** gives you 500 credits. Try all four towers at once.
 - **One hit** gives you one shield. Can you keep every ship out?
 - **Mayhem** gives you an orbital strike every three tower kills. Pick Power cells to bring that down to two.
+- **Big bang** changes the Cannon’s blast radius. Try Swarm at the bottom bend on Vega Rift.
 
 **Play remix** starts a separate run. Pause and choose **Back to campaign** to return to your regular defense. The browser remembers the last remix you played separately from the main campaign.
 
-**Share link** creates a link with only the chosen map, starting credits, shields and kills per strike. It opens the published game with those settings. [Try a five-shield Spore Hollow defense](https://briedle-labs.github.io/puff-patrol/#remix=bloom.500.5.4). You can copy the link and send it yourself. The game has no server for player data.
+**Share link** creates a link with the chosen map, starting credits, shields, kills per strike and optional Cannon blast radius. It opens the published game with those settings. [Try a five-shield Spore Hollow defense](https://briedle-labs.github.io/saucer-siege/#remix=bloom.500.5.4). You can copy the link and send it yourself. The game has no server for player data.
 
 **Save remix** puts your settings in the HTML file. This also works from a downloaded copy. Use this file if you changed any code or artwork.
 
 ## Play offline
 
-Choose **Download game** under the [map](https://briedle-labs.github.io/puff-patrol/). Double-click **Xeno Watch.html** to play in your browser. The download contains the starting rules and an empty board. The file includes the code, artwork, sounds, and font. You can play and edit it offline without a GitHub account.
+Choose **Download game** under the [map](https://briedle-labs.github.io/saucer-siege/). Double-click **Saucer Siege.html** to play in your browser. The download contains the starting rules and an empty board. The file includes the code, artwork, sounds, and font. You can play and edit it offline without a GitHub account.
 
 ## Try your first change
 
@@ -107,7 +110,7 @@ Try another edit. In the first row of `waves`, change `'red'` to `'yellow'`. Ref
 
 ## Give an agent a job
 
-Give Codex or Claude Code the saved HTML file. For a project with separate files and tests, [download the source ZIP](https://github.com/briedle-labs/puff-patrol/archive/refs/heads/main.zip), extract it and open the folder instead. In the project, edit [rules.js](rules.js) and double-click [index.html](index.html) to play.
+Give Codex or Claude Code the saved HTML file. For a project with separate files and tests, [download the source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip), extract it and open the folder instead. In the project, edit [rules.js](rules.js) and double-click [index.html](index.html) to play.
 
 Pick one prompt, then refresh your local game to see what changed.
 
@@ -117,7 +120,7 @@ Pick one prompt, then refresh your local game to see what changed.
 
 > Make a fourth sector on an icy moon. Give it three entrances and one shared base. Check that every site reaches a lane and the download plays offline.
 
-Ask the agent to show you the files it changed and how it checked its work. To keep edits online or propose a change here, [fork the project](https://github.com/briedle-labs/puff-patrol/fork) with a GitHub account.
+Ask the agent to show you the files it changed and how it checked its work. If you've accepted a Write invitation, follow [the shared project guide](CONTRIBUTING.md) to publish the change. You can also [fork the project](https://github.com/briedle-labs/saucer-siege/fork) for your own version.
 
 ## Controls
 
@@ -144,6 +147,9 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 | [game.js](game.js) | How ships move, towers aim, and waves end |
 | [sprites.js](sprites.js) and [armada.js](armada.js) | Vector art for towers, ships, bosses and icons |
 | [campaign.js](campaign.js) | Fleet tips, milestones and evolution choices |
+| [presets.js](presets.js) | The starter setups under Make it yours, including Big bang |
+| [build.html](build.html) and [build.js](build.js) | The first Cannon experiment and teammate prompts |
+| [invite.js](invite.js) | Share links, invitations and email drafts |
 | [remix.js](remix.js) and [workshop.js](workshop.js) | Which rules change with the sliders and how the share link works |
 | [blitz.js](blitz.js) and [blitz-ui.js](blitz-ui.js) | Challenge fleets, kits, points and score links |
 | [progress.js](progress.js) | Saving defenses, retrying waves and keeping records in your browser |
@@ -162,6 +168,6 @@ The game runs entirely in your browser. It makes no requests to an AI service.
 
 If you have Node.js 22 or newer, run `node --test` in this folder. The [game tests](game.test.cjs), [campaign tests](campaign.test.cjs), [sector tests](sectors.test.cjs), [save tests](progress.test.cjs) and [remix tests](remix.test.cjs) check combat, campaign outcomes, recovery and sharing without opening a browser. Playing the game requires only a browser.
 
-Agents can use the [Xeno Watch verification skill](.agents/skills/verify-xeno-watch/SKILL.md) to play the game in an isolated browser, check the layout and test offline edits. The verification tools are optional for players.
+Agents can use the [Saucer Siege verification skill](.agents/skills/verify-saucer-siege/SKILL.md) to play the game in an isolated browser, check the layout and test offline edits. The verification tools are optional for players.
 
 The [Oxanium font](https://github.com/google/fonts/tree/main/ofl/oxanium) uses a default weight of 700 in this game and ships under the [SIL Open Font License](fonts/OFL.txt).

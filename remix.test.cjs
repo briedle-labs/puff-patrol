@@ -56,3 +56,48 @@ test('Power cells always improve a fast custom strike and apply to the chosen se
   }
   assert.equal(Game.newGame().sector,'vega')
 })
+
+test('a Cannon lab link changes a real Swarm and then restores the campaign', () => {
+  const Game = require('./game.js')
+  function firstShot() {
+    const run = Game.newGame()
+    assert.ok(Game.build(run,4,'cannon'))
+    assert.ok(Game.start(run,true))
+    for (let i=0;i<600;i++) {
+      if (Game.tick(run,1/60).some(event => event.kind === 'shot')) return run.pops
+    }
+    assert.fail('The Cannon never fired')
+  }
+  const normal = firstShot()
+  const tuned = { ...Remix.defaults, gold:500, radius:240 }
+  const link = Remix.hash(tuned)
+  assert.equal(link,'#remix=vega.500.20.12.240')
+  try {
+    Remix.apply(Remix.read(link))
+    assert.equal(firstShot(),12)
+    Remix.apply(example)
+    assert.equal(RULES.towers.cannon.splash,95)
+  } finally {
+    Remix.apply(Remix.defaults)
+  }
+  assert.equal(firstShot(),normal)
+  assert.equal(normal,5)
+})
+
+test('a lab edit travels in the offline game and accepts only a bounded integer', () => {
+  const source = fs.readFileSync(path.join(__dirname,'rules.js'),'utf8')
+  for (const radius of [40,95,211,250]) {
+    const values = { ...example, radius }
+    assert.deepEqual(Remix.read(Remix.hash(values)),values)
+    const file = Remix.source(source,values)
+    assert.equal(vm.runInNewContext(file+'\nRULES.towers.cannon.splash'),radius)
+    assert.ok(file.includes('splash: 148'))
+  }
+  for (const radius of [0,39,251,95.5,'140',null,'constructor',';alert()']) {
+    assert.throws(() => Remix.hash({ ...example, radius }))
+    assert.throws(() => Remix.source(source,{ ...example, radius }))
+  }
+  for (const suffix of ['0','39','251','100.1','-200','evil','120#code']) {
+    assert.equal(Remix.read(Remix.hash(example)+'.'+suffix),null)
+  }
+})
