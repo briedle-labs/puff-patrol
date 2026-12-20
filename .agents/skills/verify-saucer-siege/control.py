@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from playwright.sync_api import Page, expect, sync_playwright
+from playwright.sync_api import JSHandle, Page, expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[3]
 LIVE = "https://briedle-labs.github.io/saucer-siege/"
@@ -45,14 +45,13 @@ def doctor(page: Page, credits: int = 150) -> None:
     expect(page.locator("#start")).to_be_enabled()
     page.evaluate("document.fonts.ready")
     page.wait_for_function("""() => {
-        const canvas = document.querySelector('#terrain') || document.querySelector('#scene')
         const scene = document.querySelector('#scene')
         const first = document.querySelector('#pad0').getBoundingClientRect()
         const box = scene.getBoundingClientRect()
         const x = (first.left + first.width/2 - box.left) * scene.width/box.width
         const y = (first.top + first.height/2 - box.top) * scene.height/box.height
-        return canvas.getContext('2d').getImageData(100,100,1,1).data[3] > 0 &&
-            scene.getContext('2d').getImageData(x,y,1,1).data[3] > 0
+        const center = scene.getContext('2d').getImageData(x-2,y-2,4,4).data
+        return center.some((v,i) => i%4 !== 3 && v > 30)
     }""")
     log("ready", url=page.url, credits=credits)
 
@@ -160,39 +159,64 @@ def towers(page: Page) -> None:
     capture(page, "rebuild")
 
 
+def tower_pixels(page: Page, pads: list[int]) -> JSHandle:
+    """Keep the empty and built versions in the browser at the same physical resolution."""
+    return page.evaluate_handle("""pads => {
+        const scene = document.querySelector('#scene')
+        const view = scene.getBoundingClientRect()
+        const scale = scene.width / view.width
+        const size = Math.round(100 * scene.width / 900)
+        const c = scene.getContext('2d')
+        return pads.map(pad => {
+            const site = document.querySelector('#pad'+pad).getBoundingClientRect()
+            const x = (site.left + site.width/2 - view.left) * scale
+            const y = (site.top + site.height/2 - view.top) * scale
+            return c.getImageData(x-size/2,y-size/2,size,size).data
+        })
+    }""", pads)
+
+
 def visibility(page: Page) -> None:
-    """Build one of each tower and check the actual sprites and their touch targets."""
+    """Build each tower, compare with the empty sites and check the touch targets."""
     tap(page,"#remix")
     tap(page,"#presets button:nth-child(2)")
     tap(page,"#actions button:first-child")
     expect(page.locator("#gold")).to_have_text("500")
     team = [(0,"dart","Pulse"),(2,"cannon","Cannon"),(5,"frost","Cryo"),(8,"storm","Tesla")]
+    pads = [pad for pad,_,_ in team]
+    sizes = [(1366,768),(390,844),(568,320),(1852,1708)]
+    empty: dict[int, JSHandle] = {}
+    for width,height in sizes:
+        page.set_viewport_size(dict(width=width,height=height))
+        capture(page, f"empty-{width}")
+        empty[width] = tower_pixels(page,pads)
     for pad,tower,_ in team:
         tap(page,"#"+tower)
         tap(page,f"#pad{pad}")
     expect(page.locator("#gold")).to_have_text("160")
-    for width,height in [(1366,768),(390,844),(568,320),(1852,1708)]:
+    page.wait_for_timeout(550)  # Let the build sparks fade before sampling.
+    for width,height in sizes:
         page.set_viewport_size(dict(width=width,height=height))
         capture(page, f"defense-{width}")
-        for pad,_,name in team:
+        built = tower_pixels(page,pads)
+        coverage = page.evaluate("""([empty,built]) => built.map((after,k) => {
+            const before = empty[k]
+            if (before.length !== after.length) throw Error('Canvas resized during measurement')
+            let changed = 0
+            for (let i=0; i<after.length; i+=4) {
+                const delta = Math.abs(before[i]-after[i]) + Math.abs(before[i+1]-after[i+1])
+                    + Math.abs(before[i+2]-after[i+2]) + Math.abs(before[i+3]-after[i+3])
+                if (delta > 40) changed++
+            }
+            return changed / (after.length / 4)
+        })""", [empty[width],built])
+        built.dispose()
+        empty[width].dispose()
+        for (pad,_,name),ink in zip(team,coverage,strict=True):
             site = page.locator(f"#pad{pad}")
             expect(site).to_have_accessible_name(f"{name}, level 1 site {pad+1}")
-            # The scene is transparent above the terrain. Measure only opaque tower pixels.
-            ink = site.evaluate("""button => {
-                const scene = document.querySelector('#scene')
-                const view = scene.getBoundingClientRect()
-                const site = button.getBoundingClientRect()
-                const scale = scene.width / view.width
-                const size = Math.round(100 * scene.width / 900)
-                const x = (site.left + site.width/2 - view.left) * scale
-                const y = (site.top + site.height/2 - view.top) * scale
-                const p = scene.getContext('2d').getImageData(x-size/2,y-size/2,size,size).data
-                let solid = 0
-                for(let i=3; i<p.length; i+=4) if(p[i] >= 235) solid++
-                return solid/(size*size)
-            }""")
-            log("tower-ink", tower=name, width=width, fraction=round(ink,3))
-            assert ink > .5, (width,name,ink)
+            log("tower-ink",tower=name,width=width,fraction=round(ink,3))
+            assert .5 < ink < .96, (width,name,ink)
         if width in (390,1366):
             offset = page.locator("#board").bounding_box()["width"] * .049
             for pad,_,name in team:
@@ -630,13 +654,27 @@ def blitz(page: Page) -> None:
 
 
 def battle(page: Page) -> None:
+    page.evaluate("""() => {
+        window.audioStarts = 0
+        if (window.AudioContext) {
+            window.AudioContext = new Proxy(window.AudioContext, {
+                construct(target,args) {
+                    window.audioStarts++
+                    return Reflect.construct(target,args)
+                }
+            })
+        }
+    }""")
+    tap(page, "#sound")
+    expect(page.locator("#sound")).to_have_accessible_name("Enable sound")
+    assert page.evaluate("audioStarts") == 0, "Muting on first tap should leave the audio device asleep"
     tap(page, "#help")
     expect(page.get_by_role("dialog")).to_contain_text("orbital")
     tap(page, "#close")
-    tap(page, "#sound")
-    expect(page.locator("#sound")).to_have_accessible_name("Enable sound")
+    assert page.evaluate("audioStarts") == 0
     tap(page, "#sound")
     expect(page.locator("#sound")).to_have_accessible_name("Mute sound")
+    assert page.evaluate("!window.AudioContext || audioStarts === 1")
     for key in ("Space", "#pause"):
         tap(page, "#cannon")
         tap(page, "#pad0")

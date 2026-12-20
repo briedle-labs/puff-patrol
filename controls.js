@@ -103,30 +103,34 @@ function enableStrike() {
   dragFrom(strike, 'strike', () => fireStrike())
 }
 
-function updateBattleLabels() {
+function updateBattleLabels(refreshNumbers = true) {
   const charged = state.phase === 'running' && state.charge >= state.weapon.charge
-  const count = charged ? Game.strikeCount(state, drag?.aim) : 0
-  if (charged) textWhenChanged(byId('charge'), count ? '×' + count : 'Ready')
   const target = byId('targetCount')
   const meter = byId('bossMeter')
   const boss = state.enemies.find(e => RULES.enemies[e.type].barrier)
-  target.toggleAttribute('hidden', !drag?.aim)
-  if (drag?.aim) {
+  const hasAim = !!drag?.aim
+  const protectedBoss = !!boss?.barrier
+  const showBoss = !!boss && !hasAim
+  const actionable = protectedBoss && charged
+  const bannerUnchanged = target.hidden && meter.hidden === !showBoss &&
+    meter.classList.contains('barrier') === protectedBoss && meter.disabled === !actionable
+  if (bannerUnchanged && !refreshNumbers && !hasAim) return
+  const count = charged ? Game.strikeCount(state, drag?.aim) : 0
+  if (charged) textWhenChanged(byId('charge'), count ? '×' + count : 'Ready')
+  target.toggleAttribute('hidden', !hasAim)
+  if (hasAim) {
     const label = count ? 'Release to hit ' + count + (count === 1 ? ' ship' : ' ships') : 'Aim at a group'
     textWhenChanged(target,label)
   }
-  const show = !!boss && !drag?.aim
-  meter.toggleAttribute('hidden', !show)
-  const protectedBoss = !!boss?.barrier
+  meter.toggleAttribute('hidden', !showBoss)
   if (!protectedBoss) reactionTime = 0
-  const actionable = protectedBoss && charged
   meter.toggleAttribute('disabled', !actionable)
   if (meter.classList.contains('barrier') !== protectedBoss) {
     meter.classList.toggle('barrier', protectedBoss)
     byId('weaponName').textContent = protectedBoss ? 'Break barrier' : 'Orbital strike'
     byId('strike').classList.toggle('breaker', protectedBoss)
   }
-  if (show) {
+  if (showBoss) {
     const name = actionable ? 'Tap to break' : protectedBoss ? 'Barrier' : shipNames[boss.type]
     if (byId('bossName').textContent !== name) byId('bossName').textContent = name
     if (meter.dataset.ship !== boss.type) {
@@ -139,7 +143,7 @@ function updateBattleLabels() {
     if (health.textContent !== String(hp) || meter.dataset.maximum !== String(maximum)) {
       if (meter.dataset.maximum !== String(maximum)) meter.dataset.maximum = maximum
       textWhenChanged(health,hp)
-      setMeter(meter,'--health',hp / maximum)
+      setMeter(meter,hp / maximum)
     }
   }
   const drive = byId('drive')

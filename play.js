@@ -18,11 +18,17 @@ let audio
 let muted = false
 let toastTimer
 
-function icon(type) {
-  const original = Art[type]
-  const copy = original.cloneNode()
-  copy.getContext('2d').drawImage(original, 0, 0)
-  copy.setAttribute('aria-hidden', 'true')
+function icon(type, shadow) {
+  const image = Art[type]
+  const copy = image.cloneNode()
+  const g = copy.getContext('2d')
+  if (shadow) {
+    g.shadowColor = shadow === 'title' ? '#86d9ff66' : '#05091a70'
+    g.shadowBlur = shadow === 'title' ? 16 : 6
+    if (shadow === 'tower') g.shadowOffsetY = 8
+  }
+  g.drawImage(image,0,0)
+  copy.setAttribute('aria-hidden','true')
   return copy
 }
 
@@ -44,7 +50,8 @@ function chime(notes) {
   notes.forEach((hz,i) => note(hz,.22,1.04,i*.085))
 }
 
-function enableAudio() {
+function enableAudio(event) {
+  if (event?.target?.closest?.('#sound')) return
   if (!muted && window.AudioContext) {
     audio ??= new AudioContext()
     if (audio.state === 'suspended') audio.resume()
@@ -69,9 +76,10 @@ function textWhenChanged(element, value) {
   } else if (element.textContent !== text) element.textContent = text
 }
 
-function setMeter(element, property, fraction) {
-  const width = Math.round(fraction * 1000) / 10 + '%'
-  if (element.style.getPropertyValue(property) !== width) element.style.setProperty(property,width)
+function setMeter(element, fraction) {
+  const meter = element.querySelector('.meter')
+  const value = 'scaleX(' + Math.min(1,Math.max(0,Math.round(200*fraction)/200)) + ')'
+  if (meter.style.transform !== value) meter.style.transform = value
 }
 
 function showFleet() {
@@ -109,6 +117,9 @@ function showFleet() {
     counts.clear()
     counts.set(front,total)
   }
+  for (const [type, group] of fleetIcons) {
+    if (group.parentNode && !counts.has(type)) group.remove()
+  }
   let slot = 0
   for (const [type, count] of counts) {
     if (!fleetIcons.has(type)) {
@@ -123,10 +134,11 @@ function showFleet() {
       group.setAttribute('aria-label',title)
       group.lastChild.data = count
     }
-    const current = fleet.children[slot++]
-    if (current !== group) fleet.insertBefore(group,current || null)
+    if (preview) {
+      const current = fleet.children[slot++]
+      if (current !== group) fleet.insertBefore(group,current || null)
+    } else if (!group.parentNode) fleet.append(group)
   }
-  while (fleet.children.length > slot) fleet.lastChild.remove()
 }
 
 function updateHud() {
@@ -143,11 +155,11 @@ function updateHud() {
   if (state.phase === 'running') {
     const total = state.waveTotal
     const left = state.enemies.length + state.queue.length
-    setMeter(byId('start'),'--progress',1 - left / total)
+    setMeter(byId('start'),1 - left / total)
     textWhenChanged(byId('startText'),left + ' left')
   }
   const ready = state.charge >= state.weapon.charge
-  setMeter(byId('strike'),'--power',state.charge / state.weapon.charge)
+  setMeter(byId('strike'),state.charge / state.weapon.charge)
   if (!ready || state.phase !== 'running') {
     textWhenChanged(byId('charge'),ready ? 'Ready' : state.charge + '/' + state.weapon.charge)
   }
@@ -201,7 +213,7 @@ function showTower(tower) {
   const panel = byId('upgrade')
   panel.innerHTML = '<div class="portrait"></div><p></p><p></p>'
   if (tower.path) prepareTurret(tower.type,tower.path)
-  panel.firstChild.append(icon(tower.path || tower.type))
+  panel.firstChild.append(icon(tower.path || tower.type,'tower'))
   const lines = panel.querySelectorAll('p')
   lines[0].textContent = 'Damage ' + stats.damage + (next ? ' → ' + next.damage : '')
   lines[1].textContent = 'Range ' + stats.range + (next ? ' → ' + next.range : '')
@@ -339,10 +351,12 @@ function setup() {
   let skyFrame
   window.addEventListener('resize', () => {
     stopDrag()
+    resizing = true
+    requestDraw()
     cancelAnimationFrame(skyFrame)
     skyFrame = requestAnimationFrame(() => paintSky(byId('sky'),state.sector))
   })
-  byId('logo').append(icon('red'))
+  byId('logo').append(icon('red','title'))
   document.querySelector('link[rel=icon]').href = Art.red.toDataURL()
   for (const el of document.querySelectorAll('[data-art]')) el.append(icon(el.dataset.art))
   types.forEach((type, i) => {
@@ -350,7 +364,7 @@ function setup() {
     button.className = 'card'
     button.id = type
     button.innerHTML = '<span class="portrait"></span><span class="details"><span class="name"></span><span class="desc"></span></span><kbd aria-hidden="true"></kbd>'
-    button.querySelector('.portrait').append(icon(type))
+    button.querySelector('.portrait').append(icon(type,'tower'))
     button.querySelector('.name').textContent = RULES.towers[type].name
     button.querySelector('.desc').textContent = descriptions[type]
     button.querySelector('.details').append(price(RULES.towers[type].cost))
@@ -518,6 +532,9 @@ function barrierCue(events) {
   chime([262,392,784])
 }
 
+let lastPopSound = -1
+const popScale = [392,440,523,587,659,784]
+
 function step() {
   const charging = state.charge < state.weapon.charge
   const events = Game.tick(state, 1 / 60)
@@ -527,9 +544,9 @@ function step() {
     if (events.some(e => e.kind === 'leak')) note(230, 0.25, 0.25)
     else if (events.some(e => e.kind === 'combo')) chime([523,784,1047])
     else if (charging && state.charge === state.weapon.charge) chime([659,988])
-    else if (events.some(e => e.kind === 'pop')) {
-      const scale = [392,440,523,587,659,784]
-      note(scale[state.pops % scale.length],.11,1.25)
+    else if (audio && !muted && audio.currentTime - lastPopSound > .045 && events.some(e => e.kind === 'pop')) {
+      note(popScale[state.pops % popScale.length],.11,1.25)
+      lastPopSound = audio.currentTime
     }
   }
   if (state.phase === 'ready') {
@@ -599,6 +616,9 @@ function results(won) {
 let last = null
 let elapsed = 0
 let pendingFrame = false
+let resizing = true
+let lastCounters = 0
+let countersChanged = false
 
 function requestDraw() {
   if (pendingFrame) return
@@ -608,6 +628,12 @@ function requestDraw() {
 
 function frame(now) {
   pendingFrame = false
+  if (resizing) {
+    field.resize()
+    resizing = false
+  }
+  // Group changing counters. Leaks, a ready strike and player input still update immediately.
+  let refreshNumbers = last === null || modal.open || now-lastCounters >= 100
   const dt = last === null ? 0 : Math.min(Math.max(0, now - last) / 1000, 0.1)
   last = now
   if (!modal.open) {
@@ -615,19 +641,27 @@ function frame(now) {
       const rate = reactionTime > 0 ? .1 : drag?.aim ? .22 : speed
       reactionTime = Math.max(0, reactionTime - dt)
       elapsed += dt * rate
-      let changed = false
-      while (elapsed >= 1 / 60 && state.phase === 'running') {
-        elapsed -= 1 / 60
-        if (step()) changed = true
+      const previousLives = state.lives
+      const wasReady = state.charge >= state.weapon.charge
+      const previousBest = state.waveBest
+      while (elapsed >= 1/60 && state.phase === 'running') {
+        elapsed -= 1/60
+        if (step()) countersChanged = true
       }
-      if (changed && state.phase === 'running') updateHud()
+      refreshNumbers ||= previousLives !== state.lives || wasReady !== (state.charge >= state.weapon.charge)
+        || previousBest !== state.waveBest || selected !== null || choice !== null
+      if (countersChanged && state.phase === 'running' && refreshNumbers) {
+        countersChanged = false
+        updateHud()
+      }
     } else {
       elapsed = 0
       reactionTime = 0
     }
   }
+  if (refreshNumbers) lastCounters = now
   if (state.blitz && state.phase === 'running') drawChain()
-  updateBattleLabels()
+  updateBattleLabels(refreshNumbers || aiming || state.phase !== 'running')
   field.draw(state, drag ? drag.pad : selected ?? hover, drag?.ghost ? drag.type : choice,
     modal.open ? 0 : dt, aiming || !!drag?.aim, drag?.aim)
   if (!modal.open && (state.phase === 'running' || field.busy())) requestDraw()
@@ -635,8 +669,7 @@ function frame(now) {
 }
 
 new ResizeObserver(() => {
-  field.resize()
+  resizing = true
   requestDraw()
 }).observe(byId('board'))
-field.resize()
 setup()
