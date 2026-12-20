@@ -8,10 +8,9 @@ const descriptions = {
 const shipNames = {red:'Scout', blue:'Fighter', yellow:'Speeder', green:'Gunship',
   carrier:'Carrier', drone:'Drone', boss:'Mothership'}
 const repo = 'https://github.com/briedle-labs/puff-patrol'
-const progress = Progress.create()
-let state = progress.load()
-let saved = !!state
-state ??= Game.newGame()
+let progress
+let saved
+let state = openGame()
 const changes = []
 let selected = null
 let choice = null
@@ -232,6 +231,7 @@ function refresh() {
   byId('swarm').title = ready ? swarmGoal() + ' (S)' : 'Most ships destroyed by one shot this wave'
   byId('startText').textContent = ready ? 'Start wave' : 'In progress'
   let hint = state.sector === 'vega' ? 'Drag a tower to a +, or tap both to build.' : Game.sector(state).brief
+  if (Remix.read(location.hash)) hint = 'Remix · ' + state.weapon.charge + ' kills per strike. Pause to return to your campaign.'
   if (tower) hint = traits[tower.type] + ' · Tap the tower again to close.'
   else if (choice) hint = traits[choice] + ' · Pick a + to place your ' + RULES.towers[choice].name + '.'
   else if (selected !== null) hint = 'Choose a tower for the highlighted spot.'
@@ -391,6 +391,7 @@ function continueRun() {
 function pause() {
   const actions = [['Resume', resume]]
   if (Game.offer(state)) actions.push(['Choose alien tech', chooseTech])
+  if (Remix.read(location.hash)) actions.push(['Back to campaign', () => switchGame('')])
   actions.push(['Restart game', restart])
   let status = 'Restarting clears this run.'
   if (saved) status = 'Saved on this device. Reload to plan wave ' +
@@ -413,23 +414,7 @@ byId('help').onclick = () => popup('How to play',
   '<p>At half health the Mothership raises a barrier. You get a free strike. Tap <b>Break barrier</b> to punch through it.</p>' +
   '<p><b>1 to 4</b> pick towers. <b>Space</b> starts a wave or pauses play. <b>Esc</b> cancels placement.</p>',
   [['Got it', resume]])
-byId('remix').onclick = () => {
-  const download = byId('download')
-  const buttons = [['Download source ZIP', repo + '/archive/refs/heads/main.zip'], ['View code on GitHub', repo]]
-  let file = download ? 'rules.js' : 'this HTML file'
-  if (download && !download.hidden) {
-    file = 'the downloaded HTML file'
-    buttons.unshift(['Download game', () => {
-      resume()
-      download.click()
-    }])
-  }
-  popup('Make it yours',
-    '<p>Open <b>' + file + '</b> in a text editor. Find <b>const RULES</b>, set <b>gold</b> (starting credits) to <b>500</b> and save. Reload your copy to play.</p>' +
-    '<p>Or give the game to Codex or Claude Code and try this prompt.</p>' +
-    '<p><b>“Add a tech upgrade that makes Pulse shots freeze aliens. Let me change the freeze duration in RULES.”</b></p>',
-    buttons)
-}
+byId('remix').onclick = () => workshop()
 modal.oncancel = e => { if (ended()) e.preventDefault() }
 modal.onclose = requestDraw
 document.addEventListener('visibilitychange', () => {
@@ -493,7 +478,9 @@ function step() {
     const main = document.querySelector('main')
     main.inert = true
     stopDrag()
+    const finished = state
     setTimeout(() => {
+      if (state !== finished) return
       main.inert = false
       results(won)
     }, won && !reducedMotion.matches ? 1150 : 180)

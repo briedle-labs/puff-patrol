@@ -174,21 +174,7 @@ def local_files(page: Page) -> str:
     return "https://game.test/index.html"
 
 
-def offline(page: Page) -> None:
-    downloads = []
-    for button in ("#download", "#actions button"):
-        if downloads:
-            tap(page, "#remix")
-            expect(page.get_by_role("link", name="View code on GitHub")).to_have_attribute(
-                "href", "https://github.com/briedle-labs/puff-patrol")
-            capture(page, "remix")
-        with page.expect_download(timeout=15000) as saved:
-            tap(page, button)
-        assert saved.value.suggested_filename == "Xeno Watch.html"
-        file = out / f"copy-{len(downloads)}.html"
-        saved.value.save_as(file)
-        downloads.append(file.read_bytes())
-    assert downloads[0] == downloads[1] and b"const RULES" in downloads[0]
+def disconnect(page: Page) -> list[str]:
     page.unroute_all()
     requests = []
     # Playwright WebKit's offline setting also rejects local file navigation.
@@ -197,6 +183,28 @@ def offline(page: Page) -> None:
     else:
         page.route(re.compile("^https?://"), lambda route: route.abort("internetdisconnected"))
     page.on("request", lambda req: requests.append(req.url) if req.url.startswith("http") else None)
+    return requests
+
+
+def offline(page: Page) -> None:
+    downloads = []
+    for button in ("#download", "#saveRemix"):
+        if downloads:
+            tap(page, "#remix")
+            tap(page, "#sourceLesson")
+            expect(page.get_by_role("link", name="View code on GitHub")).to_have_attribute(
+                "href", "https://github.com/briedle-labs/puff-patrol")
+            capture(page, "source-lesson")
+            tap(page, "#actions button:first-child")
+            capture(page, "remix")
+        with page.expect_download(timeout=15000) as saved:
+            tap(page, button)
+        assert saved.value.suggested_filename == "Xeno Watch.html"
+        file = out / f"copy-{len(downloads)}.html"
+        saved.value.save_as(file)
+        downloads.append(file.read_bytes())
+    assert downloads[0] == downloads[1] and b"const RULES" in downloads[0]
+    requests = disconnect(page)
     page.goto(file.as_uri())
     doctor(page)
     expect(page.locator("#download")).to_have_count(0)
@@ -219,6 +227,98 @@ def offline(page: Page) -> None:
     log("offline", web_requests=requests, bytes=len(downloads[0]),
         network="offline" if args.engine == "chrome" else "http-blocked")
     assert not requests, requests
+
+
+def workshop(page: Page) -> None:
+    """Make a setup, share it and reopen both the file and a second-generation copy."""
+    tap(page, "#dart")
+    tap(page, "#pad0")
+    tap(page, "#remix")
+    expect(page.locator("#presets button")).to_have_count(4, timeout=1800)
+    tap(page, "#presets button:nth-child(2)")
+    expect(page.locator("#credits")).to_have_value("500")
+    page.locator("#credits").focus()
+    press(page, "ArrowRight")
+    expect(page.locator("output[for=credits]")).to_have_text("501")
+    press(page, "ArrowLeft")
+    page.locator("#sectorPicker").select_option("bloom")
+    page.locator("#shields").fill("5")
+    page.locator("#kills").fill("4")
+    log("edit-settings", sector="bloom", gold=500, lives=5, charge=4)
+    for width, height in [(1366,768),(390,844),(320,568),(844,390),(568,320)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        capture(page,f"lab-{width}")
+        for target in ("#credits", "#shields", "#kills", "#saveRemix", "#sourceLesson", "#shareSetup"):
+            expect(page.locator(target)).to_be_in_viewport(ratio=.99,timeout=1200)
+        assert page.locator("#modal").evaluate("el => el.scrollWidth <= el.clientWidth")
+    tap(page,"#sourceLesson")
+    expect(page.get_by_role("link",name="View code on GitHub")).to_have_attribute(
+        "href","https://github.com/briedle-labs/puff-patrol")
+    tap(page,"#actions button:first-child")
+    tap(page,"#shareSetup")
+    url = page.locator("#shareUrl").input_value()
+    assert url == LIVE + "#remix=bloom.500.5.4", url
+    capture(page,"share")
+    with page.expect_download(timeout=20000) as saved:
+        tap(page,"#saveRemix")
+    assert saved.value.suggested_filename == "Xeno Watch - Remix.html"
+    first = out / "custom.html"
+    saved.value.save_as(first)
+    tap(page,"#actions button:first-child")
+    expect_setup(page,500,5,4)
+    tap(page,"#cannon")
+    tap(page,"#pad1")
+    page.reload()
+    expect_setup(page,410,5,4)
+    expect(page.locator("#pad1")).to_have_accessible_name("Cannon, level 1 site 2")
+    tap(page,"#pause")
+    tap(page,'#actions button:has-text("Back to campaign")')
+    expect(page.locator("#mapName")).to_have_text("Vega Rift")
+    expect(page.locator("#gold")).to_have_text("90")
+    expect(page.locator("#pad0")).to_have_accessible_name("Pulse, level 1 site 1")
+    capture(page,"campaign-intact")
+    # A friend's browser has no towers from the creator's profile.
+    with page.context.browser.new_context(viewport=dict(width=390,height=844),has_touch=True) as fresh:
+        friend = fresh.new_page()
+        friend.goto(url if args.live else local_files(friend) + "#" + urlsplit(url).fragment)
+        expect_setup(friend,500,5,4)
+        expect(friend.locator("#pad1")).to_have_accessible_name("Empty site 2")
+        capture(friend,"friend")
+    requests = disconnect(page)
+    page.goto(first.as_uri())
+    expect_setup(page,500,5,4)
+    tap(page,"#cannon")
+    tap(page,"#pad0")
+    tap(page,"#remix")
+    tap(page,"#presets button:nth-child(3)")
+    with page.expect_download(timeout=10000) as second:
+        tap(page,"#saveRemix")
+    other = out / "second-generation.html"
+    second.value.save_as(other)
+    page.goto(other.as_uri())
+    expect_setup(page,350,1,8)
+    expect(page.locator("#pad0")).to_have_accessible_name("Empty site 1")
+    tap(page,"#remix")
+    tap(page,"#presets button:last-child")
+    tap(page,"#actions button:first-child")
+    expect_setup(page,225,10,3)
+    tap(page,"#cannon")
+    tap(page,"#pad0")
+    tap(page,"#speed")
+    tap(page,"#speed")
+    tap(page,"#start")
+    expect(page.locator("#wave")).to_have_text("2/12",timeout=20000)
+    capture(page,"offline-remix")
+    log("remixes",url=url,web_requests=requests,bytes=[f.stat().st_size for f in (first,other)])
+    assert not requests,requests
+
+
+def expect_setup(page: Page, credits: int, lives: int, kills: int) -> None:
+    expect(page.locator("#mapName")).to_have_text("Spore Hollow")
+    expect(page.locator("#gold")).to_have_text(str(credits))
+    expect(page.locator("#lives")).to_have_text(str(lives))
+    expect(page.locator("#charge")).to_have_text(f"0/{kills}")
+    expect(page.locator("#wave")).to_have_text("1/12")
 
 
 def battle(page: Page) -> None:
@@ -621,7 +721,7 @@ def run() -> None:
             page.on("download", lambda d: log("download", name=d.suggested_filename))
             try:
                 url = (args.root.resolve() / "index.html").as_uri()
-                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research") and not args.live:
+                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop") and not args.live:
                     url = local_files(page)
                 page.goto(LIVE if args.live else url)
                 doctor(page)
@@ -647,7 +747,7 @@ if __name__ == "__main__":
     journeys = {"layout": layout, "placement": placement, "towers": towers, "offline": offline,
                 "battle": battle, "campaign": campaign, "swarm": swarm,
                 "targeting": targeting, "research": research, "sectors": sectors,
-                "bloom": bloom, "ember": ember, "checkpoint": checkpoint}
+                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["launch", "doctor", "drive"])
     parser.add_argument("feature", choices=journeys, nargs="?")
