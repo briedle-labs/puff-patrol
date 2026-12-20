@@ -567,7 +567,7 @@ function results(won) {
     }])
   }
   const next = sectorKeys[sectorKeys.indexOf(state.sector)+1]
-  if (won && next) actions.unshift(['Play ' + RULES.sectors[next].name, () => newSector(next)])
+  if (won && next) actions.unshift([(resumeWave(next) ? 'Resume ' : 'Play ') + RULES.sectors[next].name, () => newSector(next)])
   if (won) actions.push(['Continue in endless mode', continueRun])
   popup(won ? 'Sector secured!' : endless ? 'Endless run complete' : 'Base overrun',
     '<p>Wave <b>' + state.wave + '</b> · <b>' + state.pops + '</b> ships down · <b>' + state.lives + '</b> shields left</p>' +

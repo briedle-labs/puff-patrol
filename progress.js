@@ -68,7 +68,8 @@ const Progress = (() => {
   function create(storage = () => localStorage, slot = 'xeno-watch') {
     const run = slot + ':run:1'
     const records = slot + ':records:1'
-    let unspent = null
+    const plans = new Map()
+    let active = null
     let best = read(records) || {}
 
     function read(key) {
@@ -84,6 +85,18 @@ const Progress = (() => {
       } catch { return false }
     }
 
+    function remember(key, plan) {
+      const ready = restore(plan?.planned)
+      const base = restore(plan?.unspent)
+      if (!ready || !base || ready.sector !== key || base.sector !== key || base.wave !== ready.wave) return null
+      plans.set(key, { planned:plan.planned, unspent:plan.unspent })
+      return ready
+    }
+
+    function defense(key) {
+      return restore(plans.get(key)?.planned)
+    }
+
     function load() {
       const data = read(run)
       if (!data?.rules || !sameRules(data.rules)) return null
@@ -95,28 +108,37 @@ const Progress = (() => {
           plan.swarms = Math.min(plan.swarms, 12)
         }
       }
-      const ready = restore(data.planned)
-      const base = restore(data.unspent)
-      if (!ready || !base || base.sector !== ready.sector || base.wave !== ready.wave) return null
-      unspent = data.unspent
-      return ready
+      plans.clear()
+      active = data.planned?.sector
+      for (const key of Object.keys(rules.sectors)) {
+        if (key !== active && data.others?.[key]) remember(key,data.others[key])
+      }
+      const restored = remember(active,data)
+      if (restored) return restored
+      active = rules.firstSector
+      return defense(active)
     }
 
-    function save(s) {
+    function save(s, checkpoint = false) {
       if (s.blitz || s.phase !== 'ready') return false
-      unspent ??= snapshot(game.newGame(s.sector))
-      return write(run,{ rules, unspent, planned:snapshot(s) })
+      active = s.sector
+      const planned = snapshot(s)
+      const unspent = checkpoint ? planned : plans.get(active)?.unspent ?? snapshot(game.newGame(active))
+      plans.set(active,{planned,unspent})
+      const others = Object.fromEntries(plans)
+      delete others[active]
+      return write(run,{rules,planned,unspent,others})
     }
 
     function checkpoint(s) {
-      if (s.phase !== 'ready') return false
-      unspent = snapshot(s)
-      return save(s)
+      return save(s,true)
     }
 
     function clear() {
-      unspent = null
-      write(run,null)
+      plans.delete(active)
+      if (plans.size) return save(game.newGame(active))
+      active = null
+      return write(run,null)
     }
 
     function record(sector, stars = 0, cleared = 0) {
@@ -141,7 +163,7 @@ const Progress = (() => {
       return Math.max(previous, score)
     }
 
-    return { load, save, checkpoint, clear, retry:() => restore(unspent), record, bestBlitz }
+    return { load, save, checkpoint, clear, defense, retry:() => restore(plans.get(active)?.unspent), record, bestBlitz }
   }
   return { create, snapshot, restore }
 })()

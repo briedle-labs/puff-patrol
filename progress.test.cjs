@@ -167,3 +167,75 @@ test('a 12-wave save can enter the new campaign but edited rules still start fre
   rules.waves[3][0].count++
   assert.equal(load(),null)
 })
+
+test('each map keeps its own ready defense and retry budget, even across a reload', () => {
+  const disk = memory()
+  const saves = Progress.create(() => disk)
+  const teams = [['vega','cannon'],['bloom','dart'],['ember','storm']]
+  for (const [sector,tower] of teams) {
+    const s = Game.newGame(sector)
+    s.wave = teams.findIndex(([key]) => key === sector) + 1
+    saves.checkpoint(s)
+    assert.ok(Game.build(s,0,tower))
+    saves.save(s)
+    assert.ok(Game.start(s))
+    for (let i=0;i<150;i++) Game.tick(s,1/60)
+    assert.equal(saves.save(s),false)
+  }
+  const opened = Progress.create(() => disk)
+  assert.equal(opened.load().sector,'ember')
+  for (const [i,[key,tower]] of teams.entries()) {
+    const s = opened.defense(key)
+    assert.equal(s.sector,key)
+    assert.equal(s.wave,i+1)
+    assert.equal(s.towers[0].type,tower)
+    assert.equal(s.gold,RULES.gold-RULES.towers[tower].cost)
+    assert.equal(s.phase,'ready')
+    assert.ok(opened.save(s))
+    assert.deepEqual(opened.retry().towers,Game.newGame(key).towers)
+    assert.equal(opened.retry().gold,RULES.gold)
+    assert.equal(opened.retry().wave,i+1)
+  }
+  opened.clear()
+  const again = Progress.create(() => disk)
+  again.load()
+  assert.equal(again.defense('vega').towers[0].type,'cannon')
+  assert.equal(again.defense('bloom').towers[0].type,'dart')
+  assert.equal(again.defense('ember').towers[0],null)
+})
+
+test('an unavailable disk still keeps separate maps for this tab', () => {
+  const saves = Progress.create(() => { throw new Error('Storage disabled') })
+  for (const key of ['vega','bloom']) {
+    const s = Game.newGame(key)
+    assert.equal(Game.build(s,2,'frost'),true)
+    assert.equal(saves.save(s),false)
+  }
+  const vega = saves.defense('vega')
+  assert.equal(vega.towers[2].type,'frost')
+  Game.sell(vega,2)
+  assert.equal(saves.defense('vega').towers[2].type,'frost')
+  assert.equal(saves.defense('bloom').towers[2].type,'frost')
+  assert.equal(saves.defense('ember'),null)
+  assert.equal(saves.defense('__proto__'),null)
+})
+
+test('a damaged map cannot replace its neighbor or invalidate a healthy save', () => {
+  const disk = memory()
+  const saves = Progress.create(() => disk)
+  for (const key of ['vega','bloom','ember']) {
+    const s = Game.newGame(key)
+    Game.build(s,1,'dart')
+    saves.save(s)
+  }
+  const key = 'xeno-watch:run:1'
+  const data = JSON.parse(disk.getItem(key))
+  data.others.vega.planned.sector = 'bloom'
+  data.others.bloom.unspent.wave = 52
+  disk.setItem(key,JSON.stringify(data))
+  const opened = Progress.create(() => disk)
+  assert.equal(opened.load().sector,'ember')
+  assert.equal(opened.defense('vega'),null)
+  assert.equal(opened.defense('bloom'),null)
+  assert.equal(opened.defense('ember').towers[1].type,'dart')
+})
