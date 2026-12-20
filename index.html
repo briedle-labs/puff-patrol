@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="rules.js"></script>
   <script defer src="remix.js"></script>
+  <script defer src="blitz.js"></script>
   <script defer src="game.js"></script>
   <script defer src="progress.js"></script>
   <script defer src="sprites.js"></script>
@@ -21,6 +22,7 @@
   <script defer src="controls.js"></script>
   <script defer src="tech.js"></script>
   <script defer src="workshop.js"></script>
+  <script defer src="blitz-ui.js"></script>
   <script defer src="play.js"></script>
   <script defer id="downloader" src="download.js"></script>
 </head>
@@ -32,7 +34,7 @@
       <div class="hud">
         <span title="Base shields" aria-label="Base shields"><i data-art="heart"></i><b id="lives"></b></span>
         <span title="Credits" aria-label="Credits"><i data-art="coin"></i><b id="gold"></b></span>
-        <span><i data-art="flag"></i>Wave <b id="wave"></b></span>
+        <span><i data-art="flag"></i><span id="waveLabel">Wave</span> <b id="wave"></b></span>
       </div>
       <nav aria-label="Game options">
         <button id="help" title="How to play" aria-label="How to play">?</button>
@@ -75,19 +77,21 @@
           </div>
           <div id="controls">
             <button id="start" class="primary"><span class="play"></span><span id="startText">Start wave</span></button>
-            <button id="swarm"><i data-art="red"></i><span id="swarmText">Swarm</span></button>
+            <button id="swarm"><i data-art="red"></i><i id="kitIcon" hidden></i><span id="swarmText">Swarm</span></button>
           </div>
         </div>
       </aside>
     </div>
     <footer>
       <button id="map" class="map" title="Choose a sector"><svg viewBox="0 0 24 24"><path d="m2 5 6-2 8 2 6-2v16l-6 2-8-2-6 2zm6-2v16m8-14v16"/></svg><span id="mapName">Vega Rift</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button id="blitz" title="Play a one-wave challenge (B)"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h7L9 22 21 9h-8l2-7Z" fill="currentColor" stroke="none"/></svg>Blitz</button>
       <div id="hint" aria-live="polite">
         <span id="tip"></span>
         <button id="tech" hidden>Choose tech</button>
       </div>
       <div class="tools">
         <button id="download" hidden aria-label="Download game" title="Save one HTML file for offline play"><svg viewBox="0 0 24 24"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg><span>Download game</span></button>
+        <button id="invite" aria-label="Challenge a friend" title="Challenge a friend" hidden><svg viewBox="0 0 24 24"><path d="M14 4h6v6M19 5l-8 8m-1-8H4v15h15v-6"/></svg><span>Challenge a friend</span></button>
         <button id="remix" aria-label="Make it yours" title="Make it yours"><svg viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg><span>Make it yours</span></button>
       </div>
     </footer>

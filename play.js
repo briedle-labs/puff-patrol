@@ -64,15 +64,15 @@ function showFleet() {
   const preview = state.phase === 'ready'
   const incoming = byId('incoming')
   incoming.hidden = !preview
-  const label = state.sector + '-' + state.wave
+  const label = (state.blitz?.id || state.sector) + '-' + state.wave
   if (preview && incoming.dataset.wave !== label) {
-    const wave = Game.wavePlan(state.wave + 1, state.sector)
+    const wave = Game.fleet(state,state.wave+1)
     incoming.dataset.wave = label
     incoming.replaceChildren()
     for (const [i, path] of Game.sector(state).paths.entries()) {
       const group = document.createElement('span')
       group.style.top = (path[0][1] - 5) / 576 * 100 + '%'
-      if (!i && wave.some(g => g.type === 'boss')) group.append(icon('boss'))
+      if (!i && !state.blitz && wave.some(g => g.type === 'boss')) group.append(icon('boss'))
       else group.append(icon(wave[0].type), icon(wave[0].type))
       incoming.append(group)
     }
@@ -86,14 +86,20 @@ function showFleet() {
   fleet.dataset.key = key
   fleet.replaceChildren()
   const counts = new Map()
-  const ships = preview ? Game.wavePlan(state.wave + 1, state.sector) : [...state.enemies, ...state.queue]
+  const ships = preview ? Game.fleet(state,state.wave+1) : [...state.enemies, ...state.queue]
   for (const ship of ships) {
     const count = preview ? ship.count : 1
     counts.set(ship.type, (counts.get(ship.type) || 0) + count)
   }
+  if (state.blitz && counts.size > 2) {
+    const front = counts.keys().next().value
+    const total = [...counts.values()].reduce((a,b) => a+b,0)
+    counts.clear()
+    counts.set(front,total)
+  }
   for (const [type, count] of counts) {
     const group = document.createElement('span')
-    group.title = shipNames[type] + ' × ' + count
+    group.title = (state.blitz && counts.size === 1 ? 'Fleet' : shipNames[type]) + ' × ' + count
     group.setAttribute('aria-label', group.title)
     group.append(icon(type), count)
     fleet.append(group)
@@ -105,7 +111,7 @@ function updateHud() {
   byId('gold').textContent = state.gold
   byId('lives').textContent = state.lives
   const number = state.wave + (state.phase === 'ready' ? 1 : 0)
-  byId('wave').textContent = number + '/' + (number > RULES.waves.length ? '∞' : RULES.waves.length)
+  byId('wave').textContent = state.blitz ? state.blitz.score : number + '/' + (number > RULES.waves.length ? '∞' : RULES.waves.length)
   for (const type of types) {
     byId(type).setAttribute('aria-disabled', RULES.towers[type].cost > state.gold)
   }
@@ -122,7 +128,7 @@ function updateHud() {
   }
   const swarm = byId('swarm')
   swarm.classList.toggle('bonus', state.phase === 'running' && Game.swarmBonus(state) > 0)
-  if (state.phase === 'running') byId('swarmText').textContent = 'Best ×' + state.waveBest
+  if (state.phase === 'running' && !state.blitz) byId('swarmText').textContent = 'Best ×' + state.waveBest
   byId('strike').disabled = !ready || state.phase !== 'running'
   const upgrade = byId('buyLevel')
   if (upgrade) upgrade.disabled = state.gold < Game.stats(state.towers[selected]).upgrade
@@ -242,6 +248,10 @@ function refresh() {
       (!state.waveDamage ? 'Perfect shields' : state.waveDamage + ' shields lost')
     if (bonus) hint += ' · Swarm bonus +' + bonus
   } else if (state.towers.some(Boolean)) hint = swarmGoal()
+  if (state.blitz) {
+    prepareBlitzControls(ready)
+    if (selected === null && !choice) hint = blitzHint()
+  }
   byId('tip').hidden = !byId('tech').hidden
   byId('tip').textContent = hint
   updateHud()
@@ -283,7 +293,9 @@ function selectPad(index) {
 
 function setup() {
   showSector()
-  byId('map').onclick = chooseSector
+  byId('map').onclick = () => state.blitz ? pauseBlitz() : chooseSector()
+  byId('blitz').onclick = () => blitzLobby()
+  byId('invite').onclick = () => inviteFriend()
   window.addEventListener('resize', () => paintSky(byId('sky'), state.sector))
   byId('logo').append(icon('red'))
   document.querySelector('link[rel=icon]').href = Art.red.toDataURL()
@@ -304,7 +316,7 @@ function setup() {
   byId('scene').onclick = clearSelection
   byId('cancel').onclick = clearSelection
   byId('start').onclick = () => launchWave(false)
-  byId('swarm').onclick = () => launchWave(true)
+  byId('swarm').onclick = () => state.blitz ? blitzLobby(state.blitz) : launchWave(true)
   byId('undo').onclick = undoTower
   byId('tech').onclick = chooseTech
   function launchWave(swarm) {
@@ -316,7 +328,12 @@ function setup() {
     }
     if (!Game.start(state, swarm)) return
     changes.length = 0
-    const boss = Game.wavePlan(state.wave, state.sector).some(g => g.type === 'boss')
+    if (state.blitz) {
+      chime([330,495,660,990])
+      toast('Blitz · Keep the chain going!')
+      return clearSelection()
+    }
+    const boss = Game.fleet(state,state.wave).some(g => g.type === 'boss')
     toast(boss ? 'Mothership incoming!' : (swarm ? 'Swarm ' : 'Wave ') + state.wave)
     chime(boss ? [196,147,98] : [392,523])
     clearSelection()
@@ -337,7 +354,8 @@ function setup() {
     note(610)
   }
   refresh()
-  if (saved) toast('Welcome back · Wave ' + (state.wave+1) + ' ready')
+  if (state.blitz) blitzLobby(state.blitz)
+  else if (saved) toast('Welcome back · Wave ' + (state.wave+1) + ' ready')
 }
 
 function popup(title, content, buttons) {
@@ -379,6 +397,7 @@ function resume() {
   modal.close()
 }
 function restart() {
+  if (state.blitz) return replayBlitz()
   newSector(state.sector)
 }
 function continueRun() {
@@ -389,6 +408,7 @@ function continueRun() {
   toast('Endless mode · Wave ' + (state.wave + 1))
 }
 function pause() {
+  if (state.blitz) return pauseBlitz()
   const actions = [['Resume', resume]]
   if (Game.offer(state)) actions.push(['Choose alien tech', chooseTech])
   if (Remix.read(location.hash)) actions.push(['Back to campaign', () => switchGame('')])
@@ -403,7 +423,7 @@ function pause() {
   showLoadout()
 }
 byId('pause').onclick = pause
-byId('help').onclick = () => popup('How to play',
+byId('help').onclick = () => state.blitz ? pauseBlitz() : popup('How to play',
   '<p>Defend the base for <b>' + RULES.waves.length + ' waves</b>. Aliens enter through the pink portals on the left. Each ship that reaches the base drains its shields.</p>' +
   '<p>Tap the sector name under the board or press <b>M</b> to change maps. Pause to see the three star goals.</p>' +
   '<p>Drag a tower to a <b>+</b> to preview its range, or tap a tower and a site. Try Pulse near the first bend. Press <b>Start wave</b> when ready.</p>' +
@@ -437,7 +457,8 @@ document.addEventListener('keydown', event => {
   }
   if (event.code === 'KeyZ') undoTower()
   if (event.code === 'KeyS') byId('swarm').click()
-  if (event.code === 'KeyM') chooseSector()
+  if (event.code === 'KeyM') byId('map').click()
+  if (event.code === 'KeyB' && !state.blitz) blitzLobby()
   if (event.code === 'KeyQ' && !drag) byId('strike').click()
   if (event.key === 'Escape') { stopDrag(); clearSelection() }
   if (/^[1-4]$/.test(event.key)) choose(types[Number(event.key) - 1])
@@ -471,9 +492,14 @@ function step() {
     refresh()
     if (Game.offer(state)?.wave === state.wave) chooseTech()
   } else if (ended()) {
+    updateHud()
     const won = state.phase === 'won'
-    if (won) progress.record(state.sector, objectives(state).filter(g => g.done).length, state.wave)
-    if (won || state.wave > RULES.waves.length) progress.clear()
+    if (state.blitz) {
+      if (won) progress.bestBlitz(state.blitz.id,state.blitz.score)
+    } else {
+      if (won) progress.record(state.sector, objectives(state).filter(g => g.done).length, state.wave)
+      if (won || state.wave > RULES.waves.length) progress.clear()
+    }
     chime(won ? [392,523,659,784,1047] : [294,247,196,147])
     const main = document.querySelector('main')
     main.inert = true
@@ -488,6 +514,7 @@ function step() {
 }
 
 function results(won) {
+  if (state.blitz) return blitzResults(won)
   const endless = state.wave > RULES.waves.length
   const actions = [['Play again', restart]]
   if (!won && !endless) {
@@ -542,6 +569,7 @@ function frame(now) {
       if (byId('charge').textContent !== label) byId('charge').textContent = label
     }
   }
+  if (state.blitz && state.phase === 'running') drawChain()
   updateBattleLabels()
   field.draw(state, drag ? drag.pad : selected ?? hover, drag?.ghost ? drag.type : choice,
     modal.open ? 0 : dt, aiming || !!drag?.aim, drag?.aim)

@@ -8,6 +8,7 @@ Use an unmodified game with the starting resources in the [launch instructions](
 | [Undo purchases, restore a defense and retry](campaign.md) | `checkpoint`, `campaign` |
 | [Drag, rotate, choose, upgrade and sell](towers.md) | `placement`, `towers` |
 | [Launch, pause, change speed and fire a strike](battle.md) | `battle`, `targeting` |
+| [Play a one-wave score challenge with a friend](blitz.md) | `blitz` |
 | [Try a perfect Swarm](swarm.md) | `swarm` |
 | [Choose tech, fight the boss and keep playing](campaign.md) | `research`, `campaign` |
 | [Switch sectors, face carriers and guard both portals](sectors.md) | `sectors`, `bloom`, `ember` |

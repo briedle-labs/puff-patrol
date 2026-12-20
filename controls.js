@@ -82,7 +82,8 @@ function fireStrike(aim) {
   note(900, .48, .06)
   note(185, .62, .2)
   const hits = events.filter(e => e.kind === 'pop').length
-  if (hits > 1) toast('Direct hit! ' + hits + ' ships down')
+  const bonus = events[0].bonus
+  if (hits > 1) toast('Direct hit! ' + hits + ' ships down' + (bonus ? ' · +' + bonus + ' pts' : ''))
   updateHud()
 }
 

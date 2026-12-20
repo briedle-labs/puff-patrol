@@ -8,6 +8,20 @@ Charge **Orbital strike** with 12 tower kills. Drag from its button to slow time
 
 The Mothership raises a barrier at half health. You get a free strike. Tap **Break barrier** to punch through, or let the towers wear it down. After wave 12, **Continue in endless mode** keeps your towers, tech and shields. Each new fleet gains another 30% of its base health.
 
+## A one-minute challenge
+
+[Can you beat 5,910 points?](https://briedle-labs.github.io/puff-patrol/#blitz=120000.5910) Choose a kit, build your towers and tap **Start Blitz**. Spend credits as the fleet approaches. You can change kits before launch.
+
+- **Glacier** gives Cannon and Cryo a way to chill groups, then boosts damage to chilled ships.
+- **Voltage** extends range, adds targets to Pulse and Tesla, and increases damage to heavy ships.
+- **Meteor** charges bigger strikes faster. Every strike speeds up your towers.
+
+Each kill earns 10 points. Keep the gap between kills under 1.5 seconds to build a multiplier up to 5×. A leak breaks your chain. Each extra ship you destroy with one strike earns 20 bonus points. Survive to earn 25 points per remaining shield.
+
+Press **Blitz** or **B** for today's fleet. It changes at midnight UTC. **Shuffle fleet** gives you another. After a win, **Challenge a friend** creates a link with the same course and your score to beat. You can each pick any kit. High scores live in your browser. Links work on the honor system.
+
+Reloading restarts a Blitz. Pause and choose **Back to campaign** to restore your regular defense.
+
 ## Pick up where you left off
 
 Between waves, **Undo** or **Z** reverses your last build, upgrade or sale. Keep tapping to take back more changes. Starting a wave or reloading commits your purchases. If your base falls, **Retry wave** takes you back to the last wave you cleared, before you spent those credits or picked new tech.
@@ -108,6 +122,7 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 | [game.js](game.js) | How ships move, towers aim, and waves end |
 | [sprites.js](sprites.js) | Vector art for towers, ships, and icons |
 | [remix.js](remix.js) and [workshop.js](workshop.js) | Which rules change with the sliders and how the share link works |
+| [blitz.js](blitz.js) and [blitz-ui.js](blitz-ui.js) | Challenge fleets, kits, points and score links |
 | [progress.js](progress.js) | Saving defenses, retrying waves and keeping records in your browser |
 | [sectors.js](sectors.js) | Map selection, mission goals and stars |
 | [landscape.js](landscape.js) | Vega Rift, routes, reactors and sky |

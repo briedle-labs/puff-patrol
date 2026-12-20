@@ -70,7 +70,7 @@ const Progress = (() => {
     }
 
     function save(s) {
-      if (s.phase !== 'ready') return false
+      if (s.blitz || s.phase !== 'ready') return false
       unspent ??= snapshot(game.newGame(s.sector))
       return write(run,{ rules, unspent, planned:snapshot(s) })
     }
@@ -99,7 +99,16 @@ const Progress = (() => {
       return high
     }
 
-    return { load, save, checkpoint, clear, retry:() => restore(unspent), record }
+    function bestBlitz(id, score = 0) {
+      const previous = Number.isSafeInteger(best[id]) ? best[id] : 0
+      if (score > previous) {
+        best = { ...best, [id]:score }
+        write(records,best)
+      }
+      return Math.max(previous, score)
+    }
+
+    return { load, save, checkpoint, clear, retry:() => restore(unspent), record, bestBlitz }
   }
   return { create, snapshot, restore }
 })()

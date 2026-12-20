@@ -595,3 +595,51 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .workshop #actions button { font-size: 12px }
   .workshop #actions .primary { font-size: 14px }
 }
+
+/* One-wave score challenges */
+#blitz {
+  flex: none; gap: .2em; color: #ffd76f; font-weight: 800; white-space: nowrap; min-height: 32px;
+  padding: .35em .65em; border-radius: 10px; background: linear-gradient(160deg,#472c41,#2a1d3e); border-color: #976246;
+}
+#hint { flex: 1 }
+#blitz svg { width: 1.15em }
+.briefing #actions { flex-direction: row }
+.briefing #actions .primary { color: #e0bfff; border-color: #9375aa }
+.briefing .techCard[aria-pressed=true] { border-color: var(--tint) }
+.blitz #swarm { background: linear-gradient(160deg,#422e66,#211e47); border-color: #baa4f8; box-shadow: 0 3px #27134b }
+.blitz #swarm i[data-art] { display: none }
+.blitz #swarm:enabled #swarmText::after { content: 'Change kit'; color: #cdbdf4 }
+.blitz #swarm:disabled {
+  background: linear-gradient(90deg,#4f3f85 var(--streak,0%),#212949 var(--streak,0%));
+  color: #f5efff; border-color: #7864ac; box-shadow: none;
+}
+.blitz #wave { color: #ffda73 }
+.blitz #map svg:last-child { display: none }
+.blitzScore { color: #ffdd7e; font-weight: 800; font-size: 32px; margin: .45em 0; gap: .4em }
+.blitzScore canvas { width: 2em }
+@media (max-width: 600px) {
+  #blitz { order: 1; padding: .25em .38em; margin-left: .4em }
+  #hint { flex: 0 0 100% }
+  .tools { gap: 2cqw; margin-left: 1cqw }
+  #invite::after { content: 'Share' }
+}
+@media (max-width: 370px) {
+  #blitz svg,#download::after { display: none }
+  .briefing #actions button { font-size: 14px; padding: .7em .25em }
+  .briefing .techCard { padding: 8px; gap: 8px }
+  .briefing #content p { margin: 6px 0 10px }
+  #download { width: 32px }
+}
+@media (min-aspect-ratio: 5/4) and (max-height: 555px),
+       (min-aspect-ratio: 5/4) and (max-width: 760px) {
+  #blitz { order: 0; padding: .3em .6em }
+  #hint { flex: 1; font-size: 11px }
+  #invite::after,#blitz svg { display: none }
+}
+@media (max-height: 520px) and (min-width: 520px) {
+  .briefing #actions button { padding: .4em; min-height: 32px }
+  .briefing .techCard { padding: 7px; gap: .12em }
+  .briefing .techCard canvas { width: min(11svh,55px) }
+  .briefing .techCard span span { margin-top: 2px }
+  .blitzScore { font-size: 25px; margin: .1em }
+}
