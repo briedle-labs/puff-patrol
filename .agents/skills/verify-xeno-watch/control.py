@@ -551,6 +551,48 @@ def research(page: Page) -> None:
     capture(page, "battery")
 
 
+def guide(page: Page) -> None:
+    """Find all maps up front, then complete the first build without an overlay."""
+    expect(page.locator("header #map")).to_be_visible(timeout=1500)
+    expect(page.locator("#quickMaps button")).to_have_count(3)
+    for w,h in [(1366,768),(390,844),(320,568),(568,320),(768,1024),(1852,1708)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        for key in ("#map","#quickMaps [data-map=vega]","#quickMaps [data-map=bloom]","#quickMaps [data-map=ember]"):
+            expect(page.locator(key)).to_be_in_viewport(ratio=.99)
+        capture(page,f"intro-{w}")
+    page.set_viewport_size(dict(width=390,height=844))
+    for key,name in (("bloom","Spore Hollow"),("ember","Ember Divide"),("vega","Vega Rift")):
+        tap(page,f"#quickMaps [data-map={key}]")
+        expect(page.locator("#mapName")).to_have_text(name)
+        expect(page.locator("#board")).to_have_accessible_name(name + " battlefield")
+        expect(page.locator("#quickMaps [aria-current=true]")).to_have_text(name)
+        expect(page.locator("#modal")).to_be_hidden()
+        capture(page,"preview-"+key)
+    tap(page,"#help")
+    expect(page.locator("#content")).to_contain_text("Maps")
+    capture(page,"guide")
+    tap(page,"#close")
+    expect(page.locator("#shopTitle")).to_have_text("Pick a tower")
+    tap(page,"#cannon")
+    expect(page.locator("#quickMaps")).to_be_hidden()
+    expect(page.locator("#shopTitle")).to_have_text("Tap a +")
+    capture(page,"place")
+    tap(page,"#pad2")
+    expect(page.locator("#hint")).to_contain_text("Start wave")
+    capture(page,"launch")
+    tap(page,"#map")
+    tap(page,".sectorCard[data-sector=ember]")
+    tap(page,"#actions button:last-child")
+    expect(page.locator("#pad2")).to_have_accessible_name("Cannon, level 1 site 3")
+    tap(page,"#speed")
+    tap(page,"#speed")
+    tap(page,"#start")
+    expect(page.locator("#wave")).to_have_text("2/12",timeout=20000)
+    expect(page.locator("#quickMaps")).to_be_hidden()
+    expect(page.locator("#map")).to_be_visible()
+    capture(page,"first-clear")
+
+
 def sectors(page: Page) -> None:
     """Inspect all maps, cancel a switch in battle, then take a new route."""
     press(page, "m")
@@ -800,7 +842,7 @@ def run() -> None:
             page.on("download", lambda d: log("download", name=d.suggested_filename))
             try:
                 url = (args.root.resolve() / "index.html").as_uri()
-                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz") and not args.live:
+                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz", "guide") and not args.live:
                     url = local_files(page)
                 page.goto(LIVE if args.live else url)
                 doctor(page)
@@ -826,7 +868,7 @@ if __name__ == "__main__":
     journeys = {"layout": layout, "placement": placement, "towers": towers, "offline": offline,
                 "battle": battle, "campaign": campaign, "swarm": swarm,
                 "targeting": targeting, "research": research, "sectors": sectors,
-                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz}
+                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["launch", "doctor", "drive"])
     parser.add_argument("feature", choices=journeys, nargs="?")

@@ -4,6 +4,7 @@ Use an unmodified game with the starting resources in the [launch instructions](
 
 | Player journey | Drives |
 | --- | --- |
+| [Find the maps, open the guide and clear the first wave](sectors.md) | `guide` |
 | [See the board and choose a build site](layout.md) | `layout` |
 | [Undo purchases, restore a defense and retry](campaign.md) | `checkpoint`, `campaign` |
 | [Drag, rotate, choose, upgrade and sell](towers.md) | `placement`, `towers` |

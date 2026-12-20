@@ -23,6 +23,7 @@
   <script defer src="tech.js"></script>
   <script defer src="workshop.js"></script>
   <script defer src="blitz-ui.js"></script>
+  <script defer src="guide.js"></script>
   <script defer src="play.js"></script>
   <script defer id="downloader" src="download.js"></script>
 </head>
@@ -35,6 +36,7 @@
         <span title="Base shields" aria-label="Base shields"><i data-art="heart"></i><b id="lives"></b></span>
         <span title="Credits" aria-label="Credits"><i data-art="coin"></i><b id="gold"></b></span>
         <span><i data-art="flag"></i><span id="waveLabel">Wave</span> <b id="wave"></b></span>
+        <button id="map" class="map" title="Choose a sector"><svg viewBox="0 0 24 24"><path d="m2 5 6-2 8 2 6-2v16l-6 2-8-2-6 2zm6-2v16m8-14v16"/></svg><strong id="mapLabel">Maps</strong><span id="mapName">Vega Rift</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
       </div>
       <nav aria-label="Game options">
         <button id="help" title="How to play" aria-label="How to play">?</button>
@@ -83,9 +85,9 @@
       </aside>
     </div>
     <footer>
-      <button id="map" class="map" title="Choose a sector"><svg viewBox="0 0 24 24"><path d="m2 5 6-2 8 2 6-2v16l-6 2-8-2-6 2zm6-2v16m8-14v16"/></svg><span id="mapName">Vega Rift</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
       <button id="blitz" title="Play a one-wave challenge (B)"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h7L9 22 21 9h-8l2-7Z" fill="currentColor" stroke="none"/></svg>Blitz</button>
       <div id="hint" aria-live="polite">
+        <div id="quickMaps" role="group" aria-label="Choose your map" hidden></div>
         <span id="tip"></span>
         <button id="tech" hidden>Choose tech</button>
       </div>

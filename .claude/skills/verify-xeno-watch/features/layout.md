@@ -14,7 +14,7 @@ Preconditions:
 
 The app has its initial HUD and four available towers.
 
-- **Resize the window.** `uv run --script .agents/skills/verify-xeno-watch/control.py drive layout` covers short landscape, portrait, tablet, nearly square and wide windows. Check the layout PNGs for readable fleet counts, unobstructed actions and at least 32 CSS pixels on the main play buttons. In phone landscape the two icons below the board open Download game and Make it yours.
+- **Resize the window.** `uv run --script .agents/skills/verify-xeno-watch/control.py drive layout` covers short landscape, portrait, tablet, nearly square and wide windows. Check the layout PNGs for a Maps button beside the wave counter, readable fleet counts, unobstructed actions and at least 32 CSS pixels on the main play buttons. In phone landscape the two icons below the board open Download game and Make it yours.
 - **Inspect the board.** `uv run --script .agents/skills/verify-xeno-watch/control.py drive layout` checks that every pad center is clickable and the map retains its proportions. The nearly square windows should put the towers below the board. The control panel stays to the right on wide screens.
 
 ## Gotchas

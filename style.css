@@ -289,7 +289,7 @@ dialog h2 { font-size: 27px; margin-bottom: 18px }
   nav button { font-size: 17px; width: 2.15em; border-radius: 10px }
   .hud { order: 3; width: 100%; gap: 2cqw; font-size: clamp(15px,4.2cqw,20px) }
   .hud>span { flex: 1; justify-content: center; padding: .44em .5em; border-radius: 10px }
-  .hud>span:last-child { flex: 1.5 }
+  .hud>span:nth-child(3) { flex: 1.5 }
   .game { flex-direction: column; gap: 2cqw }
   .frame,aside { width: 100%; border-radius: 4cqw }
   .frame { padding: 1cqw }
@@ -642,4 +642,92 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .briefing .techCard canvas { width: min(11svh,55px) }
   .briefing .techCard span span { margin-top: 2px }
   .blitzScore { font-size: 25px; margin: .1em }
+}
+
+/* The map selector stays with the wave counter. The three shortcuts give way to building tips. */
+.hud #map {
+  padding: .46em .72em; font-size: .9em; min-height: 2.5em;
+  color: #e0f4ff; background: linear-gradient(160deg,#1a3952,#152440); border-color: #5484b1;
+}
+.hud #map svg { width: 1.15em }
+.hud #map svg:last-child { width: .85em; display: block }
+#mapName { color: #a9d3ed; font-size: .9em; padding-left: .45em; border-left: 1px solid #547190 }
+#quickMaps { display: flex; gap: .65em; justify-content: center; align-items: center; width: 100% }
+#quickMaps::before { content: 'Choose a map'; color: #c1d0e8; font-weight: 700; margin-right: .25em }
+#quickMaps button {
+  min-height: 34px; padding: .24em .75em .24em .32em; gap: .52em;
+  color: #d5deef; font-weight: 700; border-radius: 10px; white-space: nowrap;
+}
+#quickMaps button[aria-current=true] { color: #e8ffc2; border-color: #b6f774; background: #243834 }
+#quickMaps canvas { width: 2.85em; border: 1px solid #ffffff29; border-radius: 6px }
+#start.suggest { box-shadow: 0 3px #59842f,0 0 1em #a3ff5959 }
+.guide { width: min(515px,94vw) }
+#steps { display: grid; gap: 12px; margin: 18px 0 }
+.step { display: flex; gap: 14px; align-items: center; color: #c5d4ec; font: 400 14px/1.4 system-ui,sans-serif }
+.step canvas { width: 58px }
+.step:first-child canvas { border-radius: 6px; border: 1px solid #a5ceff5c }
+.step b { display: block; font: 800 17px/1.35 Oxanium,sans-serif }
+.guide summary { cursor: pointer; font-weight: 700; color: #97d9ff; padding: .6em .15em }
+.guide details { border-top: 1px solid var(--border) }
+@container (max-width: 1160px) {
+  #mapName { display: none }
+  #quickMaps::before { display: none }
+}
+@container (max-width: 980px) {
+  .hud #map { font-size: 14px; padding: .4em .6em }
+  #quickMaps { gap: .4em }
+  #quickMaps button { font-size: 12px }
+  #quickMaps canvas { width: 2.3em }
+}
+@container (max-width: 840px) {
+  .hud #map { font-size: 13px; padding: .38em .46em }
+  .hud #map svg:first-child { display: none }
+  .hud>span { padding-inline: .55em }
+  #quickMaps button { padding: .32em .55em }
+  #quickMaps canvas { display: none }
+}
+@media (max-width: 599px) {
+  .hud { gap: 1.2cqw }
+  .hud>span { padding-inline: .35em; gap: .3em }
+  .hud #map { align-self: stretch; font-size: clamp(13px,3.8cqw,17px); min-height: 32px }
+  #quickMaps { gap: 1cqw }
+  #quickMaps button { flex: 1; font-size: clamp(11px,3.1cqw,16px); padding: .3em .12em }
+}
+@media (min-width: 600px) and (max-aspect-ratio: 5/4) {
+  .hud>span { padding-inline: .6em }
+}
+@media (min-aspect-ratio: 5/4) and (max-height: 555px),
+       (min-aspect-ratio: 5/4) and (max-width: 760px) {
+  .hud { gap: .6cqw }
+  .hud>span { padding-inline: .39em; gap: .28em }
+  .hud #map { font-size: clamp(12px,2cqw,16px); min-height: 30px }
+  #quickMaps { gap: .6cqw }
+  #quickMaps button { font-size: clamp(11px,1.85cqw,13px); min-height: 32px; padding: .25em .6em; flex: none }
+}
+@media (max-width: 370px) {
+  #quickMaps button { font-size: 11px }
+  .hud>span { gap: .22em; padding-inline: .24em }
+  .hud #map { padding-inline: .36em }
+  .guide { padding: 13px }
+  .guide #content p,.step { font-size: 13px }
+  #steps { gap: 9px; margin-block: 10px }
+  .step { gap: 9px }
+  .step b { font-size: 15px }
+  .step canvas { width: 40px }
+}
+@media (max-height: 555px) and (min-width: 520px) {
+  .guide { width: min(760px,96vw) }
+  #steps { grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 12px 0 }
+  .step { gap: 10px; font-size: 13px }
+  .step b { font-size: 15px }
+  .step canvas { width: 40px }
+}
+@media (min-width: 600px), (min-aspect-ratio: 5/4) {
+@container (min-width: 495px) and (max-width: 810px) {
+  header { gap: .7cqw }
+  h1 { font-size: clamp(15px,2.75cqw,22px) }
+  .hud { font-size: clamp(13px,2.1cqw,16px); gap: .55cqw }
+  .hud>span { gap: .28em; padding-inline: .39em }
+  nav button { width: clamp(32px,5.4cqw,38px) }
+}
 }

@@ -32,6 +32,7 @@ For a second browser engine, install Playwright WebKit once with `uv run --no-pr
 Read the [feature map](features/README.md) and run the journeys covering the change. Use `node --test` for simulation changes as well. Those tests cover numerical outcomes without testing input or rendering. The browser journeys use taps and keys, rendered counters and screenshots. The mute check covers the control's state. Listen separately for audio changes.
 
 ```sh
+uv run --script .agents/skills/verify-xeno-watch/control.py drive guide
 uv run --script .agents/skills/verify-xeno-watch/control.py drive layout
 uv run --script .agents/skills/verify-xeno-watch/control.py drive placement
 uv run --script .agents/skills/verify-xeno-watch/control.py drive towers
@@ -49,7 +50,7 @@ uv run --script .agents/skills/verify-xeno-watch/control.py drive offline
 uv run --script .agents/skills/verify-xeno-watch/control.py drive workshop
 ```
 
-Local layout, download, workshop, Blitz, sector selection and save checks fetch the checkout’s actual files at a test origin. Other local checks open `index.html` directly. The test origin covers packaging and controls but cannot prove hosting, cache freshness or server headers. Repeat affected checks with `--live` after publishing.
+Local guide, layout, download, workshop, Blitz, sector selection and save checks fetch the checkout’s actual files at a test origin. Other local checks open `index.html` directly. The test origin covers packaging and controls but cannot prove hosting, cache freshness or server headers. Repeat affected checks with `--live` after publishing.
 
 ## Evidence
 
