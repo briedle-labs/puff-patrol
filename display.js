@@ -19,13 +19,24 @@ function buildPad(active) {
 
 function battlefield(canvas) {
   const c = canvas.getContext('2d')
-  c.scale(canvas.width/900,canvas.height/576)
-  c.lineJoin = c.lineCap = 'round'
   const ground = landscape()
+  ground.id = 'terrain'
+  ground.setAttribute('aria-hidden', 'true')
+  canvas.parentNode.prepend(ground)
   const pad = buildPad(false), litPad = buildPad(true)
   const effects = []
   const aim = []
   let time = 0
+
+  function resize() {
+    const scale = canvas.getBoundingClientRect().width / 900
+    const width = Math.min(1800, Math.ceil(900 * scale * Math.max(1.25, devicePixelRatio)))
+    if (!width || canvas.width === width && canvas.height === Math.round(width*.64)) return
+    canvas.width = width
+    canvas.height = Math.round(width*.64)
+    c.setTransform(canvas.width/900,0,0,canvas.height/576,0,0)
+    c.lineJoin = c.lineCap = 'round'
+  }
 
   function stamp(image,x,y,size) {
     c.drawImage(image,x-size/2,y-size/2,size,size)
@@ -126,19 +137,10 @@ function battlefield(canvas) {
 
   function draw(s,focus,choice,dt,aiming) {
     time += dt
-    c.drawImage(ground,0,0,900,576)
+    c.clearRect(0,0,900,576)
     if (s.swarm && s.phase === 'running') {
       glow(c,8,135,72,'#ff489bcf')
       oval(c,6,135,20+Math.sin(time*8)*4,47,null,'#ffaeed',3)
-    }
-    if (s.phase === 'ready') {
-      const wave = Game.wavePlan(s.wave + 1)
-      const next = wave.find(group=>group.type==='boss') || wave[0]
-      if (next.type==='boss') ship('boss',73,135)
-      else {
-        ship(next.type,47,134,1)
-        ship(next.type,98,134,1.22)
-      }
     }
     const selected = s.towers[focus] || (choice && {type:choice,level:1})
     if (focus != null && selected) {
@@ -211,5 +213,6 @@ function battlefield(canvas) {
     }
     for (const e of effects) if (e.kind === 'combo') effect(e)
   }
-  return {draw,animate,reset() { effects.length=0; aim.length=0 }}
+  return { draw, animate, resize, busy: () => effects.length > 0,
+    reset() { effects.length=0; aim.length=0 } }
 }

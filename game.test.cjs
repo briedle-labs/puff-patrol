@@ -48,6 +48,28 @@ test('invalid purchases and duplicate starts leave the game unchanged', () => {
   assert.equal(s.gold, gold)
 })
 
+test('an invalid or stopped clock cannot spawn ships or corrupt the run', () => {
+  const s = Game.newGame()
+  Game.start(s)
+  const before = structuredClone(s)
+  for (const dt of [0, -1, NaN, Infinity, undefined]) {
+    assert.deepEqual(Game.tick(s, dt), [])
+    assert.deepEqual(s, before)
+  }
+})
+
+test('a ship destroyed by the first tower cannot draw a second shot', () => {
+  const s = Game.newGame()
+  Game.start(s)
+  for (let i = 0; i < 115; i++) Game.tick(s, 1 / 60)
+  assert.ok(s.enemies[0].x > 145 && s.enemies[1].x < 120)
+  Game.build(s, 0, 'cannon')
+  Game.build(s, 1, 'dart')
+  const shots = Game.tick(s, 1 / 60)
+  assert.equal(s.pops, 2)
+  assert.deepEqual(shots.filter(e => e.kind === 'shot').map(e => e.pad), [0])
+})
+
 test('one cannon blast takes out a group after it comes into view', () => {
   const s = Game.newGame()
   Game.build(s, 0, 'cannon')

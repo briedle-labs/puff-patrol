@@ -1,6 +1,6 @@
 ---
 name: verify-xeno-watch
-description: Use before reporting a change to Xeno Watch as done, or to drive Xeno Watch in Chrome for layout, tower controls, waves, Swarm, or offline downloads.
+description: Use before reporting a change to Xeno Watch as done, or to check its layout, controls, combat and offline downloads in Chrome or WebKit.
 ---
 
 # Verify Xeno Watch
@@ -23,7 +23,9 @@ When anything looks wrong, run the read-only readiness check on the same target 
 uv run --script .agents/skills/verify-xeno-watch/control.py doctor
 ```
 
-Read the printed folder's `actions.jsonl` for the Chrome version, PID list, page URL and counters. Compare `start.png` with the intended build. Append `--root ../other-checkout` to exercise another tree or `--live` for [the published game](https://briedle-labs.github.io/puff-patrol/). A ready page proves it loaded. To verify a particular release, also check its changed behavior on that target.
+Read the printed folder's `actions.jsonl` for the browser version, Chrome PIDs, page URL and counters. Compare `start.png` with the intended build. Append `--root ../other-checkout` to exercise another tree or `--live` for [the published game](https://briedle-labs.github.io/puff-patrol/). A ready page proves it loaded. To verify a particular release, also check its changed behavior on that target.
+
+For a second browser engine, install Playwright WebKit once with `uv run --no-project --with playwright==1.61.0 playwright install webkit` and append `--engine webkit` to a drive. These checks simulate touch and viewport changes on the host computer. Record physical phone tests separately.
 
 ## Drive
 
@@ -31,6 +33,7 @@ Read the [feature map](features/README.md) and run the journeys covering the cha
 
 ```sh
 uv run --script .agents/skills/verify-xeno-watch/control.py drive layout
+uv run --script .agents/skills/verify-xeno-watch/control.py drive placement
 uv run --script .agents/skills/verify-xeno-watch/control.py drive towers
 uv run --script .agents/skills/verify-xeno-watch/control.py drive battle
 uv run --script .agents/skills/verify-xeno-watch/control.py drive swarm

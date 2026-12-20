@@ -44,7 +44,7 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 
 | Action | How |
 | --- | --- |
-| Build | Pick a tower and tap a +, or pick the site first. |
+| Build | Drag a tower onto a + to preview its range. Release to build or drop away from the sites to cancel. You can also tap a tower and a site in either order. |
 | Upgrade or sell | Tap a tower on the map. |
 | Start a wave | Press **Start wave** or Space. |
 | Swarm | Choose **Swarm** or press S to send a tighter formation. |

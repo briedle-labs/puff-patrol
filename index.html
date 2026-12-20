@@ -39,7 +39,8 @@
     <div class="game">
       <div class="frame">
         <section id="board" aria-label="Vega Rift battlefield">
-          <canvas id="scene" width="1800" height="1152" aria-hidden="true"></canvas>
+          <div id="incoming" aria-hidden="true"></div>
+          <canvas id="scene" aria-hidden="true"></canvas>
           <div id="pads"></div>
           <output id="toast"></output>
         </section>
@@ -71,8 +72,8 @@
       <span class="map"><svg viewBox="0 0 24 24"><path d="m2 5 6-2 8 2 6-2v16l-6 2-8-2-6 2zm6-2v16m8-14v16"/></svg>Vega Rift</span>
       <span id="hint" aria-live="polite"></span>
       <div class="tools">
-        <button id="download" hidden title="Save one HTML file for offline play"><svg viewBox="0 0 24 24"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>Download game</button>
-        <button id="remix"><svg viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>Make it yours</button>
+        <button id="download" hidden aria-label="Download game" title="Save one HTML file for offline play"><svg viewBox="0 0 24 24"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg><span>Download game</span></button>
+        <button id="remix" aria-label="Make it yours" title="Make it yours"><svg viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg><span>Make it yours</span></button>
       </div>
     </footer>
   </main>

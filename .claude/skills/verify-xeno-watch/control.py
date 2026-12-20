@@ -18,8 +18,10 @@ from playwright.sync_api import Page, expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[3]
 LIVE = "https://briedle-labs.github.io/puff-patrol/"
-SIZES = [(1852, 1708), (1424, 1314), (1024, 900), (1366, 768), (1920, 1080),
-         (768, 1024), (390, 844), (320, 640)]
+SIZES = [(844, 390), (667, 375), (568, 320), (740, 360), (1024, 512),
+         (320, 568), (360, 640), (390, 844), (430, 932), (540, 720),
+         (600, 780), (640, 800), (720, 720), (768, 1024), (851, 720), (1024, 900), (1366, 768),
+         (1424, 1314), (1852, 1708), (1920, 1080)]
 
 
 def capture(page: Page, name: str) -> None:
@@ -43,8 +45,14 @@ def doctor(page: Page, credits: int = 150) -> None:
     expect(page.locator("#start")).to_be_enabled()
     page.evaluate("document.fonts.ready")
     page.wait_for_function("""() => {
-        const canvas = document.querySelector('#scene')
-        return canvas.getContext('2d').getImageData(100,100,1,1).data[3] > 0
+        const canvas = document.querySelector('#terrain') || document.querySelector('#scene')
+        const scene = document.querySelector('#scene')
+        const first = document.querySelector('#pad0').getBoundingClientRect()
+        const box = scene.getBoundingClientRect()
+        const x = (first.left + first.width/2 - box.left) * scene.width/box.width
+        const y = (first.top + first.height/2 - box.top) * scene.height/box.height
+        return canvas.getContext('2d').getImageData(100,100,1,1).data[3] > 0 &&
+            scene.getContext('2d').getImageData(x,y,1,1).data[3] > 0
     }""")
     log("ready", url=page.url, credits=credits)
 
@@ -61,13 +69,58 @@ def layout(page: Page) -> None:
         assert main["x"] >= 0 and main["x"] + main["width"] <= w + 1
         if 1 <= w/h <= 1.15:
             assert main["height"] >= h*.82 and board["width"] >= w*.83, "Excess letterboxing"
-        for key in ("#scene", "#start", "#strike", "#speed", "#swarm", "#shop", "#remix", "#download"):
-            expect(page.locator(key)).to_be_in_viewport(ratio=.99)
+        for key in ("#scene", "#start", "#strike", "#speed", "#swarm", "#shop", "#remix", "#download", "#pause"):
+            expect(page.locator(key)).to_be_in_viewport(ratio=.99, timeout=1000)
+        for key in ("#start", "#strike", "#speed", "#swarm", "#shop .card:first-child", "#pad0"):
+            size = page.locator(key).bounding_box()
+            assert min(size["width"], size["height"]) >= 32, (key, size)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Sideways scrolling"
         for pad in page.locator("#pads button").all():
             assert pad.evaluate("""b => {
                 const r=b.getBoundingClientRect()
                 return document.elementFromPoint(r.x+r.width/2, r.y+r.height/2) === b
             }"""), "Build site is obscured"
+
+
+def placement(page: Page) -> None:
+    """Dragging over a site previews the range and buys only on release."""
+    page.set_viewport_size(dict(width=844, height=390))
+    def drag(to: str) -> None:
+        card = page.locator("#cannon").bounding_box()
+        target = page.locator(to).bounding_box()
+        page.mouse.move(card["x"] + card["width"]/2, card["y"] + card["height"]/2)
+        page.mouse.down()
+        page.mouse.move(target["x"] + target["width"]/2, target["y"] + target["height"]/2, steps=7)
+        expect(page.locator("#gold")).to_have_text("150")
+        capture(page, "drag-" + to[1:])
+        page.mouse.up()
+    drag("#logo")
+    expect(page.locator("#gold")).to_have_text("150")
+    drag("#pad2")
+    expect(page.locator("#gold")).to_have_text("60")
+    expect(page.locator("#pad2")).to_have_accessible_name("Cannon, level 1 site 3")
+    tap(page, "#pad2")
+    expect(page.locator("#buyLevel")).to_be_in_viewport(ratio=.99)
+    capture(page, "landscape-upgrade")
+    tap(page, "#cancel")
+    tap(page, "#swarm")
+    expect(page.locator("#swarmText")).to_have_text("Best ×5", timeout=12000)
+    page.set_viewport_size(dict(width=390, height=844))
+    expect(page.locator("#start")).to_be_in_viewport(ratio=.99)
+    expect(page.locator("#wave")).to_have_text("2/12", timeout=15000)
+    expect(page.locator("#gold")).to_have_text("128")
+    capture(page, "rotated")
+    if args.engine == "chrome":
+        # Playwright's touchscreen exposes taps. Chrome also supports a held finger.
+        finger = page.context.new_cdp_session(page)
+        card, site = [page.locator(selector).bounding_box() for selector in ("#dart", "#pad6")]
+        for event, box in (("touchStart", card), ("touchMove", site), ("touchEnd", None)):
+            points = [] if not box else [dict(x=box["x"] + box["width"]/2, y=box["y"] + box["height"]/2)]
+            finger.send("Input.dispatchTouchEvent", {"type": event, "touchPoints": points})
+        finger.detach()
+        expect(page.locator("#pad6")).to_have_accessible_name("Pulse, level 1 site 7")
+        expect(page.locator("#gold")).to_have_text("68")
+        capture(page, "finger-drop")
 
 
 def tap(page: Page, selector: str) -> None:
@@ -137,8 +190,12 @@ def offline(page: Page) -> None:
         downloads.append(file.read_bytes())
     assert downloads[0] == downloads[1] and b"const RULES" in downloads[0]
     page.unroute_all()
-    page.context.set_offline(True)
     requests = []
+    # Playwright WebKit's offline setting also rejects local file navigation.
+    if args.engine == "chrome":
+        page.context.set_offline(True)
+    else:
+        page.route(re.compile("^https?://"), lambda route: route.abort("internetdisconnected"))
     page.on("request", lambda req: requests.append(req.url) if req.url.startswith("http") else None)
     page.goto(file.as_uri())
     doctor(page)
@@ -159,7 +216,8 @@ def offline(page: Page) -> None:
         tap(page, f"#pad{i}")
     expect(page.locator("#gold")).to_have_text("160")
     capture(page, "edited")
-    log("offline", web_requests=requests, bytes=len(downloads[0]))
+    log("offline", web_requests=requests, bytes=len(downloads[0]),
+        network="offline" if args.engine == "chrome" else "http-blocked")
     assert not requests, requests
 
 
@@ -291,11 +349,14 @@ def campaign(page: Page) -> None:
 def run() -> None:
     errors = []
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome")
+        browser = pw.chromium.launch(channel="chrome") if args.engine == "chrome" else pw.webkit.launch()
         try:
-            session = browser.new_browser_cdp_session()
-            processes = session.send("SystemInfo.getProcessInfo")["processInfo"]
-            log("launch", chrome=browser.version, pids=[p["id"] for p in processes])
+            pids = []
+            if args.engine == "chrome":
+                session = browser.new_browser_cdp_session()
+                processes = session.send("SystemInfo.getProcessInfo")["processInfo"]
+                pids = [p["id"] for p in processes]
+            log("launch", engine=args.engine, version=browser.version, pids=pids)
             ctx = browser.new_context(viewport=dict(width=1366, height=768), has_touch=True)
             page = ctx.new_page()
             page.set_default_timeout(5000)
@@ -325,11 +386,12 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    journeys = {"layout": layout, "towers": towers, "offline": offline,
+    journeys = {"layout": layout, "placement": placement, "towers": towers, "offline": offline,
                 "battle": battle, "campaign": campaign, "swarm": swarm}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["launch", "doctor", "drive"])
     parser.add_argument("feature", choices=journeys, nargs="?")
+    parser.add_argument("--engine", choices=["chrome", "webkit"], default="chrome")
     target = parser.add_mutually_exclusive_group()
     target.add_argument("--root", type=Path, default=ROOT)
     target.add_argument("--live", action="store_true")
