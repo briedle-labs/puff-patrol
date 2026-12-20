@@ -124,7 +124,7 @@ function emberTerrain(c) {
   furnace(c,567,288,.48)
   for (let i=0;i<150;i++) {
     const x=rand()*900, y=rand()*576
-    glow(c,x,y,rand()*6+3,'#ff843999')
+    softGlow(c,x,y,rand()*6+3,'#ff843999')
     oval(c,x,y,rand()+.5,rand()*1.9+.6,'#ffd376')
   }
 }

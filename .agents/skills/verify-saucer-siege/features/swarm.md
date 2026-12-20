@@ -14,7 +14,7 @@ Preconditions:
 
 Use a fresh game for each try. Keep the default 12 scouts, spacing and prices.
 
-- **Play a normal wave.** `uv run --script .agents/skills/verify-saucer-siege/control.py drive swarm` starts the regular wave and checks a best shot of three. Wave 2 shows 108 credits and 20 shields.
+- **Play a normal wave.** `uv run --script .agents/skills/verify-saucer-siege/control.py drive swarm` starts the regular wave and opens the fleet panel before the first shot. It should show 12 Scouts remaining. After resuming, check a best shot of three. Wave 2 shows 108 credits and 20 shields.
 - **Try Swarm and S.** `uv run --script .agents/skills/verify-saucer-siege/control.py drive swarm` repeats the setup using both ways to launch a swarm. Each should show five in one shot, 128 credits and full shields. Compare the combo and result images.
 
 ## Gotchas

@@ -9,7 +9,7 @@ Use an unmodified game with the starting resources in the [launch instructions](
 | [Undo purchases, restore a defense and retry](campaign.md) | `checkpoint`, `campaign` |
 | [Find, drag, rotate, upgrade and sell towers](towers.md) | `visibility`, `placement`, `towers` |
 | [Launch, pause, change speed and fire a strike](battle.md) | `battle`, `targeting` |
-| [Play a one-wave score challenge with a friend](blitz.md) | `blitz` |
+| [Play a one-wave score challenge with a friend](blitz.md) | `blitz`, `performance` |
 | [Try a perfect Swarm](swarm.md) | `swarm` |
 | [Scout fleets, choose tech, evolve towers and fight three bosses](campaign.md) | `research`, `campaign` |
 | [Switch sectors, face carriers and guard both portals](sectors.md) | `sectors`, `bloom`, `ember` |

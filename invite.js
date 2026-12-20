@@ -21,31 +21,39 @@ const Invite = (() => {
     }
   }
 
-  async function send(text, url, fallback) {
+  async function send(message, fallback) {
     try {
-      await navigator.share({ title:'Saucer Siege', text, url })
+      const payload = message.url.startsWith(lab())
+        ? {text:message.text + '\n' + message.url}
+        : {text:message.text, url:message.url}
+      await navigator.share({ title:'Saucer Siege', ...payload })
     } catch (error) {
       if (error.name !== 'AbortError') fallback()
     }
   }
 
-  return { home, lab, copy, send }
+  function messages(play, lab) {
+    return [
+      { label:play === home ? 'Play the game' : 'Play this remix', url:play,
+        text:'Try Saucer Siege! Pick a tower, tap a + and hit Start wave.' },
+      { label:'Build together', url:lab,
+        text:'Play Saucer Siege 👾\n' + play +
+          '\nSend me your GitHub username to build it with me.\nConfigure the Cannon 👇' }
+    ]
+  }
+
+  return { home, lab, copy, send, messages }
 })()
 
 function shareGame() {
   const settings = Remix.read(location.hash)
   const play = Invite.home + (settings ? Remix.hash(settings) : '')
   const together = Invite.lab(settings?.radius)
-  const choices = [
-    [settings ? 'Play this remix' : 'Play the game', play,
-      'Try Saucer Siege! Can you defend all three maps from the aliens?'],
-    ['Build together', together,
-      'Want to build Saucer Siege with me? Try the Cannon and send me your GitHub username so I can invite you.']
-  ]
+  const choices = Invite.messages(play,together)
   const copy = () => Invite.copy(field,notice,'Invitation copied. Paste it into a message.')
   const buttons = [['Copy invitation',copy]]
-  if (navigator.share) buttons.push(['Share…',() => Invite.send(current[2],current[1],copy)])
-  buttons.push(['Draft email','mailto:'],['Open the team guide',together])
+  if (navigator.share) buttons.push(['Share…',() => Invite.send(current,copy)])
+  buttons.push(['Draft email','mailto:'],['Cannon lab & guide',together])
   popup('Invite a friend',
     '<div id="inviteChoices"></div><textarea id="inviteText" aria-label="Invitation" readonly></textarea>' +
     '<p id="shareNote" role="status"></p>',buttons)
@@ -58,18 +66,18 @@ function shareGame() {
   field.onclick = () => field.select()
   for (const option of choices) {
     const tab = document.createElement('button')
-    tab.textContent = option[0]
+    tab.textContent = option.label
     tab.onclick = () => {
       current = option
       for (const button of byId('inviteChoices').children) button.setAttribute('aria-pressed',button === tab)
-      field.value = current[2] + '\n' + current[1]
+      field.value = current.text + '\n' + current.url
       field.scrollTop = 0
       email.href = 'mailto:?subject=Saucer%20Siege&body=' + encodeURIComponent(field.value)
       notice.textContent = current === choices[1]
-        ? 'Includes the team guide. Only invited GitHub accounts can push changes.'
+        ? 'Includes both links. Only invited teammates can push changes.'
         : 'Shares the published game. Your progress and local code stay here.'
     }
     byId('inviteChoices').append(tab)
   }
-  byId('inviteChoices').children[settings ? 0 : 1].click()
+  byId('inviteChoices').firstElementChild.click()
 }

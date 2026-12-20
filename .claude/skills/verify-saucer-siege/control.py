@@ -373,12 +373,19 @@ def team(page: Page) -> None:
     tap(page, "#invite")
     expect(page.locator("#modalTitle")).to_have_text("Invite a friend")
     invite = page.locator("#inviteText")
+    assert invite.input_value().endswith(LIVE)
+    assert "build.html" not in invite.input_value()
+    expect(page.locator('#actions a[href^="mailto:"]')).not_to_have_attribute("href", re.compile(".*build.html"))
+    tap(page, "#inviteChoices button:last-child")
+    assert invite.input_value().splitlines()[1] == LIVE
+    assert "Configure" in invite.input_value()
     assert invite.input_value().endswith(LIVE + "build.html")
     expect(page.locator('#actions a[href^="mailto:"]')).to_have_attribute("href", re.compile(r"^mailto:\?subject=.*build.html"))
     for width,height in [(1366,768),(390,844),(320,568),(568,320)]:
         page.set_viewport_size(dict(width=width,height=height))
         capture(page,f"invite-{width}")
         assert page.locator("#modal").evaluate("el => el.scrollWidth <= el.clientWidth")
+        assert invite.evaluate("el => el.scrollHeight <= el.clientHeight + 1"), width
     tap(page,"#inviteChoices button:first-child")
     assert invite.input_value().endswith(LIVE)
     tap(page,"#close")
@@ -391,12 +398,15 @@ def team(page: Page) -> None:
     url = LIVE+"build.html" if args.live else page.url.replace("index.html","build.html")
     page.goto(url)
     page.evaluate("document.fonts.ready")
+    expect(page.locator(".tag")).to_have_text("Cannon Lab")
+    expect(page.get_by_role("link", name="Play full game")).to_have_attribute("href", "index.html")
     expect(page.locator("#score")).to_have_text("5 / 12 in range")
     for width,height in ((1366,768),(568,320),(320,568),(390,844)):
         page.set_viewport_size(dict(width=width,height=height))
+        expect(page.locator(".fullGame")).to_be_in_viewport(ratio=.99)
         page.screenshot(path=out / f"together-{width}.png", full_page=True)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
-        if height >= 768:
+        if height >= 568:
             expect(page.locator("#fire")).to_be_in_viewport(ratio=.99)
     tap(page, "#preset")
     assert preset == LIVE + "#" + urlsplit(page.locator("#play").get_attribute("href")).fragment
@@ -409,14 +419,43 @@ def team(page: Page) -> None:
     tap(page, "#fire")
     expect(page.locator("#score")).to_have_text("12 / 12 · Perfect!")
     page.screenshot(path=out/"perfect.png")
-    assert "240" in page.locator("#firstPrompt").input_value()
-    assert "main" in page.locator("#shipPrompt").input_value()
+    prompt = page.locator("#firstPrompt")
+    expect(page.locator("#project")).to_have_value("cannon")
+    copy = page.locator("#copyPrompt")
+    expect(copy).to_be_enabled()
+    request = prompt.input_value()
+    assert "to 240" in request and "presets.js" in request
+    assert "Do not commit or push" in request and "Only if I reply “publish”" in request
+    assert "noreply" in request and "push to main" in request
+    page.locator("#project").select_option("trail")
+    assert "comet trails" in prompt.input_value()
+    page.locator("#project").select_option("idea")
+    expect(copy).to_be_disabled()
+    page.locator("#idea").fill("   ")
+    expect(copy).to_be_disabled()
+    page.locator("#idea").fill("Draw a friendly moon when I win.")
+    expect(copy).to_be_enabled()
+    assert "friendly moon" in prompt.input_value() and "comet trails" not in prompt.input_value()
+    tap(page, "#usingAgent summary")
+    expect(prompt).to_be_visible()
+    page.screenshot(path=out/"own-idea.png", full_page=True)
+    tap(page, "#usingAgent summary")
+    tap(page,"#preset")
+    page.locator("#project").select_option("cannon")
+    expect(copy).to_be_disabled()
+    tap(page,"#web")
+    expect(page.locator("#webSteps")).to_be_hidden()
+    page.locator("#radius").fill("240")
+    expect(page.locator("#webSteps")).to_be_visible()
+    tap(page,"#agent")
+    assert "to 240" in prompt.input_value() and "friendly moon" not in prompt.input_value()
     tap(page,"#web")
     expect(page.locator("#editValue")).to_have_text("240")
     expect(page.locator("#usingWeb a")).to_have_attribute("href","https://github.com/briedle-labs/saucer-siege/edit/main/presets.js")
     page.screenshot(path=out/"web-editor.png")
     page.goto(url+"#splash=240")
     expect(page.locator("#radius")).to_have_value("240")
+    assert "to 240" in prompt.input_value()
     tap(page, "#play")
     doctor(page,500)
     expect(page.locator("#tip")).to_contain_text("240 px")
@@ -443,6 +482,87 @@ def team(page: Page) -> None:
         capture(page,f"blast-{mode}")
     assert not requests,requests
     log("shared-edit", preset=preset, radius=240, requests=requests)
+
+
+def ready_blitz(page: Page, link: str) -> None:
+    log("play-challenge",url=link)
+    page.goto(link)
+    page.reload()
+    expect(page.locator("#modal")).to_contain_text("Beat 4000")
+    press(page,"2")
+    expect(page.locator("#swarmText")).to_have_text("Voltage")
+    expect(page.locator("#gold")).to_have_text("540")
+    for pad in (0,2,5):
+        tap(page,"#dart")
+        tap(page,f"#pad{pad}")
+        tap(page,f"#pad{pad}")
+        tap(page,"#buyLevel")
+        tap(page,"#buyLevel")
+        tap(page,"#cancel")
+    expect(page.locator("#gold")).to_have_text("0")
+    expect(page.locator("#startText")).to_have_text("Start Blitz")
+
+
+def performance(page: Page) -> None:
+    """Measure one fixed Blitz through the controls without changing its clock."""
+    base = page.url.split("#")[0]
+    for w,h in [(390,844),(1366,768),(1852,1708)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        ready_blitz(page, base + "#blitz=120000.4000")
+        tap(page,"#sound")
+        tap(page,"#speed")
+        tap(page,"#speed")
+        tap(page,"#start")
+        expect(page.locator("#swarmText")).to_have_text("Chain ×5",timeout=10000)
+        measure_combat(page, "blitz")
+        capture(page,f"combat-{w}")
+        expect(page.locator("#modalTitle")).to_have_text("Target beaten!",timeout=45000)
+        expect(page.locator("#wave")).to_have_text("5910")
+        capture(page,f"scored-{w}")
+
+
+def measure_combat(page: Page, scenario: str) -> None:
+    """Sample five seconds of real play without screenshots or input."""
+    profiler = None
+    if args.engine == "chrome":
+        profiler = page.context.new_cdp_session(page)
+        profiler.send("Performance.enable")
+        start = browser_metrics(profiler)
+    sample = page.evaluate("""() => new Promise(resolve => {
+        const intervals = []
+        let changes = 0, start, last
+        const observer = new MutationObserver(batch => changes += batch.length)
+        observer.observe(document.querySelector("main"), {
+            attributes:true, childList:true, characterData:true, subtree:true
+        })
+        function measure(now) {
+            if (start == null) start = now
+            else intervals.push(now - last)
+            last = now
+            if (now - start < 5000) return requestAnimationFrame(measure)
+            observer.disconnect()
+            intervals.sort((a,b) => a-b)
+            const scene = document.querySelector("#scene")
+            resolve({frames:intervals.length, ms:Math.round(now-start), changes,
+                pixels:scene.width*scene.height, dpr:devicePixelRatio,
+                p95_ms:+intervals[Math.floor(intervals.length*.95)].toFixed(1),
+                longest_ms:+intervals.at(-1).toFixed(1)})
+        }
+        requestAnimationFrame(measure)
+    })""")
+    if profiler:
+        end = browser_metrics(profiler)
+        sample["script_ms"] = round(1000*(end["ScriptDuration"] - start["ScriptDuration"]))
+        sample["layouts"] = int(end["LayoutCount"] - start["LayoutCount"])
+        profiler.detach()
+    assert sample["frames"] > 0 and sample["changes"] > 0
+    size = page.viewport_size
+    log("combat-frames", scenario=scenario, **size, **sample)
+    print(scenario, size, sample, flush=True)
+
+
+def browser_metrics(session) -> dict[str, float]:
+    return {m["name"]:m["value"] for m in session.send("Performance.getMetrics")["metrics"]}
 
 
 def blitz(page: Page) -> None:
@@ -476,22 +596,7 @@ def blitz(page: Page) -> None:
     expect(page.locator("#pad1")).to_have_accessible_name("Pulse, level 1 site 2")
     page.set_viewport_size(dict(width=844,height=390))
     link = page.url.split("#")[0] + "#blitz=120000.4000"
-    log("play-challenge",url=link)
-    page.goto(link)
-    page.reload()
-    expect(page.locator("#modal")).to_contain_text("Beat 4000")
-    press(page,"2")
-    expect(page.locator("#swarmText")).to_have_text("Voltage")
-    expect(page.locator("#gold")).to_have_text("540")
-    for pad in (0,2,5):
-        tap(page,"#dart")
-        tap(page,f"#pad{pad}")
-        tap(page,f"#pad{pad}")
-        tap(page,"#buyLevel")
-        tap(page,"#buyLevel")
-        tap(page,"#cancel")
-    expect(page.locator("#gold")).to_have_text("0")
-    expect(page.locator("#startText")).to_have_text("Start Blitz")
+    ready_blitz(page,link)
     capture(page,"ready-blitz")
     tap(page,"#speed")
     tap(page,"#speed")
@@ -586,6 +691,11 @@ def swarm(page: Page) -> None:
         else:
             tap(page, "#start" if mode == "regular" else "#swarm")
         expect(page.locator("#swarm")).to_be_disabled()
+        if mode == "regular":
+            tap(page, "#fleet")
+            expect(page.locator("#modalTitle")).to_have_text("Wave 1 · Remaining")
+            expect(page.locator(".scoutRow b")).to_have_text("Scout × 12", timeout=1500)
+            tap(page, "#actions button")
         expect(page.locator("#swarmText")).to_have_text(f"Best ×{high}", timeout=12000)
         expect(page.locator("#fleet span")).to_have_text(str(12-high), timeout=1500)
         capture(page, f"{mode}-combo")
@@ -997,6 +1107,8 @@ def defend(page: Page, team: list[tuple[int, str]]) -> None:
             expect(page.locator("#bossMeter")).to_be_visible(timeout=24000)
             expect(page.locator("#bossName")).to_have_text(name)
             expect(page.locator("#bossHealth")).to_have_text(re.compile("[1-9][0-9]*"))
+            if args.feature == "bloom" and wave == 30:
+                measure_combat(page, "spore-hollow-titan")
             capture(page, f"boss-{wave}")
             for phase in range(2 if wave==30 else 1):
                 expect(page.locator("#weaponName")).to_have_text("Break barrier", timeout=30000)
@@ -1048,7 +1160,7 @@ def run() -> None:
             page.on("download", lambda d: log("download", name=d.suggested_filename))
             try:
                 url = (args.root.resolve() / "index.html").as_uri()
-                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz", "guide", "visibility", "team") and not args.live:
+                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz", "guide", "visibility", "team", "performance") and not args.live:
                     url = local_files(page)
                 page.goto(LIVE if args.live else url)
                 doctor(page)
@@ -1074,7 +1186,7 @@ if __name__ == "__main__":
     journeys = {"layout": layout, "placement": placement, "towers": towers, "offline": offline,
                 "battle": battle, "campaign": campaign, "swarm": swarm,
                 "targeting": targeting, "research": research, "sectors": sectors,
-                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide, "visibility": visibility, "team": team}
+                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide, "visibility": visibility, "team": team, "performance": performance}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["launch", "doctor", "drive"])
     parser.add_argument("feature", choices=journeys, nargs="?")

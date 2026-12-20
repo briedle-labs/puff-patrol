@@ -76,12 +76,13 @@ nav svg { width: 1.04em }
 .game { gap: 1.3cqw; align-items: stretch }
 .frame,aside,dialog {
   border: 1px solid #35436b;
-  background: linear-gradient(150deg,#1b2949,#0c1329 75%);
-  box-shadow: inset 0 1px #ffffff0d,0 14px 45px #0003;
+  background: #151f3a;
+  box-shadow: 0 4px 0 #090e21;
   border-radius: 1.7cqw;
 }
+dialog { background: linear-gradient(150deg,#1b2949,#0c1329 75%); box-shadow: 0 14px 45px #0003 }
 .frame { width: 74%; padding: .58cqw; align-self: flex-start }
-#board { position: relative; border-radius: 1.2cqw; overflow: hidden; background: #1a1b44; isolation: isolate; aspect-ratio: 900/576 }
+#board { position: relative; border-radius: 1.2cqw; overflow: hidden; background: #1a1b44; isolation: isolate; contain: layout style paint; aspect-ratio: 900/576 }
 #scene,#terrain { position: absolute; inset: 0; width: 100%; height: 100% }
 #incoming { position: absolute; inset: 0; pointer-events: none }
 #incoming span { position: absolute; display: flex; align-items: center; gap: .4%; left: 2.3%; width: 100%; translate: 0 -50% }
@@ -101,6 +102,7 @@ body:has(dialog[open]) #incoming canvas { animation-play-state: paused }
 #pads button[data-built] { width: max(11.6%,40px); border-radius: 32% }
 #toast { position: absolute; top: 4%; left: 50%; translate: -50% 0; border-radius: 2em; color: white; font-size: clamp(13px,1.45cqw,24px); text-align: center; max-width: 93%; width: max-content; pointer-events: none; background: #09112beb; border: 1px solid #a4c3ff75; padding: .56em 1em }
 #toast:empty,#drive:empty { display: none }
+#bossMeter,#drive,#targetCount,#start,#swarm,#strike { contain: layout style }
 #bossMeter,#drive,#targetCount {
   position: absolute; left: 50%; top: 2%; translate: -50% 0;
   display: flex; align-items: center; justify-content: center; gap: .6em;
@@ -145,7 +147,7 @@ h2 { font-size: 1.14em; font-weight: 800; letter-spacing: -.03em }
   line-height: 1.1; text-align: left; border-radius: 1cqw;
   background: radial-gradient(circle at 15% 40%,var(--tint), transparent 43%),linear-gradient(135deg,#233356,#17213a);
 }
-#ghost { position: fixed; z-index: 4; pointer-events: none; opacity: .92; translate: -50% -85%; filter: drop-shadow(0 6px 8px #060a22b0) }
+#ghost { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; opacity: .92; translate: -50% -85%; filter: drop-shadow(0 6px 8px #060a22b0) }
 #dart { --tint: #7bea4c2d }
 #cannon { --tint: #ff842c37 }
 #frost { --tint: #38e2ff36 }
@@ -829,12 +831,14 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .inviting #actions>*,#inviteChoices button { padding: .42em .2em; min-height: 34px; font-size: 14px }
   .inviting #actions { grid-template-columns: repeat(auto-fit,minmax(118px,1fr)) }
   .inviting #actions .primary,.inviting #actions>:last-child:nth-child(even) { grid-column: auto }
-  #inviteText { margin-block: 8px; height: 5.6em; font-size: 14px }
+  #inviteText { margin-block: 7px; height: 8.3em; font-size: 14px; line-height: 1.34 }
+  .inviting #content #shareNote { font-size: 13px }
 }
 
 @media (max-width: 479px) {
   .inviting #actions { gap: 7px; margin-top: 10px }
   .inviting #actions>* { font-size: 14px; padding: .6em .25em }
-  #inviteText { height: 10.8em; margin-block: 10px; font-size: 14px }
+  #inviteText { height: 9em; margin-block: 10px; font-size: 14px }
+  #inviteChoices:has(button + [aria-pressed=true]) + #inviteText { height: min(14.8em,38svh) }
   .inviting #content #shareNote { font-size: 13px }
 }

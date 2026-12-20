@@ -4,9 +4,9 @@ const techColors = {
   drive:'#ffbf62', scope:'#9fff6d', pierce:'#ff87bf'
 }
 
-function techIcon(id) {
+function drawTechIcon(id) {
   const tint = techColors[id]
-  const badge = surface(92,92,c => {
+  return surface(92,92,c => {
     c.translate(46,46)
     glow(c,0,0,46,tint+'6e')
     const rim = 'M-9 -39H9L35 -23L39 -16V16L35 23L9 39H-9L-35 23L-39 16V-16L-35 -23Z'
@@ -69,6 +69,15 @@ function techIcon(id) {
       shape(c,'M-28 6L2 -9L-2 -16L31 -17L11 7L8 -1Z','white',ink,2)
     }
   })
+}
+
+const techIcons = new Map()
+
+function techIcon(id) {
+  if (!techIcons.has(id)) techIcons.set(id,drawTechIcon(id))
+  const master = techIcons.get(id)
+  const badge = master.cloneNode()
+  badge.getContext('2d').drawImage(master,0,0)
   badge.setAttribute('aria-hidden','true')
   return badge
 }

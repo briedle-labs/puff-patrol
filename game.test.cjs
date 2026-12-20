@@ -143,6 +143,7 @@ test('orbital strike carries charge and hits three ships around a bend once', ()
   for (let i = 0; i < 200; i++) Game.tick(s, 1 / 60)
   const before = s.gold
   const aimed = Game.strikeTargets(s)
+  assert.equal(Game.strikeCount(s),aimed.length)
   const events = Game.strike(s)
   assert.equal(aimed.length, 3)
   assert.equal(events[0].kind, 'strike')
@@ -290,12 +291,14 @@ test('manually aimed strikes can hit the back of the fleet and a miss keeps the 
   for (let tick = 0; tick < 300; tick++) Game.tick(s, 1 / 60)
   const before = structuredClone(s)
   for (const point of [{x:10, y:570}, {x:-1, y:135}, {x:0, y:NaN}]) {
+    assert.equal(Game.strikeCount(s,point),0)
     assert.deepEqual(Game.strike(s, point), [])
     assert.deepEqual(s, before)
   }
   const aim = {x:80, y:135}
   const leader = s.enemies[0]
   const number = Game.strikeTargets(s, aim).length
+  assert.equal(Game.strikeCount(s,aim),number)
   assert.ok(number >= 2)
   const hit = Game.strike(s, aim)
   assert.equal(hit[0].x, aim.x)

@@ -44,16 +44,16 @@ function bellcap(c,x,y,size,blue=false,tilt=0) {
   for (const [dx,dy,r] of [[-20,-26,5],[1,-36,5.5],[19,-24,8],[-7,-15,7],[29,-12,3],[-31,-11,2],[11,-12,2]]) {
     oval(c,dx,dy+1,r*1.2,r*.92,dark+'52')
     oval(c,dx,dy,r,r*.8,shine)
-    glow(c,dx,dy,r*2.5,shine+'84')
+    softGlow(c,dx,dy,r*2.5,shine+'84')
   }
   for (const offset of [-37,35]) {
     shape(c,'M'+offset+' 4q-3 6 0 13',null,light,1.4)
     oval(c,offset,17,2.3,3.6,shine)
-    glow(c,offset,17,9,light+'b5')
+    softGlow(c,offset,17,9,light+'b5')
   }
   c.restore()
   for (const [dx,dy] of [[-34,-40],[27,-74],[-38,-91],[11,-120],[43,-60]]) {
-    glow(c,dx,dy,7,light+'c7')
+    softGlow(c,dx,dy,7,light+'c7')
     oval(c,dx,dy,1.65,1.65,shine)
   }
   c.restore()
@@ -128,7 +128,7 @@ function bloomTerrain(c) {
   }
   for (let i=0;i<165;i++) {
     const x=rand()*900,y=rand()*576
-    glow(c,x,y,6+rand()*4,'#8fff8685')
+    softGlow(c,x,y,6+rand()*4,'#8fff8685')
     oval(c,x,y,rand()*1.2+.5,1.4,'#e0ffb8')
   }
 }

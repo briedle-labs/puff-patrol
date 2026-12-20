@@ -13,8 +13,12 @@ function stopDrag() {
   hoverPad(null)
 }
 
+window.addEventListener('scroll', () => {
+  if (drag) drag.rect = null
+}, {passive:true})
+
 function moveDrag(e) {
-  const rect = byId('board').getBoundingClientRect()
+  const rect = drag.rect ??= byId('board').getBoundingClientRect()
   const scale = rect.width / 900
   const x = (e.clientX - rect.left) / scale
   const y = (e.clientY - rect.top) / scale
@@ -24,10 +28,9 @@ function moveDrag(e) {
     const pad = Game.sector(state).pads.findIndex(([px, py], i) => !state.towers[i] &&
       Math.hypot(px - x, py - y) <= Math.max(23 / scale, 47))
     drag.pad = pad < 0 ? null : pad
-    drag.ghost.hidden = drag.pad !== null
-    drag.ghost.style.width = Math.max(50, towerSize*towerScale[state.sector]*scale) + 'px'
-    drag.ghost.style.left = e.clientX + 'px'
-    drag.ghost.style.top = e.clientY + 'px'
+    const hide = drag.pad !== null
+    if (drag.ghost.hidden !== hide) drag.ghost.hidden = hide
+    drag.ghost.style.transform = 'translate3d(' + e.clientX + 'px,' + e.clientY + 'px,0)'
   }
   requestDraw()
 }
@@ -50,10 +53,12 @@ function dragFrom(button, type, tap) {
       if (Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) < 7) return
       moved = true
       toast('')
-      drag = { type, pad: null }
+      const rect = byId('board').getBoundingClientRect()
+      drag = { type, pad: null, rect }
       if (type !== 'strike') {
         drag.ghost = icon(type)
         drag.ghost.id = 'ghost'
+        drag.ghost.style.width = Math.max(50, towerSize * towerScale[state.sector] * rect.width / 900) + 'px'
         document.body.append(drag.ghost)
       }
     }
@@ -63,6 +68,7 @@ function dragFrom(button, type, tap) {
     if (press?.pointerId !== e.pointerId) return
     press = null
     if (!drag || modal.open) return
+    drag.rect = null
     moveDrag(e)
     const { pad, aim } = drag
     stopDrag()
@@ -98,20 +104,22 @@ function enableStrike() {
 }
 
 function updateBattleLabels() {
+  const charged = state.phase === 'running' && state.charge >= state.weapon.charge
+  const count = charged ? Game.strikeCount(state, drag?.aim) : 0
+  if (charged) textWhenChanged(byId('charge'), count ? '×' + count : 'Ready')
   const target = byId('targetCount')
   const meter = byId('bossMeter')
   const boss = state.enemies.find(e => RULES.enemies[e.type].barrier)
   target.toggleAttribute('hidden', !drag?.aim)
   if (drag?.aim) {
-    const n = Game.strikeTargets(state, drag.aim).length
-    const label = n ? 'Release to hit ' + n + (n === 1 ? ' ship' : ' ships') : 'Aim at a group'
-    if (target.textContent !== label) target.textContent = label
+    const label = count ? 'Release to hit ' + count + (count === 1 ? ' ship' : ' ships') : 'Aim at a group'
+    textWhenChanged(target,label)
   }
   const show = !!boss && !drag?.aim
   meter.toggleAttribute('hidden', !show)
   const protectedBoss = !!boss?.barrier
   if (!protectedBoss) reactionTime = 0
-  const actionable = protectedBoss && state.charge >= state.weapon.charge
+  const actionable = protectedBoss && charged
   meter.toggleAttribute('disabled', !actionable)
   if (meter.classList.contains('barrier') !== protectedBoss) {
     meter.classList.toggle('barrier', protectedBoss)
@@ -127,10 +135,11 @@ function updateBattleLabels() {
     }
     const hp = boss.barrier || boss.hp
     const maximum = boss.barrier ? RULES.enemies[boss.type].barrier : boss.maxHp
-    if (byId('bossHealth').textContent !== String(hp) || meter.dataset.maximum !== String(maximum)) {
-      meter.dataset.maximum = maximum
-      byId('bossHealth').textContent = hp
-      meter.style.setProperty('--health', hp / maximum * 100 + '%')
+    const health = byId('bossHealth')
+    if (health.textContent !== String(hp) || meter.dataset.maximum !== String(maximum)) {
+      if (meter.dataset.maximum !== String(maximum)) meter.dataset.maximum = maximum
+      textWhenChanged(health,hp)
+      setMeter(meter,'--health',hp / maximum)
     }
   }
   const drive = byId('drive')

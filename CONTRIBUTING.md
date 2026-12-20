@@ -1,6 +1,6 @@
 # Build Saucer Siege together
 
-[Try a change and get the prompts](https://briedle-labs.github.io/saucer-siege/build.html) · [Play the game](https://briedle-labs.github.io/saucer-siege/)
+[Try a change and get your prompt](https://briedle-labs.github.io/saucer-siege/build.html) · [Play the game](https://briedle-labs.github.io/saucer-siege/)
 
 ## Join the same project
 
@@ -19,7 +19,9 @@ Anyone can play and try a local edit. A link to the game cannot give someone Wri
 
 ## First push with Claude Code or Codex
 
-Open an empty folder in your coding app, or open your existing checkout. In the [team guide](https://briedle-labs.github.io/saucer-siege/build.html#team), copy the first prompt. It gets the project, makes the edit and shows you how to try it. When you're happy, paste the publish prompt into the same chat.
+In the [team guide](https://briedle-labs.github.io/saucer-siege/build.html#team), pick your Cannon setting, give the first wave comet trails or describe an idea of your own. Choose **Copy prompt**. Open an empty folder in your coding app, or open the project if you already have it. Paste the prompt. It asks the agent to make the change locally and show you how to try it.
+
+Keep asking for changes in the same chat until you like how it plays. Then reply **publish**. The prompt asks the agent to check your GitHub access and commit email, publish only your tested edit and verify the update on the live site. Review any confirmation your app shows before approving it.
 
 For Claude Desktop, choose **Code** and [open the project folder](https://code.claude.com/docs/en/desktop). In a terminal, [start Claude Code](https://code.claude.com/docs/en/quickstart) in that folder. Sign in to GitHub with your own account when prompted. The game itself never needs an AI subscription.
 

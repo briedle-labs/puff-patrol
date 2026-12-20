@@ -73,8 +73,15 @@ article { display: grid; grid-template-columns: 1.22fr 1fr; gap: clamp(22px,4vw,
   left: 4%;
   font-size: clamp(13px,1.52vw,16px);
 }
-.tag { top: 5%; left: auto; right: 4% }
-.tag span,#score { color: var(--lime) }
+.tag { top: 5%; left: auto; right: 4%; color: var(--sky); font-weight: 800; letter-spacing: .04em }
+#score { color: var(--lime) }
+.fullGame {
+  background: linear-gradient(#e2ff9a,#b4ed57);
+  border-color: #e7ffae;
+  color: #17310a;
+  font-weight: 800;
+  white-space: nowrap;
+}
 #score { bottom: 5%; font-size: clamp(16px,2.2vw,24px); font-weight: 800 }
 .controls>p { margin: 10px 0 18px; max-width: 38ch; font-size: 17px }
 .label { font-size: 18px }
@@ -100,12 +107,11 @@ code,textarea,#labLink { color: var(--lime); font: 600 .94em/1.45 ui-monospace,m
 #team>p { margin-top: 12px; max-width: 84ch }
 .choices { margin: 22px 0 18px; gap: .6em }
 .choices button[aria-pressed=true] { color: var(--lime); border-color: #a4eb71; background: #223b36 }
-#assignment { font-weight: 700; color: #fff }
+#assignment { margin-block: 8px }
 .step { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 16px; align-items: start; margin-top: 20px; padding-top: 22px; border-top: 1px solid var(--edge) }
 .step>span { border: 1px solid #486288; width: 32px; line-height: 30px; color: var(--sky); text-align: center; border-radius: 50% }
 .step p { margin: .36em 0 }
-.step button { min-width: 204px; color: #d9f4ff }
-.step button[data-done] { border-color: #8bce54; color: var(--lime); background: #1d3835 }
+.step button { min-width: 184px }
 summary { cursor: pointer }
 textarea,#labLink { width: 100%; padding: 10px; margin-top: 8px; background: #080e22; color: #d2e5ff; border-radius: 8px; border: 1px solid var(--edge); resize: vertical }
 textarea { height: 14em }
@@ -114,6 +120,18 @@ ol { padding-left: 1.4em }
 li { margin-block: .62em }
 #editValue { color: var(--lime) }
 .verify { padding-top: 20px; border-top: 1px solid var(--edge) }
+.ideaRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 22px 0 8px }
+.ideaRow label { font-weight: 800 }
+#project { min-width: 0; max-width: 100%; flex: 1; font: inherit; border: 1px solid #485e89; border-radius: 10px; color: #f3f7ff; padding: .55em .7em; background: #1d2947 }
+#idea { height: 6.6em; font: inherit }
+#assignment { font-size: 15px }
+#copyPrompt { color: #18310c; font-size: 16px }
+#copyPrompt:disabled { filter: saturate(.2); opacity: .6; cursor: default }
+#actionStatus:not(:empty) { margin-top: .8em }
+@media (max-width: 570px) {
+  #project { flex-basis: 100% }
+  .step { grid-template-columns: auto minmax(0,1fr) }
+}
 footer { padding: 28px 0 44px; justify-content: center; flex-wrap: wrap; gap: 20px; font-size: .94em }
 @media (max-width: 840px) {
   .buttons { font-size: 14px }
@@ -153,6 +171,10 @@ footer { padding: 28px 0 44px; justify-content: center; flex-wrap: wrap; gap: 20
 @media (max-width: 359px) {
   .brand { font-size: 15px }
   nav { gap: 7px; font-size: 12px }
+  .fullGame span { display: none }
   .primary svg { display: none }
+  .controls>p { font-size: 15px; margin-bottom: 6px }
+  .buttons { margin-top: 6px }
+  .tune button { min-height: 32px }
   .buttons { font-size: 13px }
 }

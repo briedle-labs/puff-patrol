@@ -38,22 +38,28 @@ function bossRoute() {
   return row
 }
 
-function shipCounts(groups) {
+function shipCounts(s) {
   const counts = new Map()
-  for (const ship of groups) counts.set(ship.type, (counts.get(ship.type) || 0) + (ship.count ?? 1))
+  function add(ship) {
+    counts.set(ship.type, (counts.get(ship.type) || 0) + (ship.count ?? 1))
+  }
+  if (s.phase === 'ready') Game.fleet(s,s.wave+1).forEach(add)
+  else {
+    s.enemies.forEach(add)
+    s.queue.forEach(add)
+  }
   return counts
 }
 
 function inspectFleet() {
   const planning = state.phase === 'ready'
   const n = state.wave + Number(planning)
-  const groups = planning ? Game.fleet(state,n) : [...state.enemies,...state.queue]
   const title = state.blitz ? 'Blitz' : 'Wave ' + n
   popup(title + (planning ? ' · Incoming' : ' · Remaining'),'',[[planning ? 'Back to defense' : 'Resume',resume]])
   modal.classList.add('scout')
   const content = byId('content')
   if (!state.blitz) content.append(bossRoute())
-  for (const [type,count] of shipCounts(groups)) {
+  for (const [type,count] of shipCounts(state)) {
     const item = document.createElement('div')
     item.className = 'scoutRow'
     const copy = document.createElement('span')
