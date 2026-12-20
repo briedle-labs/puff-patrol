@@ -49,6 +49,7 @@ function dragFrom(button, type, tap) {
     if (!moved) {
       if (Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) < 7) return
       moved = true
+      toast('')
       drag = { type, pad: null }
       if (type !== 'strike') {
         drag.ghost = icon(type)

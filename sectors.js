@@ -1,5 +1,4 @@
 const sectorKeys = Object.keys(RULES.sectors)
-const medals = {}
 
 function objectives(s) {
   const goal = Game.sector(s).goal
@@ -35,7 +34,6 @@ function showGoals(s, scored) {
   section.className = 'goals'
   if (scored) {
     const count = goals.filter(g => g.done).length
-    medals[s.sector] = Math.max(medals[s.sector] || 0, count)
     byId('content').querySelector('.badge').replaceChildren(starRating(count))
   }
   for (const goal of goals) {
@@ -63,7 +61,9 @@ function chooseSector() {
     info.querySelector('em').textContent = map.rank + (current ? ' · Current' : '')
     info.querySelector('b').textContent = map.name
     info.querySelector('span').textContent = map.brief
-    if (medals[key]) info.append(starRating(medals[key]))
+    const best = progress.record(key)
+    if (best.stars) info.append(starRating(best.stars))
+    if (best.cleared > RULES.waves.length) info.querySelector('em').textContent += ' · ∞ ' + best.cleared
     const thumb = landscape(key,.5)
     thumb.setAttribute('aria-hidden','true')
     card.append(thumb,info)
@@ -102,8 +102,15 @@ function showSector() {
 }
 
 function newSector(key) {
+  progress.clear()
+  saved = false
+  loadDefense(Game.newGame(key))
+}
+
+function loadDefense(defense) {
   resume()
-  state = Game.newGame(key)
+  state = defense
+  changes.length = 0
   selected = choice = hover = null
   elapsed = 0
   field.reset()
