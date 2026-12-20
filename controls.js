@@ -21,7 +21,7 @@ function moveDrag(e) {
   if (drag.type === 'strike') {
     drag.aim = {x, y}
   } else {
-    const pad = RULES.pads.findIndex(([px, py], i) => !state.towers[i] &&
+    const pad = Game.sector(state).pads.findIndex(([px, py], i) => !state.towers[i] &&
       Math.hypot(px - x, py - y) <= Math.max(23 / scale, 47))
     drag.pad = pad < 0 ? null : pad
     drag.ghost.hidden = drag.pad !== null

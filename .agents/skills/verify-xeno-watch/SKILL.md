@@ -29,7 +29,7 @@ For a second browser engine, install Playwright WebKit once with `uv run --no-pr
 
 ## Drive
 
-Read the [feature map](features/README.md) and run the journeys covering the change. Use `node --test game.test.cjs` for simulation changes as well. Those tests cover numerical outcomes without testing input or rendering. The Chrome journeys use real taps and keys, rendered counters and screenshots. The mute check covers the control's state. Listen separately for audio changes.
+Read the [feature map](features/README.md) and run the journeys covering the change. Use `node --test` for simulation changes as well. Those tests cover numerical outcomes without testing input or rendering. The browser journeys use taps and keys, rendered counters and screenshots. The mute check covers the control's state. Listen separately for audio changes.
 
 ```sh
 uv run --script .agents/skills/verify-xeno-watch/control.py drive layout
@@ -40,6 +40,9 @@ uv run --script .agents/skills/verify-xeno-watch/control.py drive targeting
 uv run --script .agents/skills/verify-xeno-watch/control.py drive research
 uv run --script .agents/skills/verify-xeno-watch/control.py drive swarm
 uv run --script .agents/skills/verify-xeno-watch/control.py drive campaign
+uv run --script .agents/skills/verify-xeno-watch/control.py drive sectors
+uv run --script .agents/skills/verify-xeno-watch/control.py drive bloom
+uv run --script .agents/skills/verify-xeno-watch/control.py drive ember
 uv run --script .agents/skills/verify-xeno-watch/control.py drive offline
 ```
 

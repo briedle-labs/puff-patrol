@@ -2,11 +2,21 @@
 
 [Play in your browser](https://briedle-labs.github.io/puff-patrol/) · [Download source ZIP](https://github.com/briedle-labs/puff-patrol/archive/refs/heads/main.zip)
 
-Defend Vega Rift from 12 waves of alien ships. Place a Pulse tower near the first bend and a Cannon around the next turn. Spend credits to upgrade your defenses before the mothership arrives. If it reaches your base, it drains all 20 shields.
+Defend three planets from 12 waves of alien ships each. Start at Vega Rift. Place a Pulse tower near the first bend and a Cannon around the next turn. Spend credits to upgrade your defenses before the Mothership arrives. If it reaches your base, it drains all 20 shields.
 
 Charge **Orbital strike** with 12 tower kills. Drag from its button to slow time and aim at a crowd. Release when the count looks good. A miss keeps your charge. A quick tap hits the lead group.
 
 The Mothership raises a barrier at half health. You get a free strike. Tap **Break barrier** to punch through, or let the towers wear it down. After wave 12, **Continue in endless mode** keeps your towers, tech and shields. Each new fleet gains another 30% of its base health.
+
+## Choose your sector
+
+Tap the map name under the board or press **M**. All three sectors are available from the start. A victory earns one star, an intact defense earns another and a special mission earns the third. Pause to see the goals.
+
+| Sector | Tactic | Third star |
+| --- | --- | --- |
+| Vega Rift | Let a Cannon cover both sides of the first bend. | Earn 3 Swarm bonuses. |
+| Spore Hollow | Carriers release 3 fast drones. Put Tesla near a switchback to catch them. | Destroy 8 ships in one shot. |
+| Ember Divide | Fleets alternate between two portals. Place Pulse towers between the lanes to cover both. | Land 6 orbital strikes. |
 
 ## Build a loadout
 
@@ -46,9 +56,9 @@ Pick one prompt, then refresh your local game to see what changed.
 
 > Give the Cannon a bigger blast radius at level 3. Show the new radius when I select the tower. Keep levels 1 and 2 the same.
 
-> On wave 5, send a carrier that releases three tiny alien scouts when destroyed. Space them out along the path. Show me how to change the squad size.
+> When a carrier breaks apart, draw a puff of glowing spores around each new drone. Keep the route visible as they fly away.
 
-> Add a second map with a different route and new tower sites. Let me pick my map before wave 1. Keep both maps playable offline.
+> Make a fourth sector on an icy moon. Give it three entrances and one shared base. Check that every site reaches a lane and the download plays offline.
 
 Ask the agent to show you the files it changed and how it checked its work. To keep edits online or propose a change here, [fork the project](https://github.com/briedle-labs/puff-patrol/fork) with a GitHub account.
 
@@ -57,6 +67,7 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 | Action | How |
 | --- | --- |
 | Build | Drag a tower onto a + to preview its range. Release to build or drop away from the sites to cancel. You can also tap a tower and a site in either order. |
+| Change sector | Tap the map name or press M. Switching ends the current run. |
 | Upgrade or sell | Tap a tower on the map. |
 | Start a wave | Press **Start wave** or Space. |
 | Swarm | Choose **Swarm** or press S to send a tighter formation. |
@@ -74,7 +85,9 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 | [rules.js](rules.js) | Starting resources, prices, attacks, ships, waves, tech, Swarm settings and map coordinates |
 | [game.js](game.js) | How ships move, towers aim, and waves end |
 | [sprites.js](sprites.js) | Vector art for towers, ships, and icons |
-| [landscape.js](landscape.js) | Terrain, route, reactor, and sky |
+| [sectors.js](sectors.js) | Map selection, mission goals and stars |
+| [landscape.js](landscape.js) | Vega Rift, routes, reactors and sky |
+| [spore.js](spore.js) and [ember.js](ember.js) | Mushrooms, glowing pools, lava and furnaces |
 | [display.js](display.js) | Animations, effects, and range previews |
 | [controls.js](controls.js) | Dragging a tower or aiming a strike |
 | [tech.js](tech.js) | Tech cards, badges and explanations |
@@ -84,7 +97,7 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 
 The game runs entirely in the browser. Each refresh starts a new run. The game makes no requests to an AI service.
 
-If you have Node.js 22 or newer, run `node --test game.test.cjs` in this folder. [The tests](game.test.cjs) play through a win and a loss without opening a browser. Playing the game requires only a browser.
+If you have Node.js 22 or newer, run `node --test` in this folder. The [game tests](game.test.cjs) and [sector tests](sectors.test.cjs) check combat and campaign outcomes without opening a browser. Playing the game requires only a browser.
 
 Agents can use the [Xeno Watch verification skill](.agents/skills/verify-xeno-watch/SKILL.md) to play the game in an isolated browser, check the layout and test offline edits. The verification tools are optional for players.
 

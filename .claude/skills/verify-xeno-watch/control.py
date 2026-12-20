@@ -368,6 +368,51 @@ def research(page: Page) -> None:
     capture(page, "battery")
 
 
+def sectors(page: Page) -> None:
+    """Inspect all maps, cancel a switch in battle, then take a new route."""
+    press(page, "m")
+    expect(page.locator(".sectorCard")).to_have_count(3)
+    for w, h in [(1366,768), (320,568), (568,320), (390,844)]:
+        page.set_viewport_size(dict(width=w, height=h))
+        capture(page, f"atlas-{w}")
+        for card in page.locator(".sectorCard").all():
+            expect(card).to_be_in_viewport(ratio=.99)
+    tap(page, "[data-sector=bloom].sectorCard")
+    expect(page.locator("#board")).to_have_accessible_name("Spore Hollow battlefield")
+    doctor(page)
+    capture(page, "bloom")
+    tap(page, "#cannon")
+    tap(page, "#pad0")
+    tap(page, "#start")
+    tap(page, "#map")
+    tap(page, "[data-sector=ember].sectorCard")
+    tap(page, "#actions button:last-child")
+    expect(page.locator("#mapName")).to_have_text("Spore Hollow")
+    expect(page.locator("#start")).to_be_disabled()
+    expect(page.locator("#pad0")).to_have_accessible_name("Cannon, level 1 site 1")
+    tap(page, "#map")
+    tap(page, "[data-sector=ember].sectorCard")
+    tap(page, "#actions button:first-child")
+    expect(page.locator("#mapName")).to_have_text("Ember Divide")
+    doctor(page)
+    expect(page.locator("#incoming span")).to_have_count(2)
+    expect(page.locator("#fleet span")).to_have_text("14")
+    page.set_viewport_size(dict(width=844, height=390))
+    capture(page, "ember")
+    tap(page, "#dart")
+    tap(page, "#pad0")
+    tap(page, "#dart")
+    tap(page, "#pad5")
+    tap(page, "#start")
+    expect(page.locator("#startText")).to_have_text("13 left", timeout=10000)
+    capture(page, "twin-portals")
+    tap(page, "#pause")
+    expect(page.locator(".goals")).to_contain_text("orbital strikes")
+    tap(page, "#actions button:last-child")
+    expect(page.locator("#mapName")).to_have_text("Ember Divide")
+    doctor(page)
+
+
 def campaign(page: Page) -> None:
     tap(page, "#speed")
     tap(page, "#speed")
@@ -385,6 +430,40 @@ def campaign(page: Page) -> None:
     # Spend the visible balance on the next build or upgrade in order.
     team = [(0,"dart"), (2,"cannon"), (5,"frost"), (8,"storm"),
             (1,"dart"), (6,"cannon"), (4,"frost")]
+    defend(page, team)
+    remaining = page.locator("#lives").inner_text()
+    tap(page, "#actions button:last-child")
+    expect(page.locator("#wave")).to_have_text("13/∞")
+    expect(page.locator("#lives")).to_have_text(remaining)
+    tap(page, "#start")
+    expect(page.locator("#start")).to_be_disabled()
+    expect(page.locator("#wave")).to_have_text("14/∞", timeout=45000)
+    capture(page, "endless")
+
+
+def bloom(page: Page) -> None:
+    tap(page, "#map")
+    tap(page, ".sectorCard[data-sector=bloom]")
+    tap(page, "#speed")
+    tap(page, "#speed")
+    defend(page, [(0,"cannon"), (1,"dart"), (5,"storm"), (7,"frost"),
+                  (3,"cannon"), (6,"frost"), (8,"dart"), (9,"storm")])
+    tap(page, "#actions button:first-child")
+    expect(page.locator("#mapName")).to_have_text("Ember Divide")
+    doctor(page)
+
+
+def ember(page: Page) -> None:
+    page.set_viewport_size(dict(width=844,height=390))
+    tap(page, "#map")
+    tap(page, ".sectorCard[data-sector=ember]")
+    tap(page, "#speed")
+    tap(page, "#speed")
+    defend(page, [(0,"dart"), (5,"dart"), (1,"cannon"), (2,"cannon"), (6,"frost"),
+                  (7,"frost"), (8,"storm"), (9,"storm"), (3,"dart"), (4,"dart")])
+
+
+def defend(page: Page, team: list[tuple[int, str]]) -> None:
     orders = team * 3
     for wave in range(1, 13):
         while orders:
@@ -404,6 +483,9 @@ def campaign(page: Page) -> None:
         expect(page.locator("#wave")).to_have_text(f"{wave}/12")
         tap(page, "#start")
         expect(page.locator("#start")).to_be_disabled()
+        if args.feature == "bloom" and wave == 4:
+            expect(page.locator('#fleet [title^="Drone"]')).to_be_visible(timeout=15000)
+            capture(page, "hatch")
         if wave == 12:
             expect(page.locator("#bossMeter")).to_be_visible(timeout=18000)
             expect(page.locator("#bossHealth")).to_have_text(re.compile("[1-9][0-9]*"))
@@ -421,14 +503,10 @@ def campaign(page: Page) -> None:
             expect(page.locator("#modal")).to_be_hidden()
         capture(page, f"after-{wave:02}")
     expect(page.locator("#modalTitle")).to_have_text("Sector secured!")
-    remaining = page.locator("#lives").inner_text()
-    tap(page, "#actions button:last-child")
-    expect(page.locator("#wave")).to_have_text("13/∞")
-    expect(page.locator("#lives")).to_have_text(remaining)
-    tap(page, "#start")
-    expect(page.locator("#start")).to_be_disabled()
-    expect(page.locator("#wave")).to_have_text("14/∞", timeout=45000)
-    capture(page, "endless")
+    expect(page.locator(".badge .earned").first).to_be_visible()
+    expect(page.locator(".goals div")).to_have_count(3)
+    for button in page.locator("#actions button").all():
+        expect(button).to_be_in_viewport(ratio=.99)
 
 
 def run() -> None:
@@ -448,7 +526,7 @@ def run() -> None:
             page.on("pageerror", lambda e: errors.append(str(e)))
             try:
                 url = (args.root.resolve() / "index.html").as_uri()
-                if args.feature in ("offline", "layout") and not args.live:
+                if args.feature in ("offline", "layout", "sectors") and not args.live:
                     url = local_files(page)
                 page.goto(LIVE if args.live else url)
                 doctor(page)
@@ -473,7 +551,8 @@ def run() -> None:
 if __name__ == "__main__":
     journeys = {"layout": layout, "placement": placement, "towers": towers, "offline": offline,
                 "battle": battle, "campaign": campaign, "swarm": swarm,
-                "targeting": targeting, "research": research}
+                "targeting": targeting, "research": research, "sectors": sectors,
+                "bloom": bloom, "ember": ember}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["launch", "doctor", "drive"])
     parser.add_argument("feature", choices=journeys, nargs="?")

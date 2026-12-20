@@ -21,14 +21,21 @@ function buildPad(active) {
 
 function battlefield(canvas) {
   const c = canvas.getContext('2d')
-  const ground = landscape()
-  ground.id = 'terrain'
-  ground.setAttribute('aria-hidden', 'true')
-  canvas.parentNode.prepend(ground)
+  let ground
   const pad = buildPad(false), litPad = buildPad(true)
   const effects = []
   const aim = []
   let time = 0
+
+  function setMap(key) {
+    if (ground?.dataset.sector === key) return
+    ground?.remove()
+    ground = landscape(key)
+    ground.id = 'terrain'
+    ground.dataset.sector = key
+    ground.setAttribute('aria-hidden', 'true')
+    canvas.parentNode.prepend(ground)
+  }
 
   function resize() {
     const scale = canvas.getBoundingClientRect().width / 900
@@ -48,7 +55,7 @@ function battlefield(canvas) {
     for (const event of events) {
       if (event.kind === 'shot') {
         const type = s.towers[event.pad].type
-        const [x,y] = RULES.pads[event.pad]
+        const [x,y] = Game.sector(s).pads[event.pad]
         const angle = Math.atan2(event.y-y+6,event.x-x)
         const length = guns[type] ? 33 : 0
         const start = event.from || { x:x+Math.cos(angle)*length, y:y-6+Math.sin(angle)*length }
@@ -160,7 +167,7 @@ function battlefield(canvas) {
   }
 
   function ship(type,x,y,scale=1) {
-    const size = (type==='boss' ? 83 : type==='green' ? 59 : 49)*scale
+    const size = (shipSizes[type] ?? 49)*scale
     oval(c,x,y+size*.29,size*.37,size*.105,'#080e2599')
     stamp(Art[type],x,y-5+Math.sin(time*3+x*.04)*2,size)
   }
@@ -168,18 +175,33 @@ function battlefield(canvas) {
   function draw(s,focus,choice,dt,aiming,aimPoint) {
     time += dt
     c.clearRect(0,0,900,576)
+    const map = Game.sector(s)
+    if (s.phase === 'running' && s.sector !== 'vega' && !reducedMotion.matches) {
+      const ember = s.sector === 'ember'
+      const color = ember ? '#ffc463' : '#cdffaf'
+      for (let i=0; i<21; i++) {
+        const x = i*139%900 + 12*Math.sin(i+time)
+        const y = 586 - (i*247 + time*(ember ? 45 : 16))%600
+        c.globalAlpha = .4+.32*Math.sin(time*3+i)
+        oval(c,x,y,1.6,ember ? 3 : 1.6,color)
+      }
+      c.globalAlpha = 1
+    }
     if (s.swarm && s.phase === 'running') {
-      glow(c,8,135,72,'#ff489bcf')
-      oval(c,6,135,20+Math.sin(time*8)*4,47,null,'#ffaeed',3)
+      for (const path of map.paths) {
+        const y = path[0][1]
+        glow(c,8,y,72,'#ff489bcf')
+        oval(c,6,y,20+Math.sin(time*8)*4,47,null,'#ffaeed',3)
+      }
     }
     const selected = s.towers[focus] || (choice && {type:choice,level:1})
     if (focus != null && selected) {
-      const [x,y] = RULES.pads[focus]
+      const [x,y] = map.pads[focus]
       const r = Game.stats(selected,s).range
       const color = beams[selected.type]
       oval(c,x,y,r,r,color+'20',color,2)
     }
-    RULES.pads.forEach(([x,y],i)=>{
+    map.pads.forEach(([x,y],i)=>{
       const tower = s.towers[i]
       if (!tower) {
         stamp(i===focus || choice ? litPad : pad,x,y,i===focus ? 104 : 90)
@@ -271,6 +293,6 @@ function battlefield(canvas) {
     }
     for (const e of effects) if (e.kind === 'combo') effect(e)
   }
-  return { draw, animate, resize, busy: () => effects.length > 0,
+  return { draw, animate, resize, setMap, busy: () => effects.length > 0,
     reset() { effects.length=0; aim.length=0 } }
 }

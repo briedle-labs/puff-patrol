@@ -1,10 +1,10 @@
-// Draw once at double resolution. Game distances stay in map coordinates.
-function surface(width, height, paint) {
+// Artwork and map thumbnails share one set of drawing coordinates.
+function surface(width, height, paint, scale = 2) {
   const canvas = document.createElement('canvas')
-  canvas.width = width * 2
-  canvas.height = height * 2
+  canvas.width = width * scale
+  canvas.height = height * scale
   const c = canvas.getContext('2d')
-  c.scale(2, 2)
+  c.scale(scale, scale)
   c.lineJoin = c.lineCap = 'round'
   paint(c)
   return canvas
@@ -52,6 +52,7 @@ function mirrored(c, draw) {
 }
 
 const beams = { dart:'#9dff55', cannon:'#ff9148', frost:'#54eeff', storm:'#c68aff' }
+const shipSizes = { boss:83, green:59, carrier:65, drone:33 }
 const ink = '#080e23'
 const steel = c => gradient(c, -24, 28, '#f2faff', '#91aacf', '#334973', '#17203e')
 
@@ -91,6 +92,44 @@ function invader(skin, trim, boss = false) {
       const y = 22 - x*x/121
       oval(c, x, y, 4.5, 3.8, ink)
       oval(c, x, y, 3, 2.5, '#fff')
+    }
+  })
+}
+
+function broodShip(carrier) {
+  return surface(100,100,c => {
+    c.translate(50,49)
+    glow(c,0,8,49,'#ff919b9d')
+    if (carrier) {
+      mirrored(c,() => {
+        shape(c,'M9 -13L35 -29L47 -12L43 17L20 29L3 0Z',steel(c),ink,3)
+        shape(c,'M28 -15L39 -18L42 1L31 12Z','#ff986b',ink,2)
+        shape(c,'M32 -10L36 -9L38 0L32 6Z','#fff9b3')
+      })
+      oval(c,0,9,40,27,gradient(c,-15,38,'#ffbe83','#fa6d79','#602e6f'),ink,3)
+      oval(c,0,-9,29,30,steel(c),ink,3)
+    } else {
+      mirrored(c,() => {
+        shape(c,'M12 -10Q46 -44 47 -16L38 19L18 6Z','#ffad78',ink,4)
+        shape(c,'M20 5Q47 7 36 31L18 21Z','#ff6e92',ink,4)
+      })
+      c.scale(1.28,1.28)
+    }
+    oval(c,0,-8,23,23,'#151939','#ffdf9d',2)
+    shape(c,'M-17 -7Q-18 -30 0 -22Q18 -30 17 -7Q17 2 0 9Q-17 2 -17 -7Z',
+      gradient(c,-22,9,'#fff6ad','#ff9974','#f45093'))
+    mirrored(c,() => {
+      shape(c,'M2 -3L4 -12Q17 -14 13 -5L5 0Z',ink)
+      oval(c,8,-10,2,1.6,'white')
+    })
+    if (carrier) {
+      for (const x of [-21,0,21]) {
+        const y = x ? 20 : 27
+        oval(c,x,y,11,14,ink)
+        oval(c,x,y,8,11,gradient(c,y-10,y+9,'#fff9b9','#ff9260','#ff4577'))
+        oval(c,x-3,y-5,2,3,'white')
+      }
+      shape(c,'M-13 -32L0 -44L13 -32L0 -36Z','#ffce6c',ink,2)
     }
   })
 }
@@ -162,6 +201,7 @@ const Art = {
   red: invader('#a1ff52','#fd6488'), blue: invader('#4cedff','#55a2ff'),
   yellow: invader('#ffe754','#ff9d45'), green: invader('#55ffb2','#29f99b'),
   boss: invader('#fa88ff','#da59ff',true),
+  carrier: broodShip(true), drone: broodShip(false),
   heart: surface(32,32,c => {
     shape(c,'M16 2L29 7V15Q29 24 16 30Q3 24 3 15V7Z',gradient(c,2,28,'#94ffec','#13cbea','#2373e6'),'#b9faff',1.5)
     shape(c,'M16 7L24 10V15Q24 20 16 25Z','#2466c2')
