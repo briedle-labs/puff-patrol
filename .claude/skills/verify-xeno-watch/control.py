@@ -69,7 +69,7 @@ def layout(page: Page) -> None:
         assert main["x"] >= 0 and main["x"] + main["width"] <= w + 1
         if 1 <= w/h <= 1.15:
             assert main["height"] >= h*.82 and board["width"] >= w*.83, "Excess letterboxing"
-        for key in ("#scene", "#start", "#strike", "#speed", "#swarm", "#shop", "#remix", "#download", "#pause"):
+        for key in ("#scene", "#start", "#strike", "#speed", "#swarm", "#shop", "#remix", "#download", "#pause", "#blitz", "#map"):
             expect(page.locator(key)).to_be_in_viewport(ratio=.99, timeout=1000)
         for key in ("#start", "#strike", "#speed", "#swarm", "#shop .card:first-child", "#pad0"):
             size = page.locator(key).bounding_box()
@@ -319,6 +319,85 @@ def expect_setup(page: Page, credits: int, lives: int, kills: int) -> None:
     expect(page.locator("#lives")).to_have_text(str(lives))
     expect(page.locator("#charge")).to_have_text(f"0/{kills}")
     expect(page.locator("#wave")).to_have_text("1/12")
+
+
+def blitz(page: Page) -> None:
+    """Pick a kit, switch courses, beat a target, offer a rematch and protect campaign saves."""
+    page.set_viewport_size(dict(width=390,height=844))
+    tap(page,"#dart")
+    tap(page,"#pad1")
+    expect(page.locator("#blitz")).to_be_visible(timeout=1500)
+    tap(page,"#blitz")
+    expect(page.locator("#modalTitle")).to_have_text("Daily Blitz")
+    expect(page.locator("#research button")).to_have_count(3)
+    for w,h in [(390,844),(320,568),(568,320),(844,390),(1366,768)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        capture(page,f"brief-{w}")
+        for button in page.locator("#research button, #actions button").all():
+            expect(button).to_be_in_viewport(ratio=.99, timeout=1500)
+    tap(page,"#actions button:first-child")
+    expect(page.locator("#modalTitle")).to_have_text(re.compile(r"Blitz [0-9]{6}"))
+    tap(page,"[data-kit=orbit]")
+    expect(page.locator("#charge")).to_have_text("0/8")
+    tap(page,"#invite")
+    assert re.fullmatch(re.escape(LIVE) + "#blitz=[0-9]{6}",page.locator("#shareUrl").input_value())
+    tap(page,"#actions button")
+    tap(page,"#swarm")
+    tap(page,"button[data-kit=frost]")
+    expect(page.locator("#swarmText")).to_have_text("Glacier")
+    expect(page.locator("#charge")).to_have_text("0/12")
+    tap(page,"#pause")
+    tap(page,"#actions button:last-child")
+    expect(page.locator("#gold")).to_have_text("90")
+    expect(page.locator("#pad1")).to_have_accessible_name("Pulse, level 1 site 2")
+    page.set_viewport_size(dict(width=844,height=390))
+    link = page.url.split("#")[0] + "#blitz=120000.4000"
+    log("play-challenge",url=link)
+    page.goto(link)
+    page.reload()
+    expect(page.locator("#modal")).to_contain_text("Beat 4000")
+    press(page,"2")
+    expect(page.locator("#swarmText")).to_have_text("Voltage")
+    expect(page.locator("#gold")).to_have_text("540")
+    for pad in (0,2,5):
+        tap(page,"#dart")
+        tap(page,f"#pad{pad}")
+        tap(page,f"#pad{pad}")
+        tap(page,"#buyLevel")
+        tap(page,"#buyLevel")
+        tap(page,"#cancel")
+    expect(page.locator("#gold")).to_have_text("0")
+    expect(page.locator("#startText")).to_have_text("Start Blitz")
+    capture(page,"ready-blitz")
+    tap(page,"#speed")
+    tap(page,"#speed")
+    tap(page,"#start")
+    expect(page.locator("#swarmText")).to_have_text("Chain ×5",timeout=7000)
+    expect(page.locator("#waveLabel")).to_have_text("Score")
+    expect(page.locator("#wave")).not_to_have_text("0")
+    capture(page,"chain")
+    tap(page,"#pause")
+    expect(page.locator("#content")).to_contain_text("Voltage")
+    capture(page,"paused-blitz")
+    press(page,"Space")
+    expect(page.locator("#modalTitle")).to_have_text("Target beaten!",timeout=45000)
+    score = int(page.locator("#wave").inner_text())
+    assert score > 4000
+    expect(page.locator(".blitzScore")).to_contain_text(str(score))
+    capture(page,"target-beaten")
+    tap(page,"#actions button:nth-child(2)")
+    expect(page.locator("#shareUrl")).to_have_value(f"{LIVE}#blitz=120000.{score}")
+    capture(page,"score-link")
+    tap(page,"#actions button:first-child")
+    expect(page.locator("#gold")).to_have_text("540")
+    expect(page.locator("#wave")).to_have_text("0")
+    expect(page.locator("#pad2")).to_have_accessible_name("Empty site 3")
+    tap(page,"#pause")
+    tap(page,"#actions button:last-child")
+    expect(page.locator("#gold")).to_have_text("90")
+    expect(page.locator("#pad1")).to_have_accessible_name("Pulse, level 1 site 2")
+    expect(page.locator("#wave")).to_have_text("1/12")
+    capture(page,"return-to-campaign")
 
 
 def battle(page: Page) -> None:
@@ -721,7 +800,7 @@ def run() -> None:
             page.on("download", lambda d: log("download", name=d.suggested_filename))
             try:
                 url = (args.root.resolve() / "index.html").as_uri()
-                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop") and not args.live:
+                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz") and not args.live:
                     url = local_files(page)
                 page.goto(LIVE if args.live else url)
                 doctor(page)
@@ -747,7 +826,7 @@ if __name__ == "__main__":
     journeys = {"layout": layout, "placement": placement, "towers": towers, "offline": offline,
                 "battle": battle, "campaign": campaign, "swarm": swarm,
                 "targeting": targeting, "research": research, "sectors": sectors,
-                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop}
+                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["launch", "doctor", "drive"])
     parser.add_argument("feature", choices=journeys, nargs="?")

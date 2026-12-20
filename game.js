@@ -1,5 +1,6 @@
 const Game = (() => {
   const rules = typeof module === 'undefined' ? RULES : require('./rules.js')
+  const blitzRules = typeof module === 'undefined' ? Blitz : require('./blitz.js')
   const tech = rules.tech
   const routes = new Map()
   for (const map of Object.values(rules.sectors)) {
@@ -28,7 +29,27 @@ const Game = (() => {
     }
   }
 
+  function blitz(id, target = 0) {
+    const mission = blitzRules.mission(id)
+    const s = newGame(mission.sector)
+    s.blitz = { ...mission, target }
+    s.gold = mission.budget
+    s.lives = 20
+    kit(s,'fork')
+    return s
+  }
+
+  function kit(s, key) {
+    if (!s.blitz || s.phase !== 'ready' || typeof key !== 'string' || !Object.hasOwn(blitzRules.kits,key)) return false
+    s.blitz.kit = key
+    s.weapon = { ...rules.strike, charge:12 }
+    s.tech = []
+    for (const id of blitzRules.kits[key].tech) grant(s,id)
+    return true
+  }
+
   function offer(s) {
+    if (s.blitz) return null
     const draft = rules.drafts[s.tech.length]
     return s.phase === 'ready' && draft && s.wave >= draft.wave ? draft : null
   }
@@ -44,21 +65,25 @@ const Game = (() => {
 
   function discover(s, id) {
     if (!offer(s)?.choices.includes(id)) return false
+    grant(s,id)
+    return true
+  }
+
+  function grant(s,id) {
     s.tech.push(id)
     if (id === 'repair') repair(s)
     if (id === 'battery') {
-      s.weapon.charge = batteryCharge()
+      s.weapon.charge = s.blitz ? tech.battery.charge : batteryCharge()
       s.charge = Math.min(s.charge, s.weapon.charge)
     }
     if (id === 'nova') {
       s.weapon.radius += tech.nova.extraRadius
       s.weapon.damage += tech.nova.extraDamage
     }
-    return true
   }
 
   function continueEndless(s) {
-    if (s.phase !== 'won') return false
+    if (s.blitz || s.phase !== 'won') return false
     s.phase = 'ready'
     return true
   }
@@ -70,9 +95,13 @@ const Game = (() => {
     return rules.sectors[key].waves?.[wave] ?? rules.waves[wave - 1]
   }
 
+  function fleet(s, number) {
+    return s.blitz?.fleet || wavePlan(number, s.sector)
+  }
+
   function start(s, swarm = false) {
-    if (s.phase !== 'ready') return false
-    const groups = wavePlan(s.wave + 1, s.sector)
+    if (s.phase !== 'ready' || (s.blitz && swarm)) return false
+    const groups = fleet(s, s.wave + 1)
     s.queue = groups.flatMap(group => Array(group.count).fill(group))
     s.launched = 0
     s.waveTotal = s.queue.length
@@ -148,7 +177,8 @@ const Game = (() => {
 
   function spawn(s, type, lane, distanceAlongPath = 0) {
     const endless = Math.max(0, s.wave - rules.waves.length) * rules.endless.extraHealth
-    const hull = s.wave === 1 ? 1 : sector(s).hull
+    const hull = s.blitz ? (type === 'boss' ? s.blitz.bossHull : s.blitz.hull) :
+      s.wave === 1 ? 1 : sector(s).hull
     const hp = Math.round(rules.enemies[type].hp * hull * (1 + endless))
     const ship = { type, lane, hp, maxHp: hp, distanceAlongPath, chill: 0 }
     s.enemies.push(ship)
@@ -216,6 +246,7 @@ const Game = (() => {
     const { type, x, y } = enemy
     if (shot !== s.weapon) s.charge = Math.min(s.weapon.charge, s.charge + 1)
     s.pops++
+    if (s.blitz) blitzRules.kill(s.blitz)
     s.gold += rules.enemies[type].gold
     events.push({ kind: 'pop', type, x, y })
     const count = rules.enemies[type].hatch
@@ -268,6 +299,7 @@ const Game = (() => {
     if (s.tech.includes('drive')) s.boost = tech.drive.duration
     const before = s.pops
     for (const enemy of targets) hit(s, enemy, s.weapon, events)
+    if (s.blitz) events[0].bonus = blitzRules.strike(s.blitz,s.pops-before)
     recordShot(s, before, { x, y }, events)
     s.enemies = s.enemies.filter(enemy => enemy.hp > 0)
     return events
@@ -322,6 +354,7 @@ const Game = (() => {
     const events = []
     if (s.phase !== 'running' || !Number.isFinite(dt) || dt <= 0) return events
 
+    if (s.blitz) blitzRules.elapse(s.blitz,dt)
     const lanes = routes.get(sector(s))
     s.delay -= dt
     if (s.queue.length && s.delay <= 0) {
@@ -335,6 +368,7 @@ const Game = (() => {
     s.enemies = s.enemies.filter(enemy => {
       if (move(enemy, dt, lanes[enemy.lane ?? 0])) return true
       const { type, x, y } = enemy
+      if (s.blitz) blitzRules.breakChain(s.blitz)
       s.waveDamage += rules.enemies[type].lives
       s.totalDamage += rules.enemies[type].lives
       s.lives = Math.max(0, s.lives - rules.enemies[type].lives)
@@ -358,6 +392,11 @@ const Game = (() => {
     if (s.pops !== before) s.enemies = s.enemies.filter(enemy => enemy.hp > 0)
     if (s.queue.length === 0 && s.enemies.length === 0) {
       s.boost = 0
+      if (s.blitz) {
+        s.blitz.score += s.lives * blitzRules.perShield
+        s.phase = 'won'
+        return events
+      }
       if (swarmBonus(s)) s.swarms++
       s.gold += rules.waveBonus + swarmBonus(s)
       repair(s)
@@ -366,7 +405,7 @@ const Game = (() => {
     return events
   }
 
-  return { newGame, sector, start, continueEndless, wavePlan, build, upgrade, sell, stats,
+  return { newGame, blitz, kit, sector, fleet, start, continueEndless, wavePlan, build, upgrade, sell, stats,
     offer, discover, batteryCharge, strikeTarget, strikeTargets, strike, swarmBonus, tick }
 })()
 

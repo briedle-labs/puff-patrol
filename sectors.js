@@ -81,9 +81,10 @@ function chooseSector() {
 
 function showSector() {
   const map = Game.sector(state)
+  setBlitzMode(!!state.blitz)
   field.setMap(state.sector)
   byId('mapName').textContent = map.name
-  byId('map').setAttribute('aria-label', map.name + ' · Choose a sector')
+  byId('map').setAttribute('aria-label', map.name + (state.blitz ? ' · Blitz rules' : ' · Choose a sector'))
   byId('board').setAttribute('aria-label', map.name + ' battlefield')
   paintSky(byId('sky'), state.sector)
   byId('pads').replaceChildren()

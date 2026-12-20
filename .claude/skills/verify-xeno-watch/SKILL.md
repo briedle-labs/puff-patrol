@@ -39,6 +39,7 @@ uv run --script .agents/skills/verify-xeno-watch/control.py drive battle
 uv run --script .agents/skills/verify-xeno-watch/control.py drive targeting
 uv run --script .agents/skills/verify-xeno-watch/control.py drive research
 uv run --script .agents/skills/verify-xeno-watch/control.py drive swarm
+uv run --script .agents/skills/verify-xeno-watch/control.py drive blitz
 uv run --script .agents/skills/verify-xeno-watch/control.py drive checkpoint
 uv run --script .agents/skills/verify-xeno-watch/control.py drive campaign
 uv run --script .agents/skills/verify-xeno-watch/control.py drive sectors
@@ -48,7 +49,7 @@ uv run --script .agents/skills/verify-xeno-watch/control.py drive offline
 uv run --script .agents/skills/verify-xeno-watch/control.py drive workshop
 ```
 
-Local layout, download, workshop, sector selection and save checks fetch the checkout’s actual files at a test origin. Other local checks open `index.html` directly. The test origin covers packaging and controls but cannot prove hosting, cache freshness or server headers. Repeat affected checks with `--live` after publishing.
+Local layout, download, workshop, Blitz, sector selection and save checks fetch the checkout’s actual files at a test origin. Other local checks open `index.html` directly. The test origin covers packaging and controls but cannot prove hosting, cache freshness or server headers. Repeat affected checks with `--live` after publishing.
 
 ## Evidence
 

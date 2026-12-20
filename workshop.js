@@ -7,7 +7,13 @@ const presets = {
 
 function openGame(fresh = false) {
   const settings = Remix.read(location.hash)
+  const challenge = Blitz.read(location.hash)
   Remix.apply(settings || Remix.defaults)
+  if (challenge) {
+    saved = false
+    progress = Progress.create(undefined,'xeno-watch:blitz')
+    return Game.blitz(challenge.id,challenge.target)
+  }
   progress = Progress.create(undefined, settings ? 'xeno-watch:remix' : 'xeno-watch')
   if (fresh) progress.clear()
   const previous = progress.load()
@@ -16,16 +22,20 @@ function openGame(fresh = false) {
   return previous || Game.newGame()
 }
 
-function switchGame(hash, fresh = false) {
+function switchGame(hash, fresh = false, kit) {
   const url = new URL(location.href)
   url.hash = hash
   history.pushState(null,'',url)
-  changeGame(fresh)
+  changeGame(fresh,kit)
 }
 
-function changeGame(fresh = false) {
+function changeGame(fresh = false,kit) {
   document.querySelector('main').inert = false
-  loadDefense(openGame(fresh))
+  const next = openGame(fresh)
+  if (kit) Game.kit(next,kit)
+  loadDefense(next)
+  if (state.blitz && !kit) return blitzLobby(state.blitz)
+  if (state.blitz) return toast(Blitz.kits[state.blitz.kit].name + ' · Kit ready')
   if (saved) toast('Defense restored · Wave ' + (state.wave+1))
   else toast((Remix.read(location.hash) ? 'Remix · ' : '') + Game.sector(state).name)
 }
@@ -71,18 +81,6 @@ function workshop(initial) {
   if (save) save.id = 'saveRemix'
   byId('actions').children[save ? 2 : 1].id = 'shareSetup'
   byId('sourceLesson').onclick = () => sourceLesson(values())
-  byId('copyLink').onclick = async () => {
-    const link = byId('shareUrl')
-    try {
-      await navigator.clipboard.writeText(link.value)
-      notice('Link copied. Send it to a friend to play these settings.')
-    } catch {
-      link.focus()
-      link.select()
-      notice('Select and copy the link.')
-    }
-  }
-  byId('shareUrl').onclick = event => event.target.select()
   setControls(initial || linked || Remix.defaults)
 
   function values() {
@@ -146,11 +144,26 @@ function workshop(initial) {
   }
 
   function share() {
-    const base = 'https://briedle-labs.github.io/puff-patrol/'
-    byId('shareBox').hidden = false
-    byId('shareUrl').value = base + Remix.hash(values())
+    revealLink(Remix.hash(values()),notice)
     notice('The link shares these four settings. Save the file to share your own code edits.')
     byId('shareUrl').focus()
     byId('shareUrl').select()
   }
+}
+
+function revealLink(hash,notice) {
+  byId('shareBox').hidden = false
+  byId('shareUrl').value = 'https://briedle-labs.github.io/puff-patrol/' + hash
+  byId('copyLink').onclick = async () => {
+    const link = byId('shareUrl')
+    try {
+      await navigator.clipboard.writeText(link.value)
+      notice('Link copied. Send it to a friend to play this setup.')
+    } catch {
+      link.focus()
+      link.select()
+      notice('Select and copy the link.')
+    }
+  }
+  byId('shareUrl').onclick = event => event.target.select()
 }
