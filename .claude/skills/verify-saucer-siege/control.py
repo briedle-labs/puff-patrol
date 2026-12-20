@@ -392,8 +392,23 @@ def expect_setup(page: Page, credits: int, lives: int, kills: int) -> None:
     expect(page.locator("#wave")).to_have_text("1/30")
 
 
+def link_preview(page: Page, filename: str, label: str) -> None:
+    """Check both the social card metadata and the image a messenger would fetch."""
+    expect(page.locator('meta[property="og:image"]')).to_have_attribute("content", LIVE+filename)
+    expect(page.locator('meta[property="og:image:alt"]')).to_have_attribute("content", re.compile(label))
+    size = page.evaluate("""async file => {
+        const cover = new Image()
+        cover.src = file
+        await cover.decode()
+        return [cover.naturalWidth, cover.naturalHeight]
+    }""", filename)
+    assert size == [1200,630], (filename, size)
+    log("link-preview", asset=filename, size=size)
+
+
 def team(page: Page) -> None:
     """Follow an invitation through the Cannon lab and into a real online and offline Swarm."""
+    link_preview(page, "preview.png", "Saucer Siege")
     tap(page, "#invite")
     expect(page.locator("#modalTitle")).to_have_text("Invite a friend")
     invite = page.locator("#inviteText")
@@ -423,6 +438,7 @@ def team(page: Page) -> None:
     page.goto(url)
     page.evaluate("document.fonts.ready")
     expect(page.locator(".tag")).to_have_text("Cannon Lab")
+    link_preview(page, "lab-preview.png", "Cannon Lab")
     expect(page.get_by_role("link", name="Play full game")).to_have_attribute("href", "index.html")
     expect(page.locator("#score")).to_have_text("5 / 12 in range")
     for width,height in ((1366,768),(568,320),(320,568),(390,844)):
