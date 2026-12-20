@@ -100,7 +100,7 @@ body:has(dialog[open]) #incoming canvas { animation-play-state: paused }
 }
 #toast { position: absolute; top: 4%; left: 50%; translate: -50% 0; border-radius: 2em; color: white; font-size: clamp(13px,1.45cqw,24px); text-align: center; max-width: 93%; width: max-content; pointer-events: none; background: #09112beb; border: 1px solid #a4c3ff75; padding: .56em 1em }
 #toast:empty,#drive:empty { display: none }
-#bossMeter,#drive,#tech,#targetCount {
+#bossMeter,#drive,#targetCount {
   position: absolute; left: 50%; top: 2%; translate: -50% 0;
   display: flex; align-items: center; justify-content: center; gap: .6em;
   font-size: clamp(12px,1.42cqw,24px); font-weight: 800; border-radius: 2em;
@@ -116,9 +116,19 @@ body:has(dialog[open]) #incoming canvas { animation-play-state: paused }
 #strike.breaker svg { color: #96fff7 }
 #targetCount { color: #fff; border-color: #ff95ff; background: #531b62f2 }
 #drive { color: #ffe775; border-color: #ffcd69; top: auto; bottom: 2%; font-size: clamp(11px,1.2cqw,20px) }
-#tech { color: var(--lime); border-color: currentColor; pointer-events: auto; min-height: 32px }
+#tech {
+  margin: auto; min-height: 32px; padding: .35em 1.25em; border-radius: 2em;
+  font-weight: 800; color: var(--lime); border-color: currentColor; white-space: nowrap;
+}
+#undo {
+  position: absolute; right: 1.6%; top: 2%; padding: .38em .72em; min-height: 32px;
+  color: #d5edff; font: 700 clamp(12px,1.25cqw,20px) Oxanium,sans-serif;
+  background: #0f1b32ed; border: 1px solid #8199c7; border-radius: 2em;
+}
+#undo svg { width: 1.15em }
+#board:has(#undo:not([hidden])) #toast { top: 21%; max-width: 85% }
 #tech::before { content: '✦'; color: #ffda63 }
-#board:has(#tech:not([hidden]),#targetCount:not([hidden]),#bossMeter:not([hidden])) #toast { display: none }
+#board:has(#targetCount:not([hidden]),#bossMeter:not([hidden])) #toast { display: none }
 aside {
   flex: 1; min-width: 0; display: flex; flex-direction: column;
   padding: 1.1cqw; gap: .74cqw; font-size: 1.48cqw;

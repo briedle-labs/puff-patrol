@@ -8,7 +8,11 @@ const descriptions = {
 const shipNames = {red:'Scout', blue:'Fighter', yellow:'Speeder', green:'Gunship',
   carrier:'Carrier', drone:'Drone', boss:'Mothership'}
 const repo = 'https://github.com/briedle-labs/puff-patrol'
-let state = Game.newGame()
+const progress = Progress.create()
+let state = progress.load()
+let saved = !!state
+state ??= Game.newGame()
+const changes = []
 let selected = null
 let choice = null
 let hover = null
@@ -54,7 +58,7 @@ document.addEventListener('pointerdown', enableAudio)
 function toast(message) {
   clearTimeout(toastTimer)
   byId('toast').textContent = message
-  toastTimer = setTimeout(() => byId('toast').textContent = '', 1950)
+  if (message) toastTimer = setTimeout(() => byId('toast').textContent = '', 1950)
 }
 
 function showFleet() {
@@ -132,6 +136,30 @@ function price(value) {
   return label
 }
 
+function changeTower(pad, action) {
+  const before = { pad, tower:state.towers[pad] && { ...state.towers[pad] }, gold:state.gold }
+  if (!action()) return false
+  toast('')
+  if (state.phase === 'ready') {
+    changes.push(before)
+    saved = progress.save(state)
+  }
+  return true
+}
+
+function undoTower() {
+  if (state.phase !== 'ready' || !changes.length) return
+  const previous = changes.pop()
+  toast('')
+  state.towers[previous.pad] = previous.tower
+  state.gold = previous.gold
+  saved = progress.save(state)
+  stopDrag()
+  field.reset()
+  note(490,.13,.68)
+  clearSelection()
+}
+
 function showTower(tower) {
   const stats = Game.stats(tower, state)
   const next = stats.upgrade && Game.stats({type: tower.type, level: tower.level + 1}, state)
@@ -148,7 +176,7 @@ function showTower(tower) {
     buy.id = 'buyLevel'
     buy.append('Upgrade', price(stats.upgrade))
     buy.onclick = () => {
-      if (!Game.upgrade(state, selected)) return
+      if (!changeTower(selected, () => Game.upgrade(state, selected))) return
       note(610, 0.16)
       toast('Level ' + tower.level + ' ' + RULES.towers[tower.type].name + '!')
       refresh()
@@ -160,7 +188,7 @@ function showTower(tower) {
   const sell = document.createElement('button')
   sell.append('Sell', price(stats.sell))
   sell.onclick = () => {
-    Game.sell(state, selected)
+    changeTower(selected, () => Game.sell(state, selected))
     note(460, 0.12, 0.6)
     clearSelection()
   }
@@ -174,6 +202,7 @@ function swarmGoal() {
 function refresh() {
   requestDraw()
   byId('tech').hidden = !Game.offer(state)
+  byId('undo').hidden = !changes.length
   const tower = state.towers[selected]
   byId('shop').hidden = !!tower
   byId('upgrade').hidden = !tower
@@ -213,7 +242,8 @@ function refresh() {
       (!state.waveDamage ? 'Perfect shields' : state.waveDamage + ' shields lost')
     if (bonus) hint += ' · Swarm bonus +' + bonus
   } else if (state.towers.some(Boolean)) hint = swarmGoal()
-  byId('hint').textContent = hint
+  byId('tip').hidden = !byId('tech').hidden
+  byId('tip').textContent = hint
   updateHud()
 }
 
@@ -222,13 +252,14 @@ function clearSelection() {
   refresh()
 }
 function build(pad, type) {
-  if (!Game.build(state, pad, type)) return
+  if (!changeTower(pad, () => Game.build(state, pad, type))) return
   note(300, 0.15, 2.5)
   const [x, y] = Game.sector(state).pads[pad]
   field.animate([{kind:'build',x,y}], state)
   clearSelection()
 }
 function choose(type) {
+  toast('')
   const cost = RULES.towers[type].cost
   if (cost > state.gold) {
     if (choice) clearSelection()
@@ -242,6 +273,7 @@ function choose(type) {
   refresh()
 }
 function selectPad(index) {
+  toast('')
   if (choice && !state.towers[index]) return build(index, choice)
   choice = null
   selected = selected === index ? null : index
@@ -273,14 +305,17 @@ function setup() {
   byId('cancel').onclick = clearSelection
   byId('start').onclick = () => launchWave(false)
   byId('swarm').onclick = () => launchWave(true)
+  byId('undo').onclick = undoTower
   byId('tech').onclick = chooseTech
   function launchWave(swarm) {
     if (!state.towers.some(Boolean)) {
       if (types.some(type => RULES.towers[type].cost <= state.gold)) return toast('Build a tower on a + first')
-      return popup('Out of credits', '<p>You sold your last tower and cannot afford a replacement.</p>',
-        [['Restart game', restart], ['Go back', resume]])
+      const actions = [['Restart game', restart], ['Go back', resume]]
+      if (changes.length) actions.unshift(['Undo sale', () => { resume(); undoTower() }])
+      return popup('Out of credits', '<p>You sold your last tower and cannot afford a replacement.</p>', actions)
     }
     if (!Game.start(state, swarm)) return
+    changes.length = 0
     const boss = Game.wavePlan(state.wave, state.sector).some(g => g.type === 'boss')
     toast(boss ? 'Mothership incoming!' : (swarm ? 'Swarm ' : 'Wave ') + state.wave)
     chime(boss ? [196,147,98] : [392,523])
@@ -302,6 +337,7 @@ function setup() {
     note(610)
   }
   refresh()
+  if (saved) toast('Welcome back · Wave ' + (state.wave+1) + ' ready')
 }
 
 function popup(title, content, buttons) {
@@ -347,6 +383,7 @@ function restart() {
 }
 function continueRun() {
   if (!Game.continueEndless(state)) return
+  saved = progress.checkpoint(state)
   resume()
   clearSelection()
   toast('Endless mode · Wave ' + (state.wave + 1))
@@ -355,7 +392,11 @@ function pause() {
   const actions = [['Resume', resume]]
   if (Game.offer(state)) actions.push(['Choose alien tech', chooseTech])
   actions.push(['Restart game', restart])
-  popup('Game paused', '<p>Your towers and credits are safe here. Restarting clears this run.</p>', actions)
+  let status = 'Restarting clears this run.'
+  if (saved) status = 'Saved on this device. Reload to plan wave ' +
+    (state.wave + (state.phase === 'ready' ? 1 : 0)) + ' again.'
+  else if (state.wave || state.towers.some(Boolean)) status = 'Saving is unavailable here. Keep this tab open.'
+  popup('Game paused', '<p>' + status + '</p>', actions)
   modal.classList.add('paused')
   if (state.wave <= RULES.waves.length) showGoals(state, false)
   showLoadout()
@@ -365,7 +406,7 @@ byId('help').onclick = () => popup('How to play',
   '<p>Defend the base for <b>' + RULES.waves.length + ' waves</b>. Aliens enter through the pink portals on the left. Each ship that reaches the base drains its shields.</p>' +
   '<p>Tap the sector name under the board or press <b>M</b> to change maps. Pause to see the three star goals.</p>' +
   '<p>Drag a tower to a <b>+</b> to preview its range, or tap a tower and a site. Try Pulse near the first bend. Press <b>Start wave</b> when ready.</p>' +
-  '<p>Destroy ships to earn credits. Tap a tower to upgrade or sell it. Use Cannon on groups, Cryo to slow, and Tesla to hit several targets.</p>' +
+  '<p>Destroy ships to earn credits. Tap a tower to upgrade or sell it. Between waves, <b>Undo (Z)</b> reverses a tower change for free. Use Cannon on groups, Cryo to slow, and Tesla to hit several targets.</p>' +
   '<p><b>Swarm (S)</b> sends the same fleet closer together. Destroy <b>' + RULES.swarm.target + '</b> ships with one attack and lose no shields that wave to earn <b>' + RULES.swarm.bonus + ' extra credits</b>. Try a Cannon near a bend.</p>' +
   '<p>Every <b>' + state.weapon.charge + ' tower kills</b> charge an orbital strike. Drag it onto a group to slow time and aim. Tap or press <b>Q</b> for the leader.</p>' +
   '<p>Choose free <b>alien tech</b> after waves ' + RULES.drafts.map(d => d.wave).join(', ') + '. Check your picks when paused.</p>' +
@@ -409,6 +450,7 @@ document.addEventListener('keydown', event => {
     }
     return
   }
+  if (event.code === 'KeyZ') undoTower()
   if (event.code === 'KeyS') byId('swarm').click()
   if (event.code === 'KeyM') chooseSector()
   if (event.code === 'KeyQ' && !drag) byId('strike').click()
@@ -437,12 +479,16 @@ function step() {
   }
   if (state.phase === 'ready') {
     stopDrag()
+    saved = progress.checkpoint(state)
+    if (state.wave > RULES.waves.length) progress.record(state.sector,0,state.wave)
     chime([523,659,784])
     toast(Game.swarmBonus(state) ? 'Perfect swarm! +' + Game.swarmBonus(state) : 'Wave ' + state.wave + ' clear!')
     refresh()
     if (Game.offer(state)?.wave === state.wave) chooseTech()
   } else if (ended()) {
     const won = state.phase === 'won'
+    if (won) progress.record(state.sector, objectives(state).filter(g => g.done).length, state.wave)
+    if (won || state.wave > RULES.waves.length) progress.clear()
     chime(won ? [392,523,659,784,1047] : [294,247,196,147])
     const main = document.querySelector('main')
     main.inert = true
@@ -457,6 +503,16 @@ function step() {
 function results(won) {
   const endless = state.wave > RULES.waves.length
   const actions = [['Play again', restart]]
+  if (!won && !endless) {
+    actions.unshift(['Retry wave ' + state.wave, () => {
+      const plan = progress.retry()
+      if (plan) {
+        saved = progress.checkpoint(plan)
+        loadDefense(plan)
+        toast('Wave ' + (plan.wave+1) + ' · Try a new defense')
+      } else restart()
+    }])
+  }
   const next = sectorKeys[sectorKeys.indexOf(state.sector)+1]
   if (won && next) actions.unshift(['Play ' + RULES.sectors[next].name, () => newSector(next)])
   if (won) actions.push(['Continue in endless mode', continueRun])
@@ -464,7 +520,9 @@ function results(won) {
     '<p>Wave <b>' + state.wave + '</b> · <b>' + state.pops + '</b> ships down · <b>' + state.lives + '</b> shields left</p>' +
     '<p>Best shot · <b>' + state.bestShot + '</b> in one attack</p>' +
     (won ? '<p>' + Game.sector(state).name + ' is safe! Keep your towers in endless mode or start fresh.</p>' :
-      '<p>Try a Cryo tower near a bend. Its slowdown gives your other towers more time to fire.</p>'),
+      endless ? '<p>Best wave cleared in ' + Game.sector(state).name + ' · <b>' +
+        progress.record(state.sector).cleared + '</b></p>' :
+      '<p>Retry to undo this wave and spend its starting credits again. Try a Cryo tower near a bend to slow the fleet.</p>'),
     actions)
   if (won) showGoals(state,true)
 }

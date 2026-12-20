@@ -111,6 +111,7 @@ function chooseTech() {
     card.prepend(techIcon(id))
     card.onclick = () => {
       if (!Game.discover(state, id)) return
+      saved = progress.save(state)
       resume()
       refresh()
       chime([523,784,988,1319])

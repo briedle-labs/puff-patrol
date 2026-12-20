@@ -5,6 +5,7 @@ Use an unmodified game with the starting resources in the [launch instructions](
 | Player journey | Drives |
 | --- | --- |
 | [See the board and choose a build site](layout.md) | `layout` |
+| [Undo purchases, restore a defense and retry](campaign.md) | `checkpoint`, `campaign` |
 | [Drag, rotate, choose, upgrade and sell](towers.md) | `placement`, `towers` |
 | [Launch, pause, change speed and fire a strike](battle.md) | `battle`, `targeting` |
 | [Try a perfect Swarm](swarm.md) | `swarm` |
