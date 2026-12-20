@@ -58,8 +58,8 @@ const sparkDirs = Array.from({ length: 10 }, (_, i) => {
 })
 
 function battlefield(canvas) {
-  const c = canvas.getContext('2d')
-  let ground
+  const c = canvas.getContext('2d',{alpha:false})
+  let ground, backdrop, sectorKey
   let sx = 1, sy = 1
   const pad = buildPad(false), litPad = buildPad(true)
   const platforms = {}
@@ -173,19 +173,18 @@ function battlefield(canvas) {
   }
 
   function setMap(key) {
-    if (ground?.dataset.sector === key) return
-    ground?.remove()
+    if (sectorKey === key) return
+    sectorKey = key
     ground = landscape(key)
-    ground.id = 'terrain'
-    ground.dataset.sector = key
-    ground.setAttribute('aria-hidden', 'true')
-    canvas.parentNode.prepend(ground)
+    scaled.clear()
+    backdrop = null
   }
 
   function resize() {
-    const scale = canvas.getBoundingClientRect().width / 900
-    const width = Math.min(1800, Math.ceil(900 * scale * Math.max(1.25, devicePixelRatio)))
+    const width = Math.min(1800, Math.round(canvas.getBoundingClientRect().width * devicePixelRatio))
     if (!width || canvas.width === width && canvas.height === Math.round(width*.64)) return
+    backdrop = null
+    scaled.clear()
     canvas.width = width
     canvas.height = Math.round(width*.64)
     sx = canvas.width / 900
@@ -194,8 +193,30 @@ function battlefield(canvas) {
     c.lineJoin = c.lineCap = 'round'
   }
 
-  function stamp(image,x,y,size) {
-    c.drawImage(image,x-size/2,y-size/2,size,size)
+  function resample(source,width,height,alpha = true) {
+    return surface(width,height,g => {
+      g.imageSmoothingQuality = 'high'
+      g.drawImage(source,0,0,width,height)
+    },1,alpha)
+  }
+
+  const scaled = new Map()
+
+  function stamp(image,x,y,w,h=w) {
+    let sizes = scaled.get(image)
+    if (!sizes) {
+      sizes = new Map()
+      scaled.set(image,sizes)
+    }
+    let picture = sizes.get(w)
+    const height = Math.max(1,Math.round(h*sy))
+    if (picture?.height !== height) {
+      const width = Math.max(1,Math.round(w*sx))
+      picture = resample(image,width,height)
+      sizes.set(w,picture)
+    }
+    const left = Math.round(x*sx-picture.width/2), top = Math.round(y*sy-picture.height/2)
+    c.drawImage(picture,left/sx,top/sy,picture.width/sx,picture.height/sy)
   }
 
   function drawRotated(image,cx,cy,angle,ox,oy,size,scale = 1) {
@@ -280,16 +301,12 @@ function battlefield(canvas) {
     c.strokeStyle = color
     c.lineWidth = 3*(1-t)
     c.stroke()
-    c.beginPath()
+    c.fillStyle = color
     for (const {x,y} of items) {
       for (const [dx,dy] of sparkDirs) {
-        const px = x+r*dx, py = y+r*dy
-        c.moveTo(px+2.2,py)
-        c.arc(px,py,2.2,0,Math.PI*2)
+        c.fillRect(x+r*dx-2,y+r*dy-2,4,4)
       }
     }
-    c.fillStyle = color
-    c.fill()
     if (kind === 'build') return
     for (const {x,y,type} of items) {
       const label = kind === 'pop' ? '+'+RULES.enemies[type].gold : '−'+RULES.enemies[type].lives
@@ -367,7 +384,9 @@ function battlefield(canvas) {
   function draw(s,focus,choice,dt,aiming,aimPoint) {
     frameBatches.clear()
     time += dt
-    c.clearRect(0,0,900,576)
+    backdrop ??= ground.width === canvas.width && ground.height === canvas.height
+      ? ground : resample(ground,canvas.width,canvas.height,false)
+    c.drawImage(backdrop,0,0,900,576)
     const map = Game.sector(s)
     if (s.phase === 'running' && s.sector !== 'vega' && !reducedMotion.matches) {
       const ember = s.sector === 'ember'
@@ -442,7 +461,7 @@ function battlefield(canvas) {
     const enemies = s.enemies
     for (const enemy of enemies) {
       const size = shipSizes[enemy.type] ?? 49
-      c.drawImage(shadowSprite,enemy.x-size*.4,enemy.y+size*.16,size*.8,size*.26)
+      stamp(shadowSprite,enemy.x,enemy.y+size*.29,size*.8,size*.26)
     }
     for (const enemy of enemies) {
       const {type,x,y,hp,maxHp,chill} = enemy
@@ -459,8 +478,8 @@ function battlefield(canvas) {
         oval(c,x,y+8,43,14,null,'#f39cfdab',3)
       }
       if (chill > 0) {
-        if (boss) c.drawImage(bossChillSprite,x-47,y-42,94,84)
-        else c.drawImage(chillSprite,x-29,y-26,58,52)
+        if (boss) stamp(bossChillSprite,x,y,94,84)
+        else stamp(chillSprite,x,y,58,52)
       }
       stamp(Art[type],x,y-5+Math.sin(time*3+x*.04)*2,size)
       if (enemy.barrier) {

@@ -35,8 +35,7 @@ function drawChain() {
   const b = state.blitz
   const meter = byId('swarm')
   textWhenChanged(byId('swarmText'),'Chain ×' + b.multiplier)
-  const width = Math.ceil(100 * b.timeLeft / Blitz.windowSeconds) + '%'
-  if (meter.style.getPropertyValue('--streak') !== width) meter.style.setProperty('--streak',width)
+  setMeter(meter,b.timeLeft / Blitz.windowSeconds)
 }
 
 function blitzLobby(current, id = Blitz.daily()) {

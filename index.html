@@ -62,7 +62,7 @@
           <div id="incoming" aria-hidden="true"></div>
           <canvas id="scene" aria-hidden="true"></canvas>
           <div id="pads"></div>
-          <button id="bossMeter" disabled hidden><i data-art="boss"></i><span id="bossName">Mothership</span><b id="bossHealth"></b></button>
+          <button id="bossMeter" disabled hidden><span class="meter"></span><i data-art="boss"></i><span id="bossName">Mothership</span><b id="bossHealth"></b></button>
           <output id="targetCount" aria-live="off" hidden></output>
           <span id="drive"></span>
           <button id="undo" title="Undo tower change (Z)" hidden><svg viewBox="0 0 24 24"><path d="m9 3-6 6 6 6M3 9h11a6 6 0 0 1 0 12H9"/></svg>Undo</button>
@@ -79,15 +79,15 @@
         <section id="upgrade" hidden></section>
         <div id="commands">
           <div id="powers">
-            <button id="strike" title="Drag to aim, or tap to hit the lead group (Q)" disabled>
+            <button id="strike" title="Drag to aim, or tap to hit the lead group (Q)" disabled><span class="meter"></span>
               <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></svg>
               <span id="weaponName">Orbital strike</span> <span id="charge"></span><kbd>Q</kbd>
             </button>
             <button id="speed" title="Change game speed">1×</button>
           </div>
           <div id="controls">
-            <button id="start" class="primary"><span class="play"></span><span id="startText">Start wave</span></button>
-            <button id="swarm"><i data-art="red"></i><i id="kitIcon" hidden></i><span id="swarmText">Swarm</span></button>
+            <button id="start" class="primary"><span class="meter"></span><span class="play"></span><span id="startText">Start wave</span></button>
+            <button id="swarm"><span class="meter"></span><i data-art="red"></i><i id="kitIcon" hidden></i><span id="swarmText">Swarm</span></button>
           </div>
         </div>
       </aside>
