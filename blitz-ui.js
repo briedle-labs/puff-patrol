@@ -34,8 +34,7 @@ function prepareBlitzControls(ready) {
 function drawChain() {
   const b = state.blitz
   const meter = byId('swarm')
-  const text = 'Chain ×' + b.multiplier
-  if (byId('swarmText').textContent !== text) byId('swarmText').textContent = text
+  textWhenChanged(byId('swarmText'),'Chain ×' + b.multiplier)
   const width = Math.ceil(100 * b.timeLeft / Blitz.windowSeconds) + '%'
   if (meter.style.getPropertyValue('--streak') !== width) meter.style.setProperty('--streak',width)
 }

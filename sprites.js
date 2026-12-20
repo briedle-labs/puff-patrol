@@ -1,9 +1,9 @@
 // Artwork and map thumbnails share one set of drawing coordinates.
-function surface(width, height, paint, scale = 2) {
+function surface(width, height, paint, scale = 2, alpha = true) {
   const canvas = document.createElement('canvas')
   canvas.width = width * scale
   canvas.height = height * scale
-  const c = canvas.getContext('2d')
+  const c = canvas.getContext('2d', alpha ? undefined : { alpha: false })
   c.scale(scale, scale)
   c.lineJoin = c.lineCap = 'round'
   paint(c)
@@ -29,10 +29,20 @@ function shape(c, path, fill, edge, width = 2) {
   }
 }
 
-function oval(c, x, y, rx, ry, ...paint) {
-  const p = new Path2D()
-  p.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)
-  shape(c, p, ...paint)
+function oval(c, x, y, rx, ry, fill, edge, width = 2) {
+  if (rx <= 0 || ry <= 0) return
+  c.beginPath()
+  if (rx === ry) c.arc(x, y, rx, 0, Math.PI * 2)
+  else c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)
+  if (fill) {
+    c.fillStyle = fill
+    c.fill()
+  }
+  if (edge) {
+    c.strokeStyle = edge
+    c.lineWidth = width
+    c.stroke()
+  }
 }
 
 function glow(c, x, y, r, color) {
@@ -41,6 +51,18 @@ function glow(c, x, y, r, color) {
   g.addColorStop(1, color.slice(0, 7) + '00')
   c.fillStyle = g
   c.fillRect(x - r, y - r, r * 2, r * 2)
+}
+
+const glowSprites = new Map()
+
+function softGlow(c, x, y, r, color) {
+  if (r <= 0) return
+  let sprite = glowSprites.get(color)
+  if (!sprite) {
+    sprite = surface(64, 64, g => glow(g, 32, 32, 32, color))
+    glowSprites.set(color, sprite)
+  }
+  c.drawImage(sprite, x - r, y - r, r * 2, r * 2)
 }
 
 function mirrored(c, draw) {

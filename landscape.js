@@ -10,7 +10,7 @@ function stars(c, w, h, count) {
     const r = i % 21 === 0 ? 1.35 : random()*.8 + .2
     c.globalAlpha = .25 + random()*.7
     if (r > 1) {
-      glow(c, x, y, 9, '#61cafa80')
+      softGlow(c, x, y, 9, '#61cafa80')
       c.fillStyle = '#b9eeff'
       c.fillRect(x-.35, y-3, .7, 6)
       c.fillRect(x-3, y-.35, 6, .7)
@@ -23,9 +23,12 @@ function stars(c, w, h, count) {
 function paintSky(canvas, key = 'vega') {
   const w = innerWidth, h = innerHeight
   const scale = Math.min(2, devicePixelRatio)
-  canvas.width = w * scale
-  canvas.height = h * scale
-  const c = canvas.getContext('2d')
+  const width = Math.round(w * scale), height = Math.round(h * scale)
+  if (canvas.width === width && canvas.height === height && canvas.dataset.sector === key) return
+  canvas.width = width
+  canvas.height = height
+  canvas.dataset.sector = key
+  const c = canvas.getContext('2d', { alpha: false })
   c.scale(scale,scale)
   c.fillStyle = '#070b1b'
   c.fillRect(0,0,w,h)
@@ -236,7 +239,9 @@ function vegaTerrain(c) {
   }
 }
 
-function landscape(key = 'vega', scale = 2) {
+const thumbCache = new Map()
+
+function renderLandscape(key, scale) {
   const map = RULES.sectors[key]
   return surface(900,576,c => {
     if (key === 'bloom') bloomTerrain(c)
@@ -258,5 +263,15 @@ function landscape(key = 'vega', scale = 2) {
       oval(c,6,y,15,42,'#ff77f9','#ffecff',3)
     }
     reactor(c,...map.paths[0].at(-1))
-  },scale)
+  },scale,false)
+}
+
+function landscape(key = 'vega', scale = 2) {
+  if (scale === 2) return renderLandscape(key,scale)
+  let master = thumbCache.get(key)
+  if (!master) {
+    master = renderLandscape(key,.5)
+    thumbCache.set(key,master)
+  }
+  return surface(900,576,c => c.drawImage(master,0,0,900,576),scale,false)
 }

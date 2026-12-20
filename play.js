@@ -59,10 +59,19 @@ function toast(message) {
 }
 
 const fleetIcons = new Map()
+let lastFleet
 
 function textWhenChanged(element, value) {
   const text = String(value)
-  if (element.textContent !== text) element.textContent = text
+  const node = element.firstChild
+  if (text && node?.nodeType === Node.TEXT_NODE && !node.nextSibling) {
+    if (node.data !== text) node.data = text
+  } else if (element.textContent !== text) element.textContent = text
+}
+
+function setMeter(element, property, fraction) {
+  const width = Math.round(fraction * 1000) / 10 + '%'
+  if (element.style.getPropertyValue(property) !== width) element.style.setProperty(property,width)
 }
 
 function showFleet() {
@@ -89,10 +98,9 @@ function showFleet() {
   if (hide) return
   const remaining = state.enemies.length + state.queue.length
   const key = preview ? 'next-' + label : label + '-' + remaining + '-' + state.pops
-  if (fleet.dataset.key === key) return
-  fleet.dataset.key = key
-  const ships = preview ? Game.fleet(state,state.wave+1) : [...state.enemies, ...state.queue]
-  const counts = shipCounts(ships)
+  if (lastFleet === key) return
+  lastFleet = key
+  const counts = shipCounts(state)
   const all = Array.from(counts, ([type,number]) => shipNames[type] + ' × ' + number).join(', ')
   fleet.setAttribute('aria-label','Inspect fleet · ' + all)
   if (state.blitz && counts.size > 2) {
@@ -135,11 +143,11 @@ function updateHud() {
   if (state.phase === 'running') {
     const total = state.waveTotal
     const left = state.enemies.length + state.queue.length
-    byId('start').style.setProperty('--progress', (1 - left / total) * 100 + '%')
+    setMeter(byId('start'),'--progress',1 - left / total)
     textWhenChanged(byId('startText'),left + ' left')
   }
   const ready = state.charge >= state.weapon.charge
-  byId('strike').style.setProperty('--power', state.charge / state.weapon.charge * 100 + '%')
+  setMeter(byId('strike'),'--power',state.charge / state.weapon.charge)
   if (!ready || state.phase !== 'running') {
     textWhenChanged(byId('charge'),ready ? 'Ready' : state.charge + '/' + state.weapon.charge)
   }
@@ -149,7 +157,10 @@ function updateHud() {
   const disabled = !ready || state.phase !== 'running'
   if (byId('strike').disabled !== disabled) byId('strike').disabled = disabled
   const upgrade = byId('buyLevel')
-  if (upgrade) upgrade.disabled = state.gold < Game.stats(state.towers[selected],state).upgrade
+  if (upgrade) {
+    const locked = state.gold < Game.stats(state.towers[selected],state).upgrade
+    if (upgrade.disabled !== locked) upgrade.disabled = locked
+  }
 }
 
 function price(value) {
@@ -325,7 +336,12 @@ function setup() {
   byId('fleet').onclick = inspectFleet
   byId('blitz').onclick = () => blitzLobby()
   byId('invite').onclick = () => state.blitz ? inviteFriend() : shareGame()
-  window.addEventListener('resize', () => paintSky(byId('sky'), state.sector))
+  let skyFrame
+  window.addEventListener('resize', () => {
+    stopDrag()
+    cancelAnimationFrame(skyFrame)
+    skyFrame = requestAnimationFrame(() => paintSky(byId('sky'),state.sector))
+  })
   byId('logo').append(icon('red'))
   document.querySelector('link[rel=icon]').href = Art.red.toDataURL()
   for (const el of document.querySelectorAll('[data-art]')) el.append(icon(el.dataset.art))
@@ -608,11 +624,6 @@ function frame(now) {
     } else {
       elapsed = 0
       reactionTime = 0
-    }
-    if (state.phase === 'running' && state.charge >= state.weapon.charge) {
-      const count = Game.strikeTargets(state, drag?.aim).length
-      const label = count ? '×' + count : 'Ready'
-      if (byId('charge').textContent !== label) byId('charge').textContent = label
     }
   }
   if (state.blitz && state.phase === 'running') drawChain()

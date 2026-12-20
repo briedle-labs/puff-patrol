@@ -103,10 +103,13 @@ const Game = (() => {
     return s.blitz?.fleet || wavePlan(number, s.sector)
   }
 
+  // A tower's shot changes on upgrade or when a new wave starts with new tech.
+  const shots = new WeakMap()
+
   function start(s, swarm = false) {
     if (s.phase !== 'ready' || (s.blitz && swarm)) return false
     const groups = fleet(s, s.wave + 1)
-    s.queue = groups.flatMap(group => Array(group.count).fill(group))
+    s.queue = groups.flatMap(({count, ...ship}) => Array(count).fill(ship))
     s.launched = 0
     s.waveTotal = s.queue.length
     s.swarm = swarm
@@ -115,7 +118,11 @@ const Game = (() => {
     s.delay = 0
     s.wave++
     s.phase = 'running'
-    for (const tower of s.towers) if (tower) tower.cooldown = 0
+    for (const tower of s.towers) {
+      if (!tower) continue
+      tower.cooldown = 0
+      shots.delete(tower)
+    }
     return true
   }
 
@@ -185,6 +192,7 @@ const Game = (() => {
     if (cost === null || s.gold < cost) return false
     s.gold -= cost
     s.towers[pad].level++
+    shots.delete(s.towers[pad])
     return true
   }
 
@@ -197,6 +205,7 @@ const Game = (() => {
     s.gold -= evolveCost
     tower.path = path
     tower.level = 4
+    shots.delete(tower)
     return true
   }
 
@@ -342,7 +351,13 @@ const Game = (() => {
   function strikeTarget(s, aim) {
     if (s.phase !== 'running' || s.charge < s.weapon.charge) return
     if (aim === undefined) {
-      return s.enemies.find(e => e.barrier && inView(e)) || s.enemies.find(inView)
+      let lead
+      for (const enemy of s.enemies) {
+        if (!inView(enemy)) continue
+        if (enemy.barrier) return enemy
+        lead ??= enemy
+      }
+      return lead
     }
     if (aim && Number.isFinite(aim.x) && Number.isFinite(aim.y) &&
         aim.x >= 0 && aim.x <= 900 && aim.y >= 0 && aim.y <= 576) return aim
@@ -359,6 +374,16 @@ const Game = (() => {
   function swarmBonus(s) {
     return s.swarm && s.waveBest >= rules.swarm.target && s.waveDamage === 0
       ? rules.swarm.bonus : 0
+  }
+
+  function strikeCount(s, aim) {
+    const target = strikeTarget(s, aim)
+    if (!target) return 0
+    let hits = 0
+    for (const enemy of s.enemies) {
+      if (within(enemy, target.x, target.y, s.weapon.radius)) hits++
+    }
+    return hits
   }
 
   function strikeTargets(s, aim) {
@@ -385,14 +410,21 @@ const Game = (() => {
 
   function fire(s, pad, tower, events) {
     const [x, y] = sector(s).pads[pad]
-    const radius = range(tower, s)
-    const first = s.enemies.find(e => within(e, x, y, radius))
-    if (!first) return
-    const shot = stats(tower, s)
-    let targets = [first]
-    if (shot.targets) {
-      targets = s.enemies.filter(e => within(e, x, y, radius)).slice(0, shot.targets)
+    let shot = shots.get(tower)
+    if (!shot) {
+      shot = stats(tower, s)
+      shots.set(tower, shot)
     }
+    const radius = shot.range
+    let targets
+    for (const enemy of s.enemies) {
+      if (!within(enemy, x, y, radius)) continue
+      targets ??= []
+      targets.push(enemy)
+      if (targets.length >= (shot.targets || 1)) break
+    }
+    if (!targets) return
+    const first = targets[0]
     if (shot.chillRadius) {
       for (const enemy of s.enemies) {
         if (enemy !== first && within(enemy, first.x, first.y, shot.chillRadius)) chill(enemy, shot)
@@ -443,16 +475,23 @@ const Game = (() => {
       s.delay += s.swarm ? Math.min(group.gap, Math.max(minimumGap, group.gap * gapScale)) : group.gap
     }
 
-    s.enemies = s.enemies.filter(enemy => {
-      if (move(enemy, dt, lanes[enemy.lane ?? 0], events)) return true
+    const enemies = s.enemies
+    let keep = 0
+    let sorted = true
+    for (const enemy of enemies) {
+      if (move(enemy, dt, lanes[enemy.lane ?? 0], events)) {
+        if (keep && enemies[keep - 1].remaining > enemy.remaining) sorted = false
+        enemies[keep++] = enemy
+        continue
+      }
       const { type, x, y } = enemy
       if (s.blitz) blitzRules.breakChain(s.blitz)
       s.waveDamage += rules.enemies[type].lives
       s.totalDamage += rules.enemies[type].lives
       s.lives = Math.max(0, s.lives - rules.enemies[type].lives)
       events.push({ kind: 'leak', type, x, y })
-      return false
-    })
+    }
+    enemies.length = keep
     if (s.lives === 0) {
       s.phase = 'lost'
       return events
@@ -461,15 +500,16 @@ const Game = (() => {
     for (const ship of s.enemies) {
       if (ship.nextPulse !== undefined && (ship.nextPulse -= dt) <= 0) repairFleet(s,ship,events)
     }
-    s.enemies.sort(closestToBaseFirst)
+    if (!sorted) enemies.sort(closestToBaseFirst)
     const before = s.pops
     const reload = dt * (s.boost > 0 ? tech.drive.speed : 1)
     s.boost = Math.max(0, s.boost - dt)
-    s.towers.forEach((tower, pad) => {
-      if (!tower) return
+    for (let pad = 0; pad < s.towers.length; pad++) {
+      const tower = s.towers[pad]
+      if (!tower) continue
       if (tower.cooldown > 0) tower.cooldown -= reload
       if (tower.cooldown <= 0) fire(s, pad, tower, events)
-    })
+    }
     if (s.pops !== before) s.enemies = s.enemies.filter(enemy => enemy.hp > 0)
     if (s.queue.length === 0 && s.enemies.length === 0) {
       s.boost = 0
@@ -488,7 +528,7 @@ const Game = (() => {
   }
 
   return { newGame, blitz, kit, sector, fleet, start, continueEndless, wavePlan, build, upgrade, evolve, unlocked, sell, stats,
-    offer, discover, batteryCharge, strikePower, strikeTarget, strikeTargets, strike, swarmBonus, tick }
+    offer, discover, batteryCharge, strikePower, strikeTarget, strikeCount, strikeTargets, strike, swarmBonus, tick }
 })()
 
 if (typeof module !== 'undefined') module.exports = Game

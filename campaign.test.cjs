@@ -148,6 +148,42 @@ function advance(s, frames) {
   return events
 }
 
+test('the same Pulse uses each new damage value when upgraded during a wave', () => {
+  const s = testFleet(21,'titan')
+  s.gold = 2000
+  assert.ok(Game.build(s,0,'dart'))
+  for (let level = 1; level <= 5; level++) {
+    if (level === 4) assert.ok(Game.evolve(s,0,'rail'))
+    else if (level > 1) assert.ok(Game.upgrade(s,0))
+    const damage = Game.stats(s.towers[0],s).damage
+    const hp = s.enemies[0]?.hp
+    let fired = false
+    for (let frame = 0; frame < 120 && !fired; frame++) {
+      fired = Game.tick(s,1/60).some(e => e.kind === 'shot')
+    }
+    assert.ok(fired)
+    const ship = s.enemies[0]
+    assert.equal((hp ?? ship.maxHp) - ship.hp,damage)
+  }
+})
+
+test('a tower kept between waves picks up the newly chosen technology', () => {
+  const s = testFleet(3,'red')
+  assert.ok(Game.build(s,0,'dart'))
+  advance(s,180)
+  assert.equal(s.phase,'ready')
+  assert.ok(Game.discover(s,'split'))
+  assert.ok(Game.start(s))
+  for (let i = 0; i < 180; i++) {
+    const shots = Game.tick(s,1/60).filter(e => e.kind === 'shot')
+    if (shots.length === 2) {
+      assert.notEqual(shots[0].x,shots[1].x)
+      return
+    }
+  }
+  assert.fail('A Pulse with Forked lightning should hit two Scouts in one shot')
+})
+
 test('strikes gain power on the wave after each boss and ignore plating', () => {
   for (const [wave, power] of [[12,48],[13,120],[20,120],[21,288]]) {
     const s = testFleet(wave,'bulwark')
