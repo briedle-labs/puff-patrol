@@ -1,18 +1,30 @@
 const Game = (() => {
   const rules = typeof module === 'undefined' ? RULES : require('./rules.js')
   const tech = rules.tech
-  const route = rules.path.slice(1).map(([endX, endY], i) => {
-    const [x, y] = rules.path[i]
-    const dx = endX - x, dy = endY - y
-    return { x, y, dx, dy, length: Math.hypot(dx, dy) }
-  })
+  const routes = new Map()
+  for (const map of Object.values(rules.sectors)) {
+    routes.set(map, map.paths.map(path => {
+      const segments = path.slice(1).map(([endX, endY], i) => {
+        const [x, y] = path[i]
+        const dx = endX - x, dy = endY - y
+        return { x, y, dx, dy, length: Math.hypot(dx, dy) }
+      })
+      return { segments, end: path.at(-1), length: segments.reduce((sum, p) => sum+p.length, 0) }
+    }))
+  }
 
-  function newGame() {
+  function sector(s) {
+    return rules.sectors[s.sector]
+  }
+
+  function newGame(key = 'vega') {
+    if (!Object.hasOwn(rules.sectors, key)) key = 'vega'
     return {
+      sector: key, launched: 0, waveTotal: 0, swarms: 0, strikes: 0, totalDamage: 0,
       phase: 'ready', gold: rules.gold, lives: rules.lives, wave: 0, pops: 0, charge: 0,
       swarm: false, waveDamage: 0, bestShot: 0, waveBest: 0,
       tech: [], weapon: { ...rules.strike }, boost: 0,
-      towers: rules.pads.map(() => null), enemies: [], queue: [], delay: 0
+      towers: rules.sectors[key].pads.map(() => null), enemies: [], queue: [], delay: 0
     }
   }
 
@@ -46,17 +58,19 @@ const Game = (() => {
     return true
   }
 
-  function wavePlan(number) {
+  function wavePlan(number, key = 'vega') {
     const count = rules.waves.length
-    if (number <= count) return rules.waves[number - 1]
     const repeat = Math.min(count, rules.endless.repeat)
-    return rules.waves[count - repeat + (number - count - 1) % repeat]
+    const wave = number <= count ? number : count - repeat + 1 + (number - count - 1) % repeat
+    return rules.sectors[key].waves?.[wave] ?? rules.waves[wave - 1]
   }
 
   function start(s, swarm = false) {
     if (s.phase !== 'ready') return false
-    const groups = wavePlan(s.wave + 1)
+    const groups = wavePlan(s.wave + 1, s.sector)
     s.queue = groups.flatMap(group => Array(group.count).fill(group))
+    s.launched = 0
+    s.waveTotal = s.queue.length
     s.swarm = swarm
     s.waveDamage = 0
     s.waveBest = 0
@@ -127,12 +141,22 @@ const Game = (() => {
     return true
   }
 
-  function move(enemy, dt) {
+  function spawn(s, type, lane, distanceAlongPath = 0) {
+    const endless = Math.max(0, s.wave - rules.waves.length) * rules.endless.extraHealth
+    const hull = s.wave === 1 ? 1 : sector(s).hull
+    const hp = Math.round(rules.enemies[type].hp * hull * (1 + endless))
+    const ship = { type, lane, hp, maxHp: hp, distanceAlongPath, chill: 0 }
+    s.enemies.push(ship)
+    return ship
+  }
+
+  function move(enemy, dt, route) {
     const speed = rules.enemies[enemy.type].speed
     enemy.distanceAlongPath += speed * dt * (enemy.chill > 0 ? 1 - enemy.slow : 1)
     enemy.chill = Math.max(0, enemy.chill - dt)
     let left = enemy.distanceAlongPath
-    for (const { x, y, dx, dy, length } of route) {
+    enemy.remaining = route.length - left
+    for (const { x, y, dx, dy, length } of route.segments) {
       if (left < length) {
         enemy.x = x + dx * left / length
         enemy.y = y + dy * left / length
@@ -140,7 +164,7 @@ const Game = (() => {
       }
       left -= length
     }
-    [enemy.x, enemy.y] = rules.path.at(-1)
+    [enemy.x, enemy.y] = route.end
     return false
   }
 
@@ -189,6 +213,16 @@ const Game = (() => {
     s.pops++
     s.gold += rules.enemies[type].gold
     events.push({ kind: 'pop', type, x, y })
+    const count = rules.enemies[type].hatch
+    if (count) {
+      const route = routes.get(sector(s))[enemy.lane]
+      for (let i = 0; i < count; i++) {
+        const drone = spawn(s, 'drone', enemy.lane, Math.max(0, enemy.distanceAlongPath - i*27))
+        move(drone, 0, route)
+      }
+      s.waveTotal += count
+      s.enemies.sort(closestToBaseFirst)
+    }
   }
 
   function strikeTarget(s, aim) {
@@ -225,6 +259,7 @@ const Game = (() => {
     const { x, y } = strikeTarget(s, aim)
     const events = [{ kind: 'strike', x, y, radius: s.weapon.radius }]
     s.charge = 0
+    s.strikes++
     if (s.tech.includes('drive')) s.boost = tech.drive.duration
     const before = s.pops
     for (const enemy of targets) hit(s, enemy, s.weapon, events)
@@ -234,7 +269,7 @@ const Game = (() => {
   }
 
   function fire(s, pad, tower, events) {
-    const [x, y] = rules.pads[pad]
+    const [x, y] = sector(s).pads[pad]
     const radius = range(tower, s)
     const first = s.enemies.find(e => within(e, x, y, radius))
     if (!first) return
@@ -275,27 +310,28 @@ const Game = (() => {
   }
 
   function closestToBaseFirst(a, b) {
-    return b.distanceAlongPath - a.distanceAlongPath
+    return a.remaining - b.remaining
   }
 
   function tick(s, dt) {
     const events = []
     if (s.phase !== 'running' || !Number.isFinite(dt) || dt <= 0) return events
 
+    const lanes = routes.get(sector(s))
     s.delay -= dt
     if (s.queue.length && s.delay <= 0) {
       const group = s.queue.shift()
-      const extra = Math.max(0, s.wave - rules.waves.length) * rules.endless.extraHealth
-      const hp = Math.round(rules.enemies[group.type].hp * (1 + extra))
-      s.enemies.push({ type: group.type, hp, maxHp: hp, distanceAlongPath: 0, chill: 0 })
+      spawn(s, group.type, s.launched % lanes.length)
+      s.launched++
       const { minimumGap, gapScale } = rules.swarm
       s.delay += s.swarm ? Math.min(group.gap, Math.max(minimumGap, group.gap * gapScale)) : group.gap
     }
 
     s.enemies = s.enemies.filter(enemy => {
-      if (move(enemy, dt)) return true
+      if (move(enemy, dt, lanes[enemy.lane ?? 0])) return true
       const { type, x, y } = enemy
       s.waveDamage += rules.enemies[type].lives
+      s.totalDamage += rules.enemies[type].lives
       s.lives = Math.max(0, s.lives - rules.enemies[type].lives)
       events.push({ kind: 'leak', type, x, y })
       return false
@@ -317,6 +353,7 @@ const Game = (() => {
     if (s.pops !== before) s.enemies = s.enemies.filter(enemy => enemy.hp > 0)
     if (s.queue.length === 0 && s.enemies.length === 0) {
       s.boost = 0
+      if (swarmBonus(s)) s.swarms++
       s.gold += rules.waveBonus + swarmBonus(s)
       repair(s)
       s.phase = s.wave === rules.waves.length ? 'won' : 'ready'
@@ -324,7 +361,7 @@ const Game = (() => {
     return events
   }
 
-  return { newGame, start, continueEndless, wavePlan, build, upgrade, sell, stats,
+  return { newGame, sector, start, continueEndless, wavePlan, build, upgrade, sell, stats,
     offer, discover, strikeTarget, strikeTargets, strike, swarmBonus, tick }
 })()
 

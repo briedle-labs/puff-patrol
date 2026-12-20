@@ -83,7 +83,8 @@ nav svg { width: 1.04em }
 .frame { width: 74%; padding: .58cqw; align-self: flex-start }
 #board { position: relative; border-radius: 1.2cqw; overflow: hidden; background: #1a1b44; isolation: isolate; aspect-ratio: 900/576 }
 #scene,#terrain { position: absolute; inset: 0; width: 100%; height: 100% }
-#incoming { position: absolute; display: flex; align-items: center; gap: .4%; left: 2.3%; top: 22.5%; width: 100%; translate: 0 -50% }
+#incoming { position: absolute; inset: 0; pointer-events: none }
+#incoming span { position: absolute; display: flex; align-items: center; gap: .4%; left: 2.3%; width: 100%; translate: 0 -50% }
 #incoming canvas { width: 5.5%; filter: drop-shadow(0 .65cqw .15cqw #080e2599); animation: arrive .48s ease-out both }
 #incoming canvas + canvas { width: 6.7%; animation-duration: .62s }
 #incoming canvas:only-child { width: 9.2%; margin-left: 1% }
@@ -407,4 +408,93 @@ dialog h2 { font-size: 27px; margin-bottom: 18px }
 @media (prefers-reduced-motion: reduce) {
   #incoming canvas { animation: none }
   button,.button { transition: none }
+}
+
+/* Sector selection and end-of-run goals */
+#map {
+  display: flex; flex: none; min-height: 32px; gap: .38em; padding: .35em .65em;
+  border-radius: 10px; color: #d5edff; font-weight: 700;
+}
+#map svg:last-child { width: .96em }
+#fleet:has(span:nth-child(4)) { font-size: .72em; gap: .2em }
+.atlas { width: min(560px,96vw) }
+.atlas #content { display: grid; gap: 12px }
+.sectorCard { text-align: left; position: relative; padding: 9px; gap: 16px; width: 100%; justify-content: start; border-color: #405481 }
+.sectorCard[aria-pressed=true] { border-color: var(--lime) }
+.sectorCard canvas { width: 39%; flex: none; border-radius: 8px; box-shadow: 0 0 0 1px #768baf55 }
+.sectorCard>span { flex: 1 }
+.sectorCard em { display: block; font: 800 12px Oxanium, sans-serif; letter-spacing: .13em; text-transform: uppercase; color: #cdafff }
+.sectorCard[data-sector=bloom] em { color: #73f8d7 }
+.sectorCard[data-sector=ember] em { color: #ffbe75 }
+.sectorCard b { display:block; font-size: 21px; font-weight: 800; margin: .15em 0 }
+.sectorCard>span>span:not(.stars) { display: block; color: #c4d4ef; font: 500 14px/1.32 system-ui,sans-serif }
+.atlas #actions { margin-top: 12px }
+.atlas #actions button { background: none; color: #daeaff; border-color: var(--border); box-shadow: none }
+.stars { display: flex; gap: .25em; color: #485c7d }
+.badge .stars { font-size: 46px; line-height: 1.15 }
+.stars .earned { color: #ffdc6d; text-shadow: 0 0 .48em #ffbc4580,0 3px #a2562c }
+.goals { padding: 10px 14px; border-radius: 12px; background: #080f2085; color: #a9b6cf; font-size: 14px; line-height: 1.65 }
+.goals .earned { color: #ffe08b }
+@media (max-width: 600px) {
+  #map { order: 1; padding: .25em .45em }
+  #hint { order: 0 }
+  .tools { order: 2; gap: 3cqw; margin-left: 3cqw }
+  .tools button span { display: none }
+  #download::after { content: 'Save' }
+  #remix::after { content: 'Remix' }
+  .atlas { padding: 14px }
+  .atlas h2 { margin: 4px 0 12px }
+  .atlas #content { gap: 8px }
+  .sectorCard { gap: 10px; padding: 7px; min-height: 98px }
+  .sectorCard canvas { width: 38% }
+  .sectorCard em { font-size: 10px }
+  .sectorCard b { font-size: 16px }
+  .sectorCard>span>span:not(.stars) { font-size: 12px }
+  .badge .stars { font-size: 32px }
+}
+@media (min-aspect-ratio: 5/4) and (max-height: 555px),
+       (min-aspect-ratio: 5/4) and (max-width: 760px) {
+  footer { flex-wrap: nowrap; gap: 1.1cqw }
+  #map { order: 0; padding-inline: .32em }
+  #map svg:last-child { display: none }
+  #hint { flex: 1; text-align: center; line-height: 1.2 }
+  .tools { gap: .8cqw; margin: 0 }
+  #download::after,#remix::after { display: none }
+}
+@media (max-height: 620px) and (min-width: 520px) {
+  .atlas { width: min(800px,96vw); padding: 12px }
+  .atlas h2 { margin: 0 0 10px }
+  .atlas #content { grid-template-columns: repeat(3,1fr); gap: 8px }
+  .sectorCard { flex-direction: column; text-align: center; gap: 7px; padding: 7px }
+  .sectorCard canvas { width: auto; max-height: min(27svh,125px) }
+  .sectorCard em { font-size: 10px }
+  .sectorCard b { font-size: 16px }
+  .sectorCard>span>span:not(.stars) { font-size: 12px }
+  .sectorCard .stars { justify-content: center }
+  .atlas #actions { margin-top: 8px }
+  .atlas #actions button { padding: .4em }
+  dialog[open]:is(.result,.paused) {
+    display: grid;
+    width: min(740px,96vw);
+    grid-template-columns: 1fr minmax(166px,32%);
+    grid-template-rows: auto minmax(0,1fr);
+    column-gap: 18px;
+  }
+  :is(.result,.paused) form { position: absolute; inset: 0 0 auto }
+  :is(.result,.paused) #content { overflow-y: auto }
+  :is(.result,.paused) #content p { margin: 5px 0 8px }
+  :is(.result,.paused) #actions { grid-area: 1 / 2 / 3 / 3; justify-content: center; margin-top: 0 }
+  :is(.result,.paused) #actions button { padding: .65em }
+  .paused #actions { padding-top: 26px }
+  .goals { padding: 7px 11px; line-height: 1.45 }
+  .badge .stars { font-size: 34px }
+  .badge canvas:only-child { width: 82px }
+}
+@media (max-height: 620px) {
+  :is(.result,.paused) #actions { gap: 9px; margin-top: 10px }
+  .paused #content .loadout { margin: 5px 0 }
+  .loadout canvas { width: 2.5em }
+}
+@media (min-width: 520px) and (max-height: 375px) {
+  .paused #content:has(.loadout) p:first-child { display: none }
 }

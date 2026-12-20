@@ -5,7 +5,8 @@ const types = Object.keys(RULES.towers)
 const descriptions = {
   dart: 'Rapid fire', cannon: 'Splash damage', frost: 'Slows ships', storm: 'Chain lightning'
 }
-const shipNames = {red:'Scout', blue:'Fighter', yellow:'Speeder', green:'Gunship', boss:'Mothership'}
+const shipNames = {red:'Scout', blue:'Fighter', yellow:'Speeder', green:'Gunship',
+  carrier:'Carrier', drone:'Drone', boss:'Mothership'}
 const repo = 'https://github.com/briedle-labs/puff-patrol'
 let state = Game.newGame()
 let selected = null
@@ -60,22 +61,29 @@ function showFleet() {
   const preview = state.phase === 'ready'
   const incoming = byId('incoming')
   incoming.hidden = !preview
-  if (preview && incoming.dataset.wave !== String(state.wave)) {
-    const wave = Game.wavePlan(state.wave + 1)
-    incoming.dataset.wave = state.wave
-    if (wave.some(group => group.type === 'boss')) incoming.replaceChildren(icon('boss'))
-    else incoming.replaceChildren(icon(wave[0].type), icon(wave[0].type))
+  const label = state.sector + '-' + state.wave
+  if (preview && incoming.dataset.wave !== label) {
+    const wave = Game.wavePlan(state.wave + 1, state.sector)
+    incoming.dataset.wave = label
+    incoming.replaceChildren()
+    for (const [i, path] of Game.sector(state).paths.entries()) {
+      const group = document.createElement('span')
+      group.style.top = (path[0][1] - 5) / 576 * 100 + '%'
+      if (!i && wave.some(g => g.type === 'boss')) group.append(icon('boss'))
+      else group.append(icon(wave[0].type), icon(wave[0].type))
+      incoming.append(group)
+    }
   }
   const fleet = byId('fleet')
   fleet.hidden = selected !== null || choice !== null
   if (fleet.hidden) return
   const remaining = state.enemies.length + state.queue.length
-  const key = preview ? 'next-' + state.wave : state.wave + '-' + remaining
+  const key = preview ? 'next-' + label : label + '-' + remaining + '-' + state.pops
   if (fleet.dataset.key === key) return
   fleet.dataset.key = key
   fleet.replaceChildren()
   const counts = new Map()
-  const ships = preview ? Game.wavePlan(state.wave + 1) : [...state.enemies, ...state.queue]
+  const ships = preview ? Game.wavePlan(state.wave + 1, state.sector) : [...state.enemies, ...state.queue]
   for (const ship of ships) {
     const count = preview ? ship.count : 1
     counts.set(ship.type, (counts.get(ship.type) || 0) + count)
@@ -99,7 +107,7 @@ function updateHud() {
     byId(type).setAttribute('aria-disabled', RULES.towers[type].cost > state.gold)
   }
   if (state.phase === 'running') {
-    const total = Game.wavePlan(state.wave).reduce((sum, group) => sum + group.count, 0)
+    const total = state.waveTotal
     const left = state.enemies.length + state.queue.length
     byId('start').style.setProperty('--progress', (1 - left / total) * 100 + '%')
     byId('startText').textContent = left + ' left'
@@ -194,7 +202,7 @@ function refresh() {
   if (ready) byId('swarmText').textContent = 'Swarm'
   byId('swarm').title = ready ? swarmGoal() + ' (S)' : 'Most ships destroyed by one shot this wave'
   byId('startText').textContent = ready ? 'Start wave' : 'In progress'
-  let hint = 'Drag a tower to a +, or tap both to build.'
+  let hint = state.sector === 'vega' ? 'Drag a tower to a +, or tap both to build.' : Game.sector(state).brief
   if (tower) hint = traits[tower.type] + ' · Tap the tower again to close.'
   else if (choice) hint = traits[choice] + ' · Pick a + to place your ' + RULES.towers[choice].name + '.'
   else if (selected !== null) hint = 'Choose a tower for the highlighted spot.'
@@ -216,7 +224,8 @@ function clearSelection() {
 function build(pad, type) {
   if (!Game.build(state, pad, type)) return
   note(300, 0.15, 2.5)
-  field.animate([{kind:'build',x:RULES.pads[pad][0],y:RULES.pads[pad][1]}], state)
+  const [x, y] = Game.sector(state).pads[pad]
+  field.animate([{kind:'build',x,y}], state)
   clearSelection()
 }
 function choose(type) {
@@ -241,8 +250,9 @@ function selectPad(index) {
 }
 
 function setup() {
-  paintSky(byId('sky'))
-  window.addEventListener('resize', () => paintSky(byId('sky')))
+  showSector()
+  byId('map').onclick = chooseSector
+  window.addEventListener('resize', () => paintSky(byId('sky'), state.sector))
   byId('logo').append(icon('red'))
   document.querySelector('link[rel=icon]').href = Art.red.toDataURL()
   for (const el of document.querySelectorAll('[data-art]')) el.append(icon(el.dataset.art))
@@ -259,18 +269,6 @@ function setup() {
     dragFrom(button, type, () => choose(type))
     byId('shop').append(button)
   })
-  RULES.pads.forEach(([x, y], i) => {
-    const button = document.createElement('button')
-    button.id = 'pad' + i
-    button.style.left = x / 900 * 100 + '%'
-    button.style.top = y / 576 * 100 + '%'
-    button.onclick = () => selectPad(i)
-    button.onpointerenter = e => { if (e.pointerType === 'mouse') hoverPad(i) }
-    button.onpointerleave = () => hoverPad(null)
-    button.onfocus = () => { if (button.matches(':focus-visible')) hoverPad(i) }
-    button.onblur = () => hoverPad(null)
-    byId('pads').append(button)
-  })
   byId('scene').onclick = clearSelection
   byId('cancel').onclick = clearSelection
   byId('start').onclick = () => launchWave(false)
@@ -283,7 +281,7 @@ function setup() {
         [['Restart game', restart], ['Go back', resume]])
     }
     if (!Game.start(state, swarm)) return
-    const boss = Game.wavePlan(state.wave).some(g => g.type === 'boss')
+    const boss = Game.wavePlan(state.wave, state.sector).some(g => g.type === 'boss')
     toast(boss ? 'Mothership incoming!' : (swarm ? 'Swarm ' : 'Wave ') + state.wave)
     chime(boss ? [196,147,98] : [392,523])
     clearSelection()
@@ -326,6 +324,7 @@ function popup(title, content, buttons) {
     byId('actions').append(button)
   })
   if (ended()) {
+    modal.classList.add('result')
     const badge = document.createElement('div')
     badge.className = 'badge'
     if (state.phase === 'won') badge.append(icon('coin'), icon('heart'), icon('coin'))
@@ -344,11 +343,7 @@ function resume() {
   modal.close()
 }
 function restart() {
-  resume()
-  state = Game.newGame()
-  field.reset()
-  toast('')
-  clearSelection()
+  newSector(state.sector)
 }
 function continueRun() {
   if (!Game.continueEndless(state)) return
@@ -361,11 +356,14 @@ function pause() {
   if (Game.offer(state)) actions.push(['Choose alien tech', chooseTech])
   actions.push(['Restart game', restart])
   popup('Game paused', '<p>Your towers and credits are safe here. Restarting clears this run.</p>', actions)
+  modal.classList.add('paused')
+  if (state.wave <= RULES.waves.length) showGoals(state, false)
   showLoadout()
 }
 byId('pause').onclick = pause
 byId('help').onclick = () => popup('How to play',
-  '<p>Defend the base for <b>' + RULES.waves.length + ' waves</b>. Aliens enter through the pink portal on the left. Each ship that reaches your base drains its shields.</p>' +
+  '<p>Defend the base for <b>' + RULES.waves.length + ' waves</b>. Aliens enter through the pink portals on the left. Each ship that reaches the base drains its shields.</p>' +
+  '<p>Tap the sector name under the board or press <b>M</b> to change maps. Pause to see the three star goals.</p>' +
   '<p>Drag a tower to a <b>+</b> to preview its range, or tap a tower and a site. Try Pulse near the first bend. Press <b>Start wave</b> when ready.</p>' +
   '<p>Destroy ships to earn credits. Tap a tower to upgrade or sell it. Use Cannon on groups, Cryo to slow, and Tesla to hit several targets.</p>' +
   '<p><b>Swarm (S)</b> sends the same fleet closer together. Destroy <b>' + RULES.swarm.target + '</b> ships with one attack and lose no shields that wave to earn <b>' + RULES.swarm.bonus + ' extra credits</b>. Try a Cannon near a bend.</p>' +
@@ -412,6 +410,7 @@ document.addEventListener('keydown', event => {
     return
   }
   if (event.code === 'KeyS') byId('swarm').click()
+  if (event.code === 'KeyM') chooseSector()
   if (event.code === 'KeyQ' && !drag) byId('strike').click()
   if (event.key === 'Escape') { stopDrag(); clearSelection() }
   if (/^[1-4]$/.test(event.key)) choose(types[Number(event.key) - 1])
@@ -458,13 +457,16 @@ function step() {
 function results(won) {
   const endless = state.wave > RULES.waves.length
   const actions = [['Play again', restart]]
+  const next = sectorKeys[sectorKeys.indexOf(state.sector)+1]
+  if (won && next) actions.unshift(['Play ' + RULES.sectors[next].name, () => newSector(next)])
   if (won) actions.push(['Continue in endless mode', continueRun])
   popup(won ? 'Sector secured!' : endless ? 'Endless run complete' : 'Base overrun',
     '<p>Wave <b>' + state.wave + '</b> · <b>' + state.pops + '</b> ships down · <b>' + state.lives + '</b> shields left</p>' +
     '<p>Best shot · <b>' + state.bestShot + '</b> in one attack</p>' +
-    (won ? '<p>Vega Rift is safe! Keep your towers and shields in endless mode. Each new fleet has more armor.</p>' :
+    (won ? '<p>' + Game.sector(state).name + ' is safe! Keep your towers in endless mode or start fresh.</p>' :
       '<p>Try a Cryo tower near a bend. Its slowdown gives your other towers more time to fire.</p>'),
     actions)
+  if (won) showGoals(state,true)
 }
 
 let last = null

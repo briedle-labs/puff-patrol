@@ -20,7 +20,7 @@ function stars(c, w, h, count) {
   c.globalAlpha = 1
 }
 
-function paintSky(canvas) {
+function paintSky(canvas, key = 'vega') {
   const w = innerWidth, h = innerHeight
   const scale = Math.min(2, devicePixelRatio)
   canvas.width = w * scale
@@ -29,8 +29,11 @@ function paintSky(canvas) {
   c.scale(scale,scale)
   c.fillStyle = '#070b1b'
   c.fillRect(0,0,w,h)
-  glow(c, .1*w, .1*h, .58*w, '#1c3056ac')
-  glow(c, .9*w, .9*h, .66*w, '#32165689')
+  const colors = {
+    vega: ['#1c3056ac','#32165689'], bloom: ['#074451ac','#123c4589'], ember: ['#5b2536ab','#451f2b89']
+  }[key]
+  glow(c, .1*w, .1*h, .58*w, colors[0])
+  glow(c, .9*w, .9*h, .66*w, colors[1])
   stars(c, w, h, Math.floor(w*h/3900))
 }
 
@@ -116,48 +119,68 @@ function crater(c,x,y,r) {
   c.restore()
 }
 
-function track(c) {
+function track(c, lanes, key) {
   const path = new Path2D()
-  const points = RULES.path
-  path.moveTo(...points[0])
-  for (let i=1; i<points.length-1; i++) {
-    path.arcTo(...points[i], ...points[i+1], 37)
+  const [light,rail,road,edge] = {
+    vega: ['#b0eaff','#49d2f5','#354974','#64749f'],
+    bloom: ['#abffe6','#39e7b8','#214a58','#519289'],
+    ember: ['#ffe8bf','#ffaf44','#44445f','#91716c']
+  }[key]
+  for (const points of lanes) {
+    path.moveTo(...points[0])
+    for (let i=1; i<points.length-1; i++) {
+      path.arcTo(...points[i], ...points[i+1], 37)
+    }
+    path.lineTo(...points.at(-1))
   }
-  path.lineTo(...points.at(-1))
   c.save()
   c.translate(0,6)
   shape(c,path,null,'#0d102de0',82)
   c.translate(0,-6)
-  c.shadowColor = '#29c5f8'
-  c.shadowBlur = 22
+  c.shadowColor = rail
+  c.shadowBlur = c.getTransform().a * 11
   shape(c,path,null,'#111933',76)
   c.shadowBlur = 0
-  shape(c,path,null,'#64749f',70)
+  shape(c,path,null,edge,70)
   shape(c,path,null,'#17203e',66)
-  shape(c,path,null,'#49d2f5',60)
+  shape(c,path,null,rail,60)
   shape(c,path,null,'#203359',56)
-  shape(c,path,null,'#354974',48)
+  shape(c,path,null,road,48)
   c.lineCap = 'butt'
   c.setLineDash([2,32])
   shape(c,path,null,'#192b4a80',53)
   c.setLineDash([11,57])
-  shape(c,path,null,'#bcfaff',61)
-  shape(c,path,null,'#354974',54)
+  shape(c,path,null,light,61)
+  shape(c,path,null,road,54)
   c.setLineDash([7,11])
   shape(c,path,null,'#a9c8f358',2.5)
   c.restore()
-  for (const [x,y,a] of [[138,135,0],[180,232,1],[180,348,1],[290,423,0],[402,320,-1],[402,204,-1],[536,123,0],[672,214,1],[672,313,1],[756,378,0]]) {
-    c.save()
-    c.translate(x,y)
-    c.rotate(a*Math.PI/2)
-    shape(c,'M-8 -9L0 0L-8 9M2 -9L10 0L2 9',null,'#a2e6ff',4)
-    c.restore()
+  for (const points of lanes) arrows(c,points,light)
+}
+
+function arrows(c,points,light) {
+  for (let i=1; i<points.length; i++) {
+    const [x,y] = points[i-1]
+    const dx = points[i][0]-x, dy = points[i][1]-y
+    const length = Math.hypot(dx,dy)
+    const first = i === 1 ? 151 : 62
+    const last = length - (i === points.length-1 ? 80 : 47)
+    if (first > last) continue
+    const count = 1 + Math.floor((last-first)/115)
+    for (let j=0; j<count; j++) {
+      const position = (first+(last-first)*(j+.5)/count)/length
+      c.save()
+      c.translate(x + dx*position,y + dy*position)
+      c.rotate(Math.atan2(dy,dx))
+      shape(c,'M-8 -9L0 0L-8 9M2 -9L10 0L2 9',null,light,4)
+      c.restore()
+    }
   }
 }
 
-function reactor(c) {
+function reactor(c,x,y) {
   c.save()
-  c.translate(847,378)
+  c.translate(x,y)
   glow(c,0,0,80,'#26e5ff8a')
   const armor = steel(c)
   shape(c,'M-42 -22L-21 -44H21L42 -22V24L21 46H-21L-42 24Z',armor,ink,4)
@@ -177,46 +200,58 @@ function reactor(c) {
   c.restore()
 }
 
-function landscape() {
-  return surface(900,576,c=>{
-    const rand = randomSequence(3307)
-    c.fillStyle = gradient(c,0,576,'#161440','#38246a','#071832')
-    c.fillRect(0,0,900,576)
-    glow(c,690,5,250,'#405af5a6')
-    stars(c,900,576,760)
-    planet(c)
-    const island = new Path2D('M-10 95L40 73L94 89L135 71L209 66L255 24L315 16L384 47L467 31L501 45L574 30L660 51L700 43L737 66L835 28L920 64V530L843 521L816 563L738 568L695 605H249L193 564L78 549L46 516L-12 502Z')
-    c.save()
-    c.translate(0,28)
-    shape(c,island,'#0b0c20','#141336',7)
-    c.translate(0,-28)
-    shape(c,island,gradient(c,40,550,'#35305d','#24274c','#272449','#39305b'),'#615689',6)
-    c.clip(island)
-    for(let i=0;i<260;i++) {
-      const x=rand()*900, y=rand()*576
-      c.fillStyle = i%2 ? '#6c528514' : '#0a1c3c17'
-      c.beginPath()
-      c.moveTo(x,y)
-      c.lineTo(x+rand()*110,y+rand()*26)
-      c.lineTo(x+rand()*80,y+rand()*90)
-      c.fill()
+function vegaTerrain(c) {
+  const rand = randomSequence(3307)
+  c.fillStyle = gradient(c,0,576,'#161440','#38246a','#071832')
+  c.fillRect(0,0,900,576)
+  glow(c,690,5,250,'#405af5a6')
+  stars(c,900,576,760)
+  planet(c)
+  const island = new Path2D('M-10 95L40 73L94 89L135 71L209 66L255 24L315 16L384 47L467 31L501 45L574 30L660 51L700 43L737 66L835 28L920 64V530L843 521L816 563L738 568L695 605H249L193 564L78 549L46 516L-12 502Z')
+  c.save()
+  c.translate(0,28)
+  shape(c,island,'#0b0c20','#141336',7)
+  c.translate(0,-28)
+  shape(c,island,gradient(c,40,550,'#35305d','#24274c','#272449','#39305b'),'#615689',6)
+  c.clip(island)
+  for(let i=0;i<260;i++) {
+    const x=rand()*900, y=rand()*576
+    c.fillStyle = i%2 ? '#6c528514' : '#0a1c3c17'
+    c.beginPath()
+    c.moveTo(x,y)
+    c.lineTo(x+rand()*110,y+rand()*26)
+    c.lineTo(x+rand()*80,y+rand()*90)
+    c.fill()
+  }
+  for(let i=0;i<2200;i++) {
+    const x=rand()*900, y=rand()*576, r=rand()**3*2+.4
+    oval(c,x,y,r,r*.64,i%2 ? '#baaff52b' : '#15102b66')
+  }
+  for(const args of [[70,350,30],[228,514,23],[300,214,30],[315,244,9],[531,322,23],[614,216,12],[476,394,13],[570,485,37],[616,514,13],[836,214,23],[832,480,14],[216,105,11]]) crater(c,...args)
+  for (let i=0; i<85; i++) boulder(c,rand()*900,rand()*576,rand()*9+3)
+  c.restore()
+  for(const [x,y,r] of [[9,463,52],[36,500,35],[70,532,32],[170,547,44],[320,554,37],[753,545,43],[809,531,53],[873,516,41],[880,84,41],[839,62,28],[216,76,23],[338,49,34],[590,55,26],[715,69,34],[597,303,24],[273,362,25],[24,291,28],[474,485,26],[853,273,27]]) {
+    boulder(c,x,y,r)
+    boulder(c,x+r*.74,y+r*.33,r*.55)
+  }
+}
+
+function landscape(key = 'vega', scale = 2) {
+  const map = RULES.sectors[key]
+  return surface(900,576,c => {
+    if (key === 'bloom') bloomTerrain(c)
+    else if (key === 'ember') emberTerrain(c)
+    else vegaTerrain(c)
+    track(c,map.paths,key)
+    if (key === 'vega') {
+      for (const args of [[28,433,1.3],[124,537,.8,true],[266,541,1.05],[324,379,.83,true],[247,248,.52],[347,77,.75],[477,75,.6,true],[569,300,1.18],[502,530,.78,true],[800,517,1.4],[870,319,.88,true],[848,119,1.14],[29,226,.7,true],[634,554,.55]]) crystals(c,...args)
     }
-    for(let i=0;i<2200;i++) {
-      const x=rand()*900, y=rand()*576, r=rand()**3*2+.4
-      oval(c,x,y,r,r*.64,i%2 ? '#baaff52b' : '#15102b66')
+    for (const path of map.paths) {
+      const y = path[0][1]
+      glow(c,12,y,68,'#ff188caa')
+      oval(c,6,y,20,48,'#8c2cb2','#ff57d0',5)
+      oval(c,6,y,15,42,'#ff77f9','#ffecff',3)
     }
-    for(const args of [[70,350,30],[228,514,23],[300,214,30],[315,244,9],[531,322,23],[614,216,12],[476,394,13],[570,485,37],[616,514,13],[836,214,23],[832,480,14],[216,105,11]]) crater(c,...args)
-    for (let i=0; i<85; i++) boulder(c,rand()*900,rand()*576,rand()*9+3)
-    c.restore()
-    for(const [x,y,r] of [[9,463,52],[36,500,35],[70,532,32],[170,547,44],[320,554,37],[753,545,43],[809,531,53],[873,516,41],[880,84,41],[839,62,28],[216,76,23],[338,49,34],[590,55,26],[715,69,34],[597,303,24],[273,362,25],[24,291,28],[474,485,26],[853,273,27]]) {
-      boulder(c,x,y,r)
-      boulder(c,x+r*.74,y+r*.33,r*.55)
-    }
-    track(c)
-    for (const args of [[28,433,1.3],[124,537,.8,true],[266,541,1.05],[324,379,.83,true],[247,248,.52],[347,77,.75],[477,75,.6,true],[569,300,1.18],[502,530,.78,true],[800,517,1.4],[870,319,.88,true],[848,119,1.14],[29,226,.7,true],[634,554,.55]]) crystals(c,...args)
-    glow(c,12,135,68,'#ff188caa')
-    oval(c,6,135,20,48,'#8c2cb2','#ff57d0',5)
-    oval(c,6,135,15,42,'#ff77f9','#ffecff',3)
-    reactor(c)
-  })
+    reactor(c,...map.paths[0].at(-1))
+  },scale)
 }
