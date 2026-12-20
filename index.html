@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#080e23">
-  <title>Xeno Watch · Tower Defense</title>
+  <title>Saucer Siege · Tower Defense</title>
+  <meta name="description" content="Defend three planets from alien fleets. Build towers, evolve your weapons and challenge a friend in Saucer Siege.">
+  <meta property="og:title" content="Saucer Siege · Tower Defense">
+  <meta property="og:description" content="Three alien worlds. Thirty waves each. Play in your browser and build your own version.">
+  <meta property="og:image" content="https://briedle-labs.github.io/saucer-siege/preview.png">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script defer src="rules.js"></script>
@@ -22,6 +26,8 @@
   <script defer src="sectors.js"></script>
   <script defer src="controls.js"></script>
   <script defer src="tech.js"></script>
+  <script defer src="presets.js"></script>
+  <script defer src="invite.js"></script>
   <script defer src="workshop.js"></script>
   <script defer src="blitz-ui.js"></script>
   <script defer src="campaign.js"></script>
@@ -33,7 +39,7 @@
   <canvas id="sky" aria-hidden="true"></canvas>
   <main>
     <header>
-      <h1><span id="logo"></span><span class="wordmark">Xeno<span>Watch</span><small>Tower Defense</small></span></h1>
+      <h1><span id="logo"></span><span class="wordmark">Saucer<span>Siege</span><small>Tower Defense</small></span></h1>
       <div class="hud">
         <span title="Base shields" aria-label="Base shields"><i data-art="heart"></i><b id="lives"></b></span>
         <span title="Credits" aria-label="Credits"><i data-art="coin"></i><b id="gold"></b></span>
@@ -95,7 +101,7 @@
       </div>
       <div class="tools">
         <button id="download" hidden aria-label="Download game" title="Save one HTML file for offline play"><svg viewBox="0 0 24 24"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg><span>Download game</span></button>
-        <button id="invite" aria-label="Challenge a friend" title="Challenge a friend" hidden><svg viewBox="0 0 24 24"><path d="M14 4h6v6M19 5l-8 8m-1-8H4v15h15v-6"/></svg><span>Challenge a friend</span></button>
+        <button id="invite" aria-label="Invite a friend" title="Invite a friend"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-4M9 14l6 4"/></svg><span>Share</span></button>
         <button id="remix" aria-label="Make it yours" title="Make it yours"><svg viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg><span>Make it yours</span></button>
       </div>
     </footer>

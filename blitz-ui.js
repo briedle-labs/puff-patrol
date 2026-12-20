@@ -1,7 +1,9 @@
 function setBlitzMode(active) {
   document.querySelector('main').classList.toggle('blitz',active)
   byId('blitz').hidden = active
-  byId('invite').hidden = !active
+  const invite = byId('invite')
+  invite.title = active ? 'Challenge a friend' : 'Invite a friend'
+  invite.setAttribute('aria-label',invite.title)
   byId('remix').hidden = active
   byId('waveLabel').textContent = active ? 'Score' : 'Wave'
   byId('kitIcon').hidden = !active

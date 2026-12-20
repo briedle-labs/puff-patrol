@@ -79,7 +79,7 @@ async function downloadGame(button, settings, notice = toast) {
   try {
     const link = document.createElement('a')
     link.href = URL.createObjectURL(await offlineGame(settings))
-    link.download = settings ? 'Xeno Watch - Remix.html' : 'Xeno Watch.html'
+    link.download = settings ? 'Saucer Siege - Remix.html' : 'Saucer Siege.html'
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href),30000)
     notice('Open ' + link.download + ' to play offline.')
