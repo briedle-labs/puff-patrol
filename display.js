@@ -1,3 +1,5 @@
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+
 function buildPad(active) {
   return surface(90,90,c=>{
     c.translate(45,45)
@@ -53,7 +55,8 @@ function battlefield(canvas) {
         aim[event.pad] = {angle, time}
         effects.push({...event, age:0, type, start, duration:.18})
       } else {
-        effects.push({...event, age:0, duration:event.kind === 'combo' ? 1.05 : .51})
+        const finale = event.kind === 'pop' && event.type === 'boss'
+        effects.push({...event, age:0, duration:finale ? 1.35 : event.kind === 'combo' ? 1.05 : .51})
       }
     }
   }
@@ -77,7 +80,7 @@ function battlefield(canvas) {
       c.fillStyle = color
       c.fillText(text,left,top+1)
     } else if (kind === 'strike') {
-      const r = RULES.strike.radius * Math.min(1, t*2.3)
+      const r = e.radius * Math.min(1, t*2.3)
       const laser = new Path2D()
       laser.moveTo(x+48,-20)
       laser.lineTo(x,y)
@@ -102,10 +105,37 @@ function battlefield(canvas) {
       shape(c,beam,null,'#ffffff',1.4)
       glow(c,start.x,start.y,16,beams[type]+'b0')
       if (type === 'cannon' || type === 'frost') {
-        const r = (RULES.towers[type].splash || 30)*t
+        const r = (e.radius || 30)*t
         oval(c,x,y,r,r,beams[type]+'33',beams[type],2)
       }
       glow(c,x,y,21,beams[type])
+    } else if (kind === 'barrier' || kind === 'break') {
+      const r = kind === 'barrier' ? 120-73*t : 48+95*t
+      c.globalAlpha = 1-t
+      oval(c,x,y,r,r,'#76efff12','#6af8ff',5)
+      for (let i=0;i<14;i++) {
+        const angle = i * Math.PI / 7
+        c.save()
+        c.translate(x+r*Math.cos(angle),y+r*Math.sin(angle))
+        c.rotate(angle+t*5)
+        shape(c,'M-5 -8L7 0L0 8Z','#9efaff')
+        c.restore()
+      }
+    } else if (kind === 'pop' && type === 'boss' && !reducedMotion.matches) {
+      glow(c,x,y,160*(1-t)+2,'#ffd7ffb0')
+      for (let i=0;i<3;i++) {
+        const r = (140 + i*42) * Math.sqrt(t)
+        oval(c,x,y,r,r*.65,null,['#fff','#f08eff','#77edff'][i],6*(1-t))
+      }
+      for (let i=0;i<48;i++) {
+        const angle=i*2.4, d=(100+i%7*47)*t
+        c.save()
+        c.translate(x+d*Math.cos(angle),y+d*Math.sin(angle)+94*t*t)
+        c.rotate(angle+8*t)
+        c.fillStyle = ['#f08eff','#fff5a3','#b7ff62','#61dafa'][i%4]
+        c.fillRect(-4,-2,11,5)
+        c.restore()
+      }
     } else {
       const color = kind==='leak' ? '#ff507d' : kind==='build' ? '#abff75' : '#ffdc72'
       const r = 12+34*t
@@ -135,7 +165,7 @@ function battlefield(canvas) {
     stamp(Art[type],x,y-5+Math.sin(time*3+x*.04)*2,size)
   }
 
-  function draw(s,focus,choice,dt,aiming) {
+  function draw(s,focus,choice,dt,aiming,aimPoint) {
     time += dt
     c.clearRect(0,0,900,576)
     if (s.swarm && s.phase === 'running') {
@@ -145,7 +175,7 @@ function battlefield(canvas) {
     const selected = s.towers[focus] || (choice && {type:choice,level:1})
     if (focus != null && selected) {
       const [x,y] = RULES.pads[focus]
-      const r = Game.stats(selected).range
+      const r = Game.stats(selected,s).range
       const color = beams[selected.type]
       oval(c,x,y,r,r,color+'20',color,2)
     }
@@ -159,6 +189,10 @@ function battlefield(canvas) {
           c.globalAlpha=1
         }
         return
+      }
+      if (s.boost>0) {
+        glow(c,x,y,64,'#ffe06775')
+        oval(c,x,y,40,40,null,'#ffcb54',3)
       }
       if (i===focus) oval(c,x,y,37,37,'#172645',beams[tower.type],3)
       const gun = guns[tower.type]
@@ -179,10 +213,18 @@ function battlefield(canvas) {
         oval(c,x+10*(n-(tower.level-1)/2),y+27,4.5,4.5,beams[tower.type],ink,1.7)
       }
     })
-    const target = Game.strikeTarget(s)
-    if (target && aiming) {
+    const target = aiming && Game.strikeTarget(s,aimPoint)
+    if (target) {
       const {x,y} = target
-      const r = RULES.strike.radius
+      const r = s.weapon.radius
+      if (aimPoint) {
+        const shade = new Path2D()
+        shade.rect(0,0,900,576)
+        shade.moveTo(x+r,y)
+        shade.arc(x,y,r,0,Math.PI*2)
+        c.fillStyle = '#090c2385'
+        c.fill(shade,'evenodd')
+      }
       oval(c,x,y,r,r,'#ff57ee2e','#ffa0f6',2)
       c.save()
       c.translate(x,y)
@@ -195,8 +237,24 @@ function battlefield(canvas) {
     for (const enemy of s.enemies) {
       const {type,x,y,hp,maxHp,chill} = enemy
       const boss = type==='boss'
+      if (boss) {
+        const halo = 61 + Math.sin(time*4)*4
+        glow(c,x,y,halo,'#f05bff80')
+        oval(c,x,y+8,43,14,null,'#f39cfdab',3)
+      }
       if (chill>0) oval(c,x,y,boss ? 44 : 26,boss ? 39 : 23,'#70f5ff40',beams.frost,2)
       ship(type,x,y)
+      if (enemy.barrier) {
+        c.save()
+        c.translate(x,y-4)
+        c.rotate(reducedMotion.matches ? 0 : time*.65)
+        oval(c,0,0,48,48,'#68faff35','#5ceeff',3)
+        for (let i=0;i<6;i++) {
+          shape(c,'M-18 -48L0 -53L18 -48',null,'#d7ffff',4)
+          c.rotate(Math.PI/3)
+        }
+        c.restore()
+      }
       if (hp < maxHp || boss) {
         const w=boss ? 72 : 32, top=y-(boss ? 55 : 36)
         c.fillStyle=ink

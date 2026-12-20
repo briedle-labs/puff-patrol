@@ -1,5 +1,6 @@
 const Game = (() => {
   const rules = typeof module === 'undefined' ? RULES : require('./rules.js')
+  const tech = rules.tech
   const route = rules.path.slice(1).map(([endX, endY], i) => {
     const [x, y] = rules.path[i]
     const dx = endX - x, dy = endY - y
@@ -9,9 +10,34 @@ const Game = (() => {
   function newGame() {
     return {
       phase: 'ready', gold: rules.gold, lives: rules.lives, wave: 0, pops: 0, charge: 0,
-      swarm: false, entryLives: rules.lives, bestShot: 0, waveBest: 0,
+      swarm: false, waveDamage: 0, bestShot: 0, waveBest: 0,
+      tech: [], weapon: { ...rules.strike }, boost: 0,
       towers: rules.pads.map(() => null), enemies: [], queue: [], delay: 0
     }
+  }
+
+  function offer(s) {
+    const draft = rules.drafts[s.tech.length]
+    return s.phase === 'ready' && draft && s.wave >= draft.wave ? draft : null
+  }
+
+  function repair(s) {
+    if (s.tech.includes('repair')) s.lives = Math.min(rules.lives, s.lives + tech.repair.shields)
+  }
+
+  function discover(s, id) {
+    if (!offer(s)?.choices.includes(id)) return false
+    s.tech.push(id)
+    if (id === 'repair') repair(s)
+    if (id === 'battery') {
+      s.weapon.charge = tech.battery.charge
+      s.charge = Math.min(s.charge, s.weapon.charge)
+    }
+    if (id === 'nova') {
+      s.weapon.radius += tech.nova.extraRadius
+      s.weapon.damage += tech.nova.extraDamage
+    }
+    return true
   }
 
   function continueEndless(s) {
@@ -32,7 +58,7 @@ const Game = (() => {
     const groups = wavePlan(s.wave + 1)
     s.queue = groups.flatMap(group => Array(group.count).fill(group))
     s.swarm = swarm
-    s.entryLives = s.lives
+    s.waveDamage = 0
     s.waveBest = 0
     s.delay = 0
     s.wave++
@@ -41,20 +67,33 @@ const Game = (() => {
     return true
   }
 
-  function range({ type, level }) {
-    return rules.towers[type].range + 12 * (level - 1)
+  function range({ type, level }, s) {
+    const bonus = s?.tech.includes('scope') ? tech.scope.extraRange : 0
+    return rules.towers[type].range + 12 * (level - 1) + bonus
   }
 
-  function stats(tower) {
+  function stats(tower, s) {
     const { type, level } = tower
     const base = rules.towers[type]
-    return {
+    const shot = {
       ...base,
-      range: range(tower),
+      range: range(tower, s),
       damage: base.damage[level - 1],
       upgrade: level < 3 ? base.cost : null,
       sell: Math.floor(base.cost * level * 0.75)
     }
+    if (s?.tech.includes('split')) {
+      if (type === 'dart') shot.targets = tech.split.pulseTargets
+      if (type === 'storm') shot.chain += tech.split.extraJumps
+    }
+    if (s?.tech.includes('winter')) {
+      if (type === 'cannon') {
+        shot.slow = tech.winter.chill
+        shot.duration = tech.winter.duration
+      }
+      if (type === 'frost') shot.chillRadius = tech.winter.radius
+    }
+    return shot
   }
 
   function canEdit(s, pad) {
@@ -113,22 +152,52 @@ const Game = (() => {
     return inView(enemy) && (enemy.x - x) ** 2 + (enemy.y - y) ** 2 <= radius ** 2
   }
 
+  function chill(enemy, shot) {
+    if (enemy.chill > 0 && enemy.slow > shot.slow) return
+    enemy.chill = shot.duration
+    enemy.slow = shot.slow
+  }
+
   function hit(s, enemy, shot, events) {
-    enemy.hp -= shot.damage
-    if (shot.slow) {
-      enemy.chill = shot.duration
-      enemy.slow = shot.slow
+    let damage = shot.damage
+    if (enemy.chill > 0 && s.tech.includes('shatter')) damage *= 1 + tech.shatter.extraDamage
+    if ((enemy.type === 'green' || enemy.type === 'boss') && s.tech.includes('pierce')) {
+      damage *= 1 + tech.pierce.extraDamage
     }
+    damage = Math.round(damage)
+    if (enemy.barrier > 0) {
+      if (shot === s.weapon) enemy.barrier = 0
+      else {
+        const blocked = Math.min(enemy.barrier, damage)
+        enemy.barrier -= blocked
+        damage -= blocked
+      }
+      if (!enemy.barrier) events.push({ kind:'break', x:enemy.x, y:enemy.y })
+    }
+    const before = enemy.hp
+    enemy.hp -= damage
+    const barrier = rules.enemies[enemy.type].barrier
+    if (barrier && before > enemy.maxHp / 2 && enemy.hp <= enemy.maxHp / 2 && enemy.hp > 0) {
+      enemy.barrier = barrier
+      s.charge = s.weapon.charge
+      events.push({ kind:'barrier', x:enemy.x, y:enemy.y })
+    }
+    if (shot.slow) chill(enemy, shot)
     if (enemy.hp > 0) return
     const { type, x, y } = enemy
-    if (shot !== rules.strike) s.charge = Math.min(rules.strike.charge, s.charge + 1)
+    if (shot !== s.weapon) s.charge = Math.min(s.weapon.charge, s.charge + 1)
     s.pops++
     s.gold += rules.enemies[type].gold
     events.push({ kind: 'pop', type, x, y })
   }
 
-  function strikeTarget(s) {
-    if (s.phase === 'running' && s.charge >= rules.strike.charge) return s.enemies.find(inView)
+  function strikeTarget(s, aim) {
+    if (s.phase !== 'running' || s.charge < s.weapon.charge) return
+    if (aim === undefined) {
+      return s.enemies.find(e => e.barrier && inView(e)) || s.enemies.find(inView)
+    }
+    if (aim && Number.isFinite(aim.x) && Number.isFinite(aim.y) &&
+        aim.x >= 0 && aim.x <= 900 && aim.y >= 0 && aim.y <= 576) return aim
   }
 
   function recordShot(s, before, target, events) {
@@ -140,36 +209,45 @@ const Game = (() => {
   }
 
   function swarmBonus(s) {
-    return s.swarm && s.waveBest >= rules.swarm.target && s.lives === s.entryLives
+    return s.swarm && s.waveBest >= rules.swarm.target && s.waveDamage === 0
       ? rules.swarm.bonus : 0
   }
 
-  function strikeTargets(s) {
-    const target = strikeTarget(s)
+  function strikeTargets(s, aim) {
+    const target = strikeTarget(s, aim)
     if (!target) return []
-    return s.enemies.filter(e => within(e, target.x, target.y, rules.strike.radius))
+    return s.enemies.filter(e => within(e, target.x, target.y, s.weapon.radius))
   }
 
-  function strike(s) {
-    const targets = strikeTargets(s)
+  function strike(s, aim) {
+    const targets = strikeTargets(s, aim)
     if (!targets.length) return []
-    const { x, y } = targets[0]
-    const events = [{ kind: 'strike', x, y }]
+    const { x, y } = strikeTarget(s, aim)
+    const events = [{ kind: 'strike', x, y, radius: s.weapon.radius }]
     s.charge = 0
+    if (s.tech.includes('drive')) s.boost = tech.drive.duration
     const before = s.pops
-    for (const enemy of targets) hit(s, enemy, rules.strike, events)
-    recordShot(s, before, targets[0], events)
+    for (const enemy of targets) hit(s, enemy, s.weapon, events)
+    recordShot(s, before, { x, y }, events)
     s.enemies = s.enemies.filter(enemy => enemy.hp > 0)
     return events
   }
 
   function fire(s, pad, tower, events) {
     const [x, y] = rules.pads[pad]
-    const radius = range(tower)
+    const radius = range(tower, s)
     const first = s.enemies.find(e => within(e, x, y, radius))
     if (!first) return
-    const shot = stats(tower)
+    const shot = stats(tower, s)
     let targets = [first]
+    if (shot.targets) {
+      targets = s.enemies.filter(e => within(e, x, y, radius)).slice(0, shot.targets)
+    }
+    if (shot.chillRadius) {
+      for (const enemy of s.enemies) {
+        if (enemy !== first && within(enemy, first.x, first.y, shot.chillRadius)) chill(enemy, shot)
+      }
+    }
     if (shot.splash) {
       targets = s.enemies.filter(e => within(e, first.x, first.y, shot.splash))
     }
@@ -187,9 +265,9 @@ const Game = (() => {
     let from = null
     for (const enemy of targets) {
       const { x, y } = enemy
-      if (enemy === first || shot.chain) {
-        events.push({ kind: 'shot', pad, x, y, from })
-        from = { x, y }
+      if (enemy === first || shot.chain || shot.targets) {
+        events.push({ kind: 'shot', pad, x, y, from, radius: shot.splash || shot.chillRadius })
+        if (shot.chain) from = { x, y }
       }
       hit(s, enemy, shot, events)
     }
@@ -217,6 +295,7 @@ const Game = (() => {
     s.enemies = s.enemies.filter(enemy => {
       if (move(enemy, dt)) return true
       const { type, x, y } = enemy
+      s.waveDamage += rules.enemies[type].lives
       s.lives = Math.max(0, s.lives - rules.enemies[type].lives)
       events.push({ kind: 'leak', type, x, y })
       return false
@@ -228,20 +307,25 @@ const Game = (() => {
 
     s.enemies.sort(closestToBaseFirst)
     const before = s.pops
+    const reload = dt * (s.boost > 0 ? tech.drive.speed : 1)
+    s.boost = Math.max(0, s.boost - dt)
     s.towers.forEach((tower, pad) => {
       if (!tower) return
-      if (tower.cooldown > 0) tower.cooldown -= dt
+      if (tower.cooldown > 0) tower.cooldown -= reload
       if (tower.cooldown <= 0) fire(s, pad, tower, events)
     })
     if (s.pops !== before) s.enemies = s.enemies.filter(enemy => enemy.hp > 0)
     if (s.queue.length === 0 && s.enemies.length === 0) {
+      s.boost = 0
       s.gold += rules.waveBonus + swarmBonus(s)
+      repair(s)
       s.phase = s.wave === rules.waves.length ? 'won' : 'ready'
     }
     return events
   }
 
-  return { newGame, start, continueEndless, wavePlan, build, upgrade, sell, stats, strikeTarget, strikeTargets, strike, swarmBonus, tick }
+  return { newGame, start, continueEndless, wavePlan, build, upgrade, sell, stats,
+    offer, discover, strikeTarget, strikeTargets, strike, swarmBonus, tick }
 })()
 
 if (typeof module !== 'undefined') module.exports = Game

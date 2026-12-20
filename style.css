@@ -98,7 +98,26 @@ body:has(dialog[open]) #incoming canvas { animation-play-state: paused }
   border: none; border-radius: 50%; background: none;
 }
 #toast { position: absolute; top: 4%; left: 50%; translate: -50% 0; border-radius: 2em; color: white; font-size: clamp(13px,1.45cqw,24px); text-align: center; max-width: 93%; width: max-content; pointer-events: none; background: #09112beb; border: 1px solid #a4c3ff75; padding: .56em 1em }
-#toast:empty { display: none }
+#toast:empty,#drive:empty { display: none }
+#bossMeter,#drive,#tech,#targetCount {
+  position: absolute; left: 50%; top: 2%; translate: -50% 0;
+  display: flex; align-items: center; justify-content: center; gap: .6em;
+  font-size: clamp(12px,1.42cqw,24px); font-weight: 800; border-radius: 2em;
+  background: #120f2de8; border: 1px solid #d284f5; padding: .38em 1em;
+  white-space: nowrap; box-shadow: 0 3px 10px #070d2688; pointer-events: none;
+}
+#bossMeter { width: clamp(182px,43%,420px); padding: .2em .65em; text-shadow: 0 1px 3px #44063d;
+  border-color: #fe99ed; background: linear-gradient(90deg,#a22d88 var(--health),#210d32eb var(--health)) }
+#bossMeter i { width: 1.85em }
+#bossHealth { min-width: 3ch; font-variant-numeric: tabular-nums }
+#bossMeter.barrier { border-color: #93efff; background: linear-gradient(90deg,#126691 var(--health),#0a1b35 var(--health)); text-shadow: 0 1px 2px #04132a }
+#strike.breaker:enabled { color: #dfffff; background: #145e89; border-color: #61f6ff; box-shadow: 0 0 14px #50f7ff75 }
+#strike.breaker svg { color: #96fff7 }
+#targetCount { color: #fff; border-color: #ff95ff; background: #531b62f2 }
+#drive { color: #ffe775; border-color: #ffcd69; top: auto; bottom: 2%; font-size: clamp(11px,1.2cqw,20px) }
+#tech { color: var(--lime); border-color: currentColor; pointer-events: auto; min-height: 32px }
+#tech::before { content: '✦'; color: #ffda63 }
+#board:has(#tech:not([hidden]),#targetCount:not([hidden]),#bossMeter:not([hidden])) #toast { display: none }
 aside {
   flex: 1; min-width: 0; display: flex; flex-direction: column;
   padding: 1.1cqw; gap: .74cqw; font-size: 1.48cqw;
@@ -141,6 +160,7 @@ kbd { font: 700 .71em/1.44 Oxanium,sans-serif; border: 1px solid #465575; border
 #strike {
   flex: 1; gap: .38em; height: 100%; font-size: .81em; font-weight: 700;
   background: linear-gradient(90deg,#593786 var(--power),#1e2141 var(--power)); border-color: #64498b; color: #e3c9ff;
+  touch-action: none; user-select: none; -webkit-user-select: none;
 }
 #strike:enabled { border-color: #f5bfff; box-shadow: 0 0 14px #bc45fd55; color: white }
 #strike svg { color: #f3a4ff }
@@ -172,7 +192,7 @@ footer { padding: 1.12cqw .35cqw 0; gap: 1cqw; font-size: clamp(13px,1.14cqw,17p
 .tools { gap: 1.24em }
 .tools button { color: #cfddf8; border: none; background: none; white-space: nowrap; min-height: 34px }
 .tools svg { color: var(--lime) }
-dialog { padding: 27px; width: min(460px,93vw); border-radius: 24px; color: #f2f6ff }
+dialog { padding: 27px; width: min(460px,93vw); max-height: 94svh; border-radius: 24px; color: #f2f6ff; overscroll-behavior: contain }
 dialog::backdrop { background: #030718bd; backdrop-filter: blur(5px) }
 dialog h2 { font-size: 27px; margin-bottom: 18px }
 #close { position: absolute; top: 15px; right: 15px }
@@ -183,6 +203,43 @@ dialog h2 { font-size: 27px; margin-bottom: 18px }
 .badge { justify-content: center; gap: 1em }
 .badge canvas { width: 60px }
 .badge canvas:only-child { width: 114px }
+.draft { width: min(516px,95vw) }
+.draft h2 { margin-bottom: 4px }
+.draft #actions { margin-top: 12px }
+.draft #actions .primary { color: #becfec; background: none; border-color: var(--border); box-shadow: none }
+#research { display: grid; gap: 10px }
+.techCard { text-align: left; gap: 12px; padding: 12px;
+  background: radial-gradient(circle at 9% 30%,color-mix(in srgb,var(--tint) 20%,transparent),transparent 55%),#1b2440;
+  border-color: color-mix(in srgb,var(--tint) 45%,#252e51) }
+.techCard:focus-visible { outline-color: var(--tint) }
+.techCard canvas { width: 16% }
+.techCard>span { flex: 1; font-size: 19px }
+.techCard b { font-weight: 800 }
+.techCard span span { display:block; margin-top: 4px; font: 500 15px/1.35 system-ui,sans-serif; color: #d6e4fa }
+.techCard svg { color: var(--tint) }
+.loadout { display: flex; align-items: center; gap: .8em }
+.loadout canvas { width: 3em }
+@media (max-width: 500px), (max-height: 620px) {
+  dialog { padding: 17px; border-radius: 16px }
+  dialog h2 { font-size: 22px; margin-bottom: 8px }
+  #close { top: 10px; right: 10px }
+  #content p { font-size: 14px; line-height: 1.4 }
+  .techCard { padding: 10px; gap: 10px }
+  .techCard>span { font-size: 17px }
+  .techCard span span { font-size: 14px }
+}
+@media (max-height: 520px) and (min-width: 520px) {
+  .draft { width: min(750px,96vw); text-align: center; padding: 12px 18px }
+  #research { grid-template-columns: repeat(3,1fr) }
+  .draft #content p { margin: 0 0 8px }
+  .techCard { display: flex; flex-direction: column; text-align: center; gap: .3em; align-items: center }
+  .techCard canvas { width: min(15svh,64px) }
+  .techCard>span { font-size: 15px }
+  .techCard span span { font-size: 13px }
+  .techCard svg { display: none }
+  .draft #actions { margin-top: 8px }
+  .draft #actions .primary { padding: .4em }
+}
 @media (max-width: 980px) {
   .desc { font-size: 1.28cqw }
   .card kbd,#strike kbd { display: none }

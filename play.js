@@ -12,7 +12,6 @@ let selected = null
 let choice = null
 let hover = null
 let speed = 1
-let aiming = false
 let audio
 let muted = false
 let toastTimer
@@ -105,10 +104,10 @@ function updateHud() {
     byId('start').style.setProperty('--progress', (1 - left / total) * 100 + '%')
     byId('startText').textContent = left + ' left'
   }
-  const ready = state.charge >= RULES.strike.charge
-  byId('strike').style.setProperty('--power', state.charge / RULES.strike.charge * 100 + '%')
+  const ready = state.charge >= state.weapon.charge
+  byId('strike').style.setProperty('--power', state.charge / state.weapon.charge * 100 + '%')
   if (!ready || state.phase !== 'running') {
-    byId('charge').textContent = ready ? 'Ready' : state.charge + '/' + RULES.strike.charge
+    byId('charge').textContent = ready ? 'Ready' : state.charge + '/' + state.weapon.charge
   }
   const swarm = byId('swarm')
   swarm.classList.toggle('bonus', state.phase === 'running' && Game.swarmBonus(state) > 0)
@@ -126,8 +125,8 @@ function price(value) {
 }
 
 function showTower(tower) {
-  const stats = Game.stats(tower)
-  const next = stats.upgrade && Game.stats({type: tower.type, level: tower.level + 1})
+  const stats = Game.stats(tower, state)
+  const next = stats.upgrade && Game.stats({type: tower.type, level: tower.level + 1}, state)
   byId('shopTitle').textContent = RULES.towers[tower.type].name + ' · Lv ' + tower.level
   const panel = byId('upgrade')
   panel.innerHTML = '<div class="portrait"></div><p></p><p></p>'
@@ -166,6 +165,7 @@ function swarmGoal() {
 
 function refresh() {
   requestDraw()
+  byId('tech').hidden = !Game.offer(state)
   const tower = state.towers[selected]
   byId('shop').hidden = !!tower
   byId('upgrade').hidden = !tower
@@ -174,6 +174,16 @@ function refresh() {
   if (tower) showTower(tower)
   else byId('upgrade').replaceChildren()
   for (const type of types) byId(type).setAttribute('aria-pressed', choice === type)
+  const traits = { ...descriptions }
+  if (state.tech.includes('split')) {
+    traits.dart = 'Multi-shot'
+    traits.storm = 'Longer chain'
+  }
+  if (state.tech.includes('winter')) {
+    traits.cannon = 'Blast + slow'
+    traits.frost = 'Group chill'
+  }
+  for (const type of types) byId(type).querySelector('.desc').textContent = traits[type]
   state.towers.forEach((t, i) => {
     const name = t ? RULES.towers[t.type].name + ', level ' + t.level : 'Empty'
     byId('pad' + i).setAttribute('aria-label', name + ' site ' + (i + 1))
@@ -185,14 +195,14 @@ function refresh() {
   byId('swarm').title = ready ? swarmGoal() + ' (S)' : 'Most ships destroyed by one shot this wave'
   byId('startText').textContent = ready ? 'Start wave' : 'In progress'
   let hint = 'Drag a tower to a +, or tap both to build.'
-  if (tower) hint = descriptions[tower.type] + ' · Tap the tower again to close.'
-  else if (choice) hint = descriptions[choice] + ' · Pick a + to place your ' + RULES.towers[choice].name + '.'
+  if (tower) hint = traits[tower.type] + ' · Tap the tower again to close.'
+  else if (choice) hint = traits[choice] + ' · Pick a + to place your ' + RULES.towers[choice].name + '.'
   else if (selected !== null) hint = 'Choose a tower for the highlighted spot.'
-  else if (!ready) hint = state.swarm ? swarmGoal() : 'Fire an orbital strike when ships bunch up at a bend.'
+  else if (!ready) hint = state.swarm ? swarmGoal() : 'Drag a charged strike to aim, or tap to hit the leader.'
   else if (state.wave) {
     const bonus = Game.swarmBonus(state)
     hint = 'Best shot ×' + state.waveBest + ' · ' +
-      (state.lives === state.entryLives ? 'Perfect shields' : (state.entryLives - state.lives) + ' shields lost')
+      (!state.waveDamage ? 'Perfect shields' : state.waveDamage + ' shields lost')
     if (bonus) hint += ' · Swarm bonus +' + bonus
   } else if (state.towers.some(Boolean)) hint = swarmGoal()
   byId('hint').textContent = hint
@@ -230,67 +240,6 @@ function selectPad(index) {
   refresh()
 }
 
-let drag = null
-function stopDrag() {
-  if (!drag) return
-  drag.ghost.remove()
-  drag = null
-  hover = null
-  requestDraw()
-}
-
-function enablePlacement(card, type) {
-  let press, moved
-  card.onclick = e => {
-    if (!e.detail || !moved) choose(type)
-  }
-  card.onpointerdown = e => {
-    if (!e.isPrimary || e.button !== 0) return
-    moved = false
-    if (RULES.towers[type].cost > state.gold) return
-    press = e
-    card.setPointerCapture(e.pointerId)
-  }
-  card.onpointermove = e => {
-    if (press?.pointerId !== e.pointerId) return
-    if (!moved) {
-      if (Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) < 7) return
-      moved = true
-      const ghost = icon(type)
-      ghost.id = 'ghost'
-      document.body.append(ghost)
-      drag = { type, ghost, pad: null }
-    }
-    if (!drag) return
-    const rect = byId('board').getBoundingClientRect()
-    const scale = rect.width / 900
-    const x = e.clientX - rect.left, y = e.clientY - rect.top
-    const pad = RULES.pads.findIndex(([px, py], i) => !state.towers[i] &&
-      Math.hypot(px*scale - x, py*scale - y) <= Math.max(23, 47*scale))
-    drag.pad = pad < 0 ? null : pad
-    drag.ghost.hidden = drag.pad !== null
-    drag.ghost.style.width = Math.max(50, 82*scale) + 'px'
-    drag.ghost.style.left = e.clientX + 'px'
-    drag.ghost.style.top = e.clientY + 'px'
-    requestDraw()
-  }
-  card.onpointerup = e => {
-    if (press?.pointerId !== e.pointerId) return
-    if (drag?.pad != null && !modal.open) build(drag.pad, type)
-    press = null
-    stopDrag()
-  }
-  card.onlostpointercapture = card.onpointercancel = () => {
-    press = null
-    stopDrag()
-  }
-}
-
-function hoverPad(index) {
-  hover = index
-  requestDraw()
-}
-
 function setup() {
   paintSky(byId('sky'))
   window.addEventListener('resize', () => paintSky(byId('sky')))
@@ -307,7 +256,7 @@ function setup() {
     button.querySelector('.desc').textContent = descriptions[type]
     button.querySelector('.details').append(price(RULES.towers[type].cost))
     button.querySelector('kbd').textContent = i + 1
-    enablePlacement(button, type)
+    dragFrom(button, type, () => choose(type))
     byId('shop').append(button)
   })
   RULES.pads.forEach(([x, y], i) => {
@@ -326,6 +275,7 @@ function setup() {
   byId('cancel').onclick = clearSelection
   byId('start').onclick = () => launchWave(false)
   byId('swarm').onclick = () => launchWave(true)
+  byId('tech').onclick = chooseTech
   function launchWave(swarm) {
     if (!state.towers.some(Boolean)) {
       if (types.some(type => RULES.towers[type].cost <= state.gold)) return toast('Build a tower on a + first')
@@ -338,19 +288,7 @@ function setup() {
     chime(boss ? [196,147,98] : [392,523])
     clearSelection()
   }
-  const strike = byId('strike')
-  strike.onpointerenter = () => aiming = true
-  strike.onpointerleave = () => aiming = false
-  strike.onclick = () => {
-    const events = Game.strike(state)
-    if (!events.length) return toast('Waiting for a target')
-    field.animate(events, state)
-    note(900, .48, .06)
-    note(185, .62, .2)
-    const hits = events.filter(e => e.kind === 'pop').length
-    if (hits > 1) toast('Direct hit! ' + hits + ' ships down')
-    updateHud()
-  }
+  enableStrike()
   byId('speed').onclick = () => {
     speed = speed === 3 ? 1 : speed + 1
     byId('speed').textContent = speed + '×'
@@ -371,6 +309,7 @@ function setup() {
 function popup(title, content, buttons) {
   stopDrag()
   last = null
+  modal.className = ''
   byId('modalTitle').textContent = title
   byId('content').innerHTML = content
   byId('actions').replaceChildren()
@@ -395,7 +334,8 @@ function popup(title, content, buttons) {
   }
   byId('close').hidden = ended()
   modal.showModal()
-  byId('actions').firstChild.focus()
+  byId('actions').firstChild.focus({preventScroll:true})
+  modal.scrollTop = 0
 }
 function ended() {
   return state.phase === 'lost' || state.phase === 'won'
@@ -417,8 +357,11 @@ function continueRun() {
   toast('Endless mode · Wave ' + (state.wave + 1))
 }
 function pause() {
-  popup('Game paused', '<p>Your towers and credits are safe here. Restarting clears this run.</p>',
-    [['Resume', resume], ['Restart game', restart]])
+  const actions = [['Resume', resume]]
+  if (Game.offer(state)) actions.push(['Choose alien tech', chooseTech])
+  actions.push(['Restart game', restart])
+  popup('Game paused', '<p>Your towers and credits are safe here. Restarting clears this run.</p>', actions)
+  showLoadout()
 }
 byId('pause').onclick = pause
 byId('help').onclick = () => popup('How to play',
@@ -426,7 +369,9 @@ byId('help').onclick = () => popup('How to play',
   '<p>Drag a tower to a <b>+</b> to preview its range, or tap a tower and a site. Try Pulse near the first bend. Press <b>Start wave</b> when ready.</p>' +
   '<p>Destroy ships to earn credits. Tap a tower to upgrade or sell it. Use Cannon on groups, Cryo to slow, and Tesla to hit several targets.</p>' +
   '<p><b>Swarm (S)</b> sends the same fleet closer together. Destroy <b>' + RULES.swarm.target + '</b> ships with one attack and lose no shields that wave to earn <b>' + RULES.swarm.bonus + ' extra credits</b>. Try a Cannon near a bend.</p>' +
-  '<p>Every <b>' + RULES.strike.charge + ' tower kills</b> charge an orbital strike. Tap it or press <b>Q</b> to blast the front group. Wait for a bend to hit more ships.</p>' +
+  '<p>Every <b>' + state.weapon.charge + ' tower kills</b> charge an orbital strike. Drag it onto a group to slow time and aim. Tap or press <b>Q</b> for the leader.</p>' +
+  '<p>Choose free <b>alien tech</b> after waves ' + RULES.drafts.map(d => d.wave).join(', ') + '. Check your picks when paused.</p>' +
+  '<p>At half health the Mothership raises a barrier. You get a free strike. Tap <b>Break barrier</b> to punch through it.</p>' +
   '<p><b>1 to 4</b> pick towers. <b>Space</b> starts a wave or pauses play. <b>Esc</b> cancels placement.</p>',
   [['Got it', resume]])
 byId('remix').onclick = () => {
@@ -443,7 +388,7 @@ byId('remix').onclick = () => {
   popup('Make it yours',
     '<p>Open <b>' + file + '</b> in a text editor. Find <b>const RULES</b>, set <b>gold</b> (starting credits) to <b>500</b> and save. Reload your copy to play.</p>' +
     '<p>Or give the game to Codex or Claude Code and try this prompt.</p>' +
-    '<p><b>“Give me a choice of two tech upgrades after wave 3. Let me change them in RULES.”</b></p>',
+    '<p><b>“Add a tech upgrade that makes Pulse shots freeze aliens. Let me change the freeze duration in RULES.”</b></p>',
     buttons)
 }
 modal.oncancel = e => { if (ended()) e.preventDefault() }
@@ -453,8 +398,13 @@ document.addEventListener('visibilitychange', () => {
 })
 document.addEventListener('keydown', event => {
   if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return
+  if (ended() && !modal.open) return
   enableAudio()
   if (modal.open) {
+    if (modal.classList.contains('draft') && /^[1-3]$/.test(event.key)) {
+      byId('research').children[Number(event.key)-1]?.click()
+      return
+    }
     if (event.code === 'Space' && byId('modalTitle').textContent === 'Game paused') {
       event.preventDefault()
       resume()
@@ -462,7 +412,7 @@ document.addEventListener('keydown', event => {
     return
   }
   if (event.code === 'KeyS') byId('swarm').click()
-  if (event.code === 'KeyQ') byId('strike').click()
+  if (event.code === 'KeyQ' && !drag) byId('strike').click()
   if (event.key === 'Escape') { stopDrag(); clearSelection() }
   if (/^[1-4]$/.test(event.key)) choose(types[Number(event.key) - 1])
   if (event.code === 'Space') {
@@ -473,36 +423,48 @@ document.addEventListener('keydown', event => {
 })
 
 function step() {
-  const charging = state.charge < RULES.strike.charge
+  const charging = state.charge < state.weapon.charge
   const events = Game.tick(state, 1 / 60)
   if (events.length) {
     field.animate(events, state)
     if (events.some(e => e.kind === 'leak')) note(230, 0.25, 0.25)
     else if (events.some(e => e.kind === 'combo')) chime([523,784,1047])
-    else if (charging && state.charge === RULES.strike.charge) chime([659,988])
+    else if (charging && state.charge === state.weapon.charge) chime([659,988])
     else if (events.some(e => e.kind === 'pop')) {
       const scale = [392,440,523,587,659,784]
       note(scale[state.pops % scale.length],.11,1.25)
     }
-    if (events.some(e => e.kind === 'leak' || e.kind === 'pop')) updateHud()
+    if (events.some(e => e.kind === 'leak' || e.kind === 'pop' || e.kind === 'barrier')) updateHud()
   }
   if (state.phase === 'ready') {
+    stopDrag()
     chime([523,659,784])
     toast(Game.swarmBonus(state) ? 'Perfect swarm! +' + Game.swarmBonus(state) : 'Wave ' + state.wave + ' clear!')
     refresh()
+    if (Game.offer(state)?.wave === state.wave) chooseTech()
   } else if (ended()) {
     const won = state.phase === 'won'
     chime(won ? [392,523,659,784,1047] : [294,247,196,147])
-    const endless = state.wave > RULES.waves.length
-    const actions = [['Play again', restart]]
-    if (won) actions.push(['Continue in endless mode', continueRun])
-    popup(won ? 'Sector secured!' : endless ? 'Endless run complete' : 'Base overrun',
-      '<p>Wave <b>' + state.wave + '</b> · <b>' + state.pops + '</b> ships down · <b>' + state.lives + '</b> shields left</p>' +
-      '<p>Best shot · <b>' + state.bestShot + '</b> in one attack</p>' +
-      (won ? '<p>Vega Rift is safe! Keep your towers and shields in endless mode. Each new fleet has more armor.</p>' :
-        '<p>Try a Cryo tower near a bend. Its slowdown gives your other towers more time to fire.</p>'),
-      actions)
+    const main = document.querySelector('main')
+    main.inert = true
+    stopDrag()
+    setTimeout(() => {
+      main.inert = false
+      results(won)
+    }, won && !reducedMotion.matches ? 1150 : 180)
   }
+}
+
+function results(won) {
+  const endless = state.wave > RULES.waves.length
+  const actions = [['Play again', restart]]
+  if (won) actions.push(['Continue in endless mode', continueRun])
+  popup(won ? 'Sector secured!' : endless ? 'Endless run complete' : 'Base overrun',
+    '<p>Wave <b>' + state.wave + '</b> · <b>' + state.pops + '</b> ships down · <b>' + state.lives + '</b> shields left</p>' +
+    '<p>Best shot · <b>' + state.bestShot + '</b> in one attack</p>' +
+    (won ? '<p>Vega Rift is safe! Keep your towers and shields in endless mode. Each new fleet has more armor.</p>' :
+      '<p>Try a Cryo tower near a bend. Its slowdown gives your other towers more time to fire.</p>'),
+    actions)
 }
 
 let last = null
@@ -521,19 +483,21 @@ function frame(now) {
   last = now
   if (!modal.open) {
     if (state.phase === 'running') {
-      elapsed += dt * speed
+      elapsed += dt * (drag?.aim ? .22 : speed)
       while (elapsed >= 1 / 60 && state.phase === 'running') {
         elapsed -= 1 / 60
         step()
       }
     } else elapsed = 0
-    if (state.phase === 'running' && state.charge >= RULES.strike.charge) {
-      const count = Game.strikeTargets(state).length
+    if (state.phase === 'running' && state.charge >= state.weapon.charge) {
+      const count = Game.strikeTargets(state, drag?.aim).length
       const label = count ? '×' + count : 'Ready'
       if (byId('charge').textContent !== label) byId('charge').textContent = label
     }
   }
-  field.draw(state, drag ? drag.pad : selected ?? hover, drag?.type ?? choice, modal.open ? 0 : dt, aiming)
+  updateBattleLabels()
+  field.draw(state, drag ? drag.pad : selected ?? hover, drag?.ghost ? drag.type : choice,
+    modal.open ? 0 : dt, aiming || !!drag?.aim, drag?.aim)
   if (!modal.open && (state.phase === 'running' || field.busy())) requestDraw()
   else last = null
 }

@@ -13,6 +13,8 @@
   <script defer src="sprites.js"></script>
   <script defer src="landscape.js"></script>
   <script defer src="display.js"></script>
+  <script defer src="controls.js"></script>
+  <script defer src="tech.js"></script>
   <script defer src="play.js"></script>
   <script defer id="downloader" src="download.js"></script>
 </head>
@@ -42,6 +44,10 @@
           <div id="incoming" aria-hidden="true"></div>
           <canvas id="scene" aria-hidden="true"></canvas>
           <div id="pads"></div>
+          <div id="bossMeter" hidden><i data-art="boss"></i><span id="bossName">Mothership</span><b id="bossHealth"></b></div>
+          <output id="targetCount" aria-live="off" hidden></output>
+          <span id="drive"></span>
+          <button id="tech" hidden>Choose tech</button>
           <output id="toast"></output>
         </section>
       </div>
@@ -55,9 +61,9 @@
         <section id="upgrade" hidden></section>
         <div id="commands">
           <div id="powers">
-            <button id="strike" title="Hit the leading ship and its neighbors (Q)" disabled>
+            <button id="strike" title="Drag to aim, or tap to hit the lead group (Q)" disabled>
               <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1"/></svg>
-              Orbital strike <span id="charge"></span><kbd>Q</kbd>
+              <span id="weaponName">Orbital strike</span> <span id="charge"></span><kbd>Q</kbd>
             </button>
             <button id="speed" title="Change game speed">1×</button>
           </div>

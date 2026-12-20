@@ -4,7 +4,17 @@
 
 Defend Vega Rift from 12 waves of alien ships. Place a Pulse tower near the first bend and a Cannon around the next turn. Spend credits to upgrade your defenses before the mothership arrives. If it reaches your base, it drains all 20 shields.
 
-Charge **Orbital strike** with 12 tower kills. Fire it when a group rounds a bend to catch ships on both sides of the turn. After wave 12, **Continue in endless mode** keeps your towers and shields. Each new fleet gains another 30% of its base health.
+Charge **Orbital strike** with 12 tower kills. Drag from its button to slow time and aim at a crowd. Release when the count looks good. A miss keeps your charge. A quick tap hits the lead group.
+
+The Mothership raises a barrier at half health. You get a free strike. Tap **Break barrier** to punch through, or let the towers wear it down. After wave 12, **Continue in endless mode** keeps your towers, tech and shields. Each new fleet gains another 30% of its base health.
+
+## Build a loadout
+
+After waves 3, 6 and 9 you can choose one of three free alien technologies. **Decide later** leaves the choice on the map between waves. Pause to see your current upgrades.
+
+- **Frost shells + Shatter** turns Cannon blasts into a setup for extra damage from every tower.
+- **Power cells + Supernova + Overdrive** rewards an active player with frequent, larger strikes that speed up every tower.
+- **Forked lightning + Repair bots + Long sight** gives Pulse and Tesla extra targets, restores shields and extends tower range.
 
 ## A one-tower challenge
 
@@ -23,6 +33,8 @@ Choose **Download game** under the [map](https://briedle-labs.github.io/puff-pat
 3. Refresh your local game. You now have 500 credits. Build one of each tower before the first wave.
 
 Want to experiment with Swarm? Find `swarm` in the rules and change `gapScale` from `0.5` to `0.8`. That gives your tower more time between ships, but makes it harder to catch five in one blast.
+
+For an earlier upgrade, change the first `wave: 3` in `drafts` to `wave: 1`. Swap a pair of technology IDs between rows to change which combinations you can collect.
 
 Try another edit. In the first row of `waves`, change `'red'` to `'yellow'`. Refresh the game and watch how much faster the first wave moves.
 
@@ -49,7 +61,8 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 | Start a wave | Press **Start wave** or Space. |
 | Swarm | Choose **Swarm** or press S to send a tighter formation. |
 | Pause or resume | Use the pause button or Space during play. |
-| Orbital strike | After 12 tower kills, press Q or tap **Orbital strike** to hit the lead ship and its neighbors. The number beside the ready strike shows how many ships are in range. |
+| Orbital strike | Drag from the button to aim. Q or a tap automatically targets the leader or the active Mothership barrier. |
+| Alien tech | Select a card or press 1, 2 or 3 while choosing. |
 | Speed up | Tap **1×** to cycle through three speeds. |
 | Restart | Pause and choose **Restart game**. |
 | Keyboard | Press 1 through 4 to pick a tower. Press Escape to cancel. |
@@ -58,11 +71,13 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 
 | File | What to change |
 | --- | --- |
-| [rules.js](rules.js) | Starting resources, prices, attacks, ships, waves, Swarm settings, and map coordinates |
+| [rules.js](rules.js) | Starting resources, prices, attacks, ships, waves, tech, Swarm settings and map coordinates |
 | [game.js](game.js) | How ships move, towers aim, and waves end |
 | [sprites.js](sprites.js) | Vector art for towers, ships, and icons |
 | [landscape.js](landscape.js) | Terrain, route, reactor, and sky |
 | [display.js](display.js) | Animations, effects, and range previews |
+| [controls.js](controls.js) | Dragging a tower or aiming a strike |
+| [tech.js](tech.js) | Tech cards, badges and explanations |
 | [play.js](play.js) | Buttons, sound, and game clock |
 | [download.js](download.js) | How the website packs the game into one HTML file |
 | [index.html](index.html) and [style.css](style.css) | Page layout and colors |

@@ -93,10 +93,10 @@ test('Tesla jumps between ships and Cryo slows the leader', () => {
   assert.ok(progress('frost') < progress())
 })
 
-test('a mixed team bought with earned gold can beat the boss', () => {
+test('a mixed team can win with earned gold and no tech or strikes', () => {
   const s = Game.newGame()
   const team = [[0, 'dart'], [2, 'cannon'], [5, 'frost'], [8, 'storm'], [1, 'dart'], [6, 'cannon'], [4, 'frost']]
-  const plan = [...team, ...team, ...team]
+  const plan = [...team, ...team, ...team, [3, 'frost'], [3, 'frost'], [3, 'frost']]
   let finale
   while (s.phase === 'ready') {
     while (plan.length) {
@@ -110,6 +110,7 @@ test('a mixed team bought with earned gold can beat the boss', () => {
   assert.equal(s.phase, 'won')
   assert.equal(s.wave, RULES.waves.length)
   assert.ok(finale.some(e => e.kind === 'pop' && e.type === 'boss'))
+  assert.ok(finale.some(e => e.kind === 'break'))
   assert.equal(Game.stats(s.towers[0]).upgrade, null)
   assert.equal(Game.start(s), false)
 })
@@ -236,6 +237,192 @@ test('a swarm with a shield leak forfeits the bonus even after a big hit', () =>
   Game.sell(s, 2)
   const gold = s.gold
   while (s.phase === 'running') Game.tick(s, 1 / 60)
-  assert.ok(s.lives < s.entryLives)
+  assert.ok(s.lives < RULES.lives)
+  assert.equal(s.waveDamage, RULES.lives - s.lives)
   assert.equal(s.gold, gold + RULES.waveBonus)
+})
+
+test('alien tech is earned in order, costs nothing and lasts for the run', () => {
+  const s = Game.newGame()
+  assert.equal(Game.discover(s, 'split'), false)
+  Game.build(s, 2, 'cannon')
+  Game.build(s, 0, 'dart')
+  for (let wave = 1; wave <= 3; wave++) {
+    assert.equal(Game.offer(s), null)
+    playWave(s)
+  }
+  assert.deepEqual(Game.offer(s).choices, ['split', 'winter', 'battery'])
+  const before = structuredClone(s)
+  for (const id of ['repair', 'bad', null, '__proto__']) assert.equal(Game.discover(s, id), false)
+  assert.deepEqual(s, before)
+  assert.ok(Game.discover(s, 'split'))
+  assert.equal(Game.offer(s), null)
+  assert.equal(Game.discover(s, 'winter'), false)
+  assert.deepEqual(s.tech, ['split'])
+  assert.equal(s.gold, before.gold)
+  assert.equal(Game.stats({ type: 'storm', level: 1 }, s).chain, 6)
+  assert.equal(Game.stats({ type: 'storm', level: 1 }, Game.newGame()).chain, 4)
+  playWave(s)
+  assert.deepEqual(s.tech, ['split'])
+})
+
+test('delayed tech can be claimed between waves but never during battle', () => {
+  const s = Game.newGame()
+  s.wave = 6
+  const waiting = structuredClone(s)
+  Game.start(waiting)
+  assert.equal(Game.offer(waiting), null)
+  assert.equal(Game.discover(waiting, 'split'), false)
+  assert.ok(Game.discover(s, 'battery'))
+  assert.ok(Game.discover(s, 'nova'))
+  assert.equal(Game.offer(s), null)
+  assert.deepEqual(s.weapon, {charge: 8, damage: 88, radius: 165})
+  assert.deepEqual(Game.newGame().weapon, RULES.strike)
+})
+
+test('manually aimed strikes can hit the back of the fleet and a miss keeps the charge', () => {
+  const s = Game.newGame()
+  Game.build(s, 0, 'cannon')
+  playWave(s)
+  Game.sell(s, 0)
+  Game.start(s)
+  for (let tick = 0; tick < 300; tick++) Game.tick(s, 1 / 60)
+  const before = structuredClone(s)
+  for (const point of [{x:10, y:570}, {x:-1, y:135}, {x:0, y:NaN}]) {
+    assert.deepEqual(Game.strike(s, point), [])
+    assert.deepEqual(s, before)
+  }
+  const aim = {x:80, y:135}
+  const leader = s.enemies[0]
+  const number = Game.strikeTargets(s, aim).length
+  assert.ok(number >= 2)
+  const hit = Game.strike(s, aim)
+  assert.equal(hit[0].x, aim.x)
+  assert.equal(hit[0].y, aim.y)
+  assert.equal(hit.filter(e => e.kind === 'pop').length, number)
+  assert.ok(s.enemies.includes(leader))
+  assert.equal(s.charge, 0)
+})
+
+test('repair bots cannot cover up a leak for the Swarm bonus', () => {
+  const s = Game.newGame()
+  s.wave = 6
+  s.lives = 17
+  Game.discover(s, 'winter')
+  assert.ok(Game.discover(s, 'repair'))
+  assert.equal(s.lives, 19)
+  Game.start(s, true)
+  s.waveBest = RULES.swarm.target
+  s.queue = []
+  s.enemies.push({type:'red', hp:1, chill:0, distanceAlongPath:1715})
+  Game.tick(s, 1 / 60)
+  assert.equal(s.lives, 20)
+  assert.equal(Game.swarmBonus(s), 0)
+  assert.equal(s.gold, RULES.gold + RULES.waveBonus)
+})
+
+test('forked Pulse hits two different ships and Frost shells can chill a crowd', () => {
+  for (const [tower, id] of [['dart', 'split'], ['frost', 'winter']]) {
+    const s = Game.newGame()
+    s.wave = 3
+    Game.discover(s, id)
+    Game.start(s)
+    for (let i = 0; i < 245; i++) Game.tick(s, 1/60)
+    Game.build(s, 2, tower)
+    const shots = Game.tick(s, 1/60).filter(e => e.kind === 'shot')
+    if (tower === 'dart') {
+      assert.equal(shots.length, 2)
+      assert.notEqual(shots[0].y, shots[1].y)
+      assert.equal(s.enemies.filter(e => e.hp < e.maxHp).length, 2)
+    } else {
+      assert.equal(shots.length, 1)
+      assert.ok(s.enemies.filter(e => e.chill > 0).length > 1)
+      assert.equal(s.enemies.filter(e => e.hp < e.maxHp).length, 1)
+    }
+  }
+})
+
+test('a battery recharges earlier, but a strike never charges the next one', () => {
+  const s = Game.newGame()
+  s.wave = 3
+  Game.discover(s, 'battery')
+  Game.build(s, 2, 'cannon')
+  Game.start(s)
+  for (let i = 0; i < 600 && !Game.strikeTarget(s); i++) Game.tick(s, 1/60)
+  assert.ok(s.pops >= 8 && s.pops < 12)
+  assert.equal(s.charge, 8)
+  const before = s.pops
+  assert.ok(Game.strike(s).length)
+  assert.ok(s.pops > before)
+  assert.equal(s.charge, 0)
+})
+
+test('a frost shell primes a Gunship for the next tower and stacks with armor damage', () => {
+  function damage(second, third) {
+    const s = Game.newGame()
+    s.wave = 10
+    for (const id of ['winter', second, third]) Game.discover(s, id)
+    Game.start(s)
+    for (let i = 0; i < 156; i++) Game.tick(s, 1/60)
+    const ship = s.enemies[0]
+    assert.equal(ship.type, 'green')
+    Game.build(s, 0, 'cannon')
+    Game.build(s, 1, 'dart')
+    Game.tick(s, 1/60)
+    assert.ok(ship.chill > 0)
+    return ship.maxHp - ship.hp
+  }
+  assert.equal(damage('repair', 'drive'), 8)
+  assert.equal(damage('shatter', 'drive'), 9)
+  assert.equal(damage('shatter', 'pierce'), 11)
+})
+
+test('overdrive speeds up real shots then expires, while scope extends the preview range', () => {
+  function battle(last) {
+    const s = Game.newGame()
+    s.wave = 9
+    for (const id of ['battery', 'shatter', last]) assert.ok(Game.discover(s, id))
+    Game.build(s, 0, 'dart')
+    const range = Game.stats(s.towers[0], s).range
+    Game.start(s)
+    s.charge = s.weapon.charge
+    for (let i = 0; i < 235; i++) Game.tick(s, 1/60)
+    assert.ok(Game.strike(s).length)
+    let shots = 0
+    for (let i = 0; i < 250; i++) {
+      shots += Game.tick(s, 1/60).filter(e => e.kind === 'shot').length
+    }
+    assert.equal(s.boost, 0)
+    return { shots, range }
+  }
+  const drive = battle('drive')
+  const scope = battle('scope')
+  assert.ok(drive.shots > scope.shots)
+  assert.equal(scope.range - drive.range, RULES.tech.scope.extraRange)
+})
+
+test('the boss raises one breakable barrier at half health and supplies a rescue strike', () => {
+  const s = Game.newGame()
+  s.wave = RULES.waves.length - 1
+  s.gold = 1800
+  for (const [i, type] of ['dart','dart','cannon','frost','dart','frost','cannon','dart','dart','storm'].entries()) {
+    Game.build(s, i, type)
+    Game.upgrade(s, i)
+  }
+  Game.start(s)
+  let shields = 0
+  for (let i = 0; i < 6000 && s.phase === 'running'; i++) {
+    const events = Game.tick(s, 1/60)
+    if (!events.some(e => e.kind === 'barrier')) continue
+    shields++
+    const boss = s.enemies.find(e => e.type === 'boss')
+    assert.ok(boss.barrier > 0 && boss.hp <= boss.maxHp / 2)
+    assert.equal(s.charge, s.weapon.charge)
+    const before = boss.hp
+    const strike = Game.strike(s, { x: boss.x, y: boss.y })
+    assert.ok(strike.some(e => e.kind === 'break'))
+    assert.equal(boss.barrier, 0)
+    assert.ok(boss.hp < before)
+  }
+  assert.equal(shields, 1)
 })
