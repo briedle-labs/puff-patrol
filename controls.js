@@ -25,7 +25,7 @@ function moveDrag(e) {
       Math.hypot(px - x, py - y) <= Math.max(23 / scale, 47))
     drag.pad = pad < 0 ? null : pad
     drag.ghost.hidden = drag.pad !== null
-    drag.ghost.style.width = Math.max(50, 82*scale) + 'px'
+    drag.ghost.style.width = Math.max(50, towerSize*towerScale[state.sector]*scale) + 'px'
     drag.ghost.style.left = e.clientX + 'px'
     drag.ghost.style.top = e.clientY + 'px'
   }
@@ -78,6 +78,8 @@ function dragFrom(button, type, tap) {
 function fireStrike(aim) {
   const events = Game.strike(state, aim)
   if (!events.length) return toast(aim ? 'No ships hit · Charge saved' : 'Waiting for a target')
+  reactionTime = 0
+  barrierCue(events)
   field.animate(events, state)
   note(900, .48, .06)
   note(185, .62, .2)
@@ -89,6 +91,7 @@ function fireStrike(aim) {
 
 function enableStrike() {
   const strike = byId('strike')
+  byId('bossMeter').onclick = () => fireStrike()
   strike.onpointerenter = e => { aiming = e.pointerType === 'mouse' }
   strike.onpointerleave = () => aiming = false
   dragFrom(strike, 'strike', () => fireStrike())
@@ -97,7 +100,7 @@ function enableStrike() {
 function updateBattleLabels() {
   const target = byId('targetCount')
   const meter = byId('bossMeter')
-  const boss = state.enemies.find(e => e.type === 'boss')
+  const boss = state.enemies.find(e => RULES.enemies[e.type].barrier)
   target.toggleAttribute('hidden', !drag?.aim)
   if (drag?.aim) {
     const n = Game.strikeTargets(state, drag.aim).length
@@ -107,15 +110,23 @@ function updateBattleLabels() {
   const show = !!boss && !drag?.aim
   meter.toggleAttribute('hidden', !show)
   const protectedBoss = !!boss?.barrier
+  if (!protectedBoss) reactionTime = 0
+  const actionable = protectedBoss && state.charge >= state.weapon.charge
+  meter.toggleAttribute('disabled', !actionable)
   if (meter.classList.contains('barrier') !== protectedBoss) {
     meter.classList.toggle('barrier', protectedBoss)
-    byId('bossName').textContent = protectedBoss ? 'Barrier' : 'Mothership'
     byId('weaponName').textContent = protectedBoss ? 'Break barrier' : 'Orbital strike'
     byId('strike').classList.toggle('breaker', protectedBoss)
   }
   if (show) {
+    const name = actionable ? 'Tap to break' : protectedBoss ? 'Barrier' : shipNames[boss.type]
+    if (byId('bossName').textContent !== name) byId('bossName').textContent = name
+    if (meter.dataset.ship !== boss.type) {
+      meter.dataset.ship = boss.type
+      meter.querySelector('i').replaceChildren(icon(boss.type))
+    }
     const hp = boss.barrier || boss.hp
-    const maximum = boss.barrier ? RULES.enemies.boss.barrier : boss.maxHp
+    const maximum = boss.barrier ? RULES.enemies[boss.type].barrier : boss.maxHp
     if (byId('bossHealth').textContent !== String(hp) || meter.dataset.maximum !== String(maximum)) {
       meter.dataset.maximum = maximum
       byId('bossHealth').textContent = hp

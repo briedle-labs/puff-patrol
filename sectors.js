@@ -9,7 +9,7 @@ function objectives(s) {
     strikes: 'Land ' + goal.count + ' orbital strikes'
   }
   return [
-    { label: 'Defeat the Mothership', done:s.phase === 'won' },
+    { label: 'Clear all ' + RULES.waves.length + ' waves', done:s.phase === 'won' },
     { label: 'Keep every shield intact', done:s.totalDamage === 0 },
     { label: target[goal.type], done:progress >= goal.count, progress:progress + '/' + goal.count }
   ]

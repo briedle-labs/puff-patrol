@@ -88,10 +88,14 @@ const Game = (() => {
     return true
   }
 
-  function wavePlan(number, key = 'vega') {
+  function campaignWave(number) {
     const count = rules.waves.length
     const repeat = Math.min(count, rules.endless.repeat)
-    const wave = number <= count ? number : count - repeat + 1 + (number - count - 1) % repeat
+    return number <= count ? number : count - repeat + 1 + (number - count - 1) % repeat
+  }
+
+  function wavePlan(number, key = 'vega') {
+    const wave = campaignWave(number)
     return rules.sectors[key].waves?.[wave] ?? rules.waves[wave - 1]
   }
 
@@ -115,23 +119,39 @@ const Game = (() => {
     return true
   }
 
-  function range({ type, level }, s) {
+  function unlocked(s, wave) {
+    if (!s || s.blitz) return false
+    const cleared = s.phase === 'ready' || s.phase === 'won' ? s.wave : s.wave - 1
+    return cleared >= wave
+  }
+
+  function evolution(tower) {
+    return tower.path && rules.evolutions[tower.type][tower.path]
+  }
+
+  function range(tower, s) {
     const bonus = s?.tech.includes('scope') ? tech.scope.extraRange : 0
-    return rules.towers[type].range + 12 * (level - 1) + bonus
+    return rules.towers[tower.type].range + 12 * (tower.level - 1) + bonus + (evolution(tower)?.extraRange || 0)
   }
 
   function stats(tower, s) {
     const { type, level } = tower
     const base = rules.towers[type]
+    const path = evolution(tower)
+    const { evolveCost, masterAfter, masterCost } = rules.upgrades
+    let price = base.cost * Math.min(3,level)
+    if (level >= 4) price += evolveCost
+    if (level >= 5) price += masterCost
     const shot = {
-      ...base,
+      ...base, ...path,
       range: range(tower, s),
-      damage: base.damage[level - 1],
+      damage: path ? path.damage[level - 4] : base.damage[level - 1],
       upgrade: level < 3 ? base.cost : null,
-      sell: Math.floor(base.cost * level * 0.75)
+      sell: Math.floor(price * 0.75)
     }
+    if (level === 4 && unlocked(s,masterAfter)) shot.upgrade = masterCost
     if (s?.tech.includes('split')) {
-      if (type === 'dart') shot.targets = tech.split.pulseTargets
+      if (type === 'dart') shot.targets = (shot.targets || 1) + tech.split.pulseTargets - 1
       if (type === 'storm') shot.chain += tech.split.extraJumps
     }
     if (s?.tech.includes('winter')) {
@@ -139,7 +159,7 @@ const Game = (() => {
         shot.slow = tech.winter.chill
         shot.duration = tech.winter.duration
       }
-      if (type === 'frost') shot.chillRadius = tech.winter.radius
+      if (type === 'frost') shot.chillRadius = Math.max(shot.chillRadius || 0, tech.winter.radius)
     }
     return shot
   }
@@ -161,10 +181,22 @@ const Game = (() => {
 
   function upgrade(s, pad) {
     if (!canEdit(s, pad) || !s.towers[pad]) return false
-    const cost = stats(s.towers[pad]).upgrade
+    const cost = stats(s.towers[pad],s).upgrade
     if (cost === null || s.gold < cost) return false
     s.gold -= cost
     s.towers[pad].level++
+    return true
+  }
+
+  function evolve(s, pad, path) {
+    const { evolveAfter, evolveCost } = rules.upgrades
+    if (!canEdit(s,pad) || !unlocked(s,evolveAfter) || s.gold < evolveCost) return false
+    const tower = s.towers[pad]
+    if (tower?.level !== 3 || typeof path !== 'string' ||
+        !Object.hasOwn(rules.evolutions[tower.type],path)) return false
+    s.gold -= evolveCost
+    tower.path = path
+    tower.level = 4
     return true
   }
 
@@ -177,18 +209,39 @@ const Game = (() => {
 
   function spawn(s, type, lane, distanceAlongPath = 0) {
     const endless = Math.max(0, s.wave - rules.waves.length) * rules.endless.extraHealth
+    const strength = sector(s).reinforcements?.[campaignWave(s.wave)] ?? 1
     const hull = s.blitz ? (type === 'boss' ? s.blitz.bossHull : s.blitz.hull) :
       s.wave === 1 ? 1 : sector(s).hull
-    const hp = Math.round(rules.enemies[type].hp * hull * (1 + endless))
+    const hp = Math.round(rules.enemies[type].hp * hull * strength * (1 + endless))
     const ship = { type, lane, hp, maxHp: hp, distanceAlongPath, chill: 0 }
+    const spec = rules.enemies[type]
+    if (spec.heal) ship.nextPulse = spec.interval
+    if (spec.jump) {
+      const route = routes.get(sector(s))[lane]
+      const point = Math.max(route.length * .42, distanceAlongPath + spec.speed * 1.2)
+      if (point + spec.jump < route.length - 100) ship.jumpAt = point
+    }
+    if (spec.barrier) ship.phases = spec.barriers || 1
     s.enemies.push(ship)
     return ship
   }
 
-  function move(enemy, dt, route) {
-    const speed = rules.enemies[enemy.type].speed
+  function move(enemy, dt, route, events) {
+    const spec = rules.enemies[enemy.type]
+    const speed = spec.rush && enemy.hp <= enemy.maxHp / 2 ? spec.speed * spec.rush : spec.speed
     enemy.distanceAlongPath += speed * dt * (enemy.chill > 0 ? 1 - enemy.slow : 1)
+    if (enemy.jumpAt) {
+      const distance = enemy.jumpAt - enemy.distanceAlongPath
+      enemy.warp = Math.max(0, 1 - distance / spec.speed)
+      if (distance <= 0) {
+        events.push({ kind:'warp', x:enemy.x, y:enemy.y })
+        enemy.jumpAt = 0
+        enemy.warp = 0
+        enemy.distanceAlongPath += spec.jump
+      }
+    }
     enemy.chill = Math.max(0, enemy.chill - dt)
+    if (enemy.brittle && !enemy.chill) enemy.brittle = 0
     let left = enemy.distanceAlongPath
     enemy.remaining = route.length - left
     for (const { x, y, dx, dy, length } of route.segments) {
@@ -212,17 +265,51 @@ const Game = (() => {
   }
 
   function chill(enemy, shot) {
+    if (shot.brittle) enemy.brittle = shot.brittle
     if (enemy.chill > 0 && enemy.slow > shot.slow) return
     enemy.chill = shot.duration
     enemy.slow = shot.slow
   }
 
+  function repairFleet(s, healer, events) {
+    const spec = rules.enemies[healer.type]
+    healer.nextPulse += spec.interval
+    let repaired = 0
+    for (const ally of s.enemies) {
+      if (ally.type === healer.type || ally.hp === ally.maxHp || rules.enemies[ally.type].barrier ||
+          !within(ally,healer.x,healer.y,spec.radius)) continue
+      ally.hp = Math.min(ally.maxHp, ally.hp + spec.heal)
+      repaired++
+    }
+    if (repaired) events.push({ kind:'heal', x:healer.x, y:healer.y, radius:spec.radius })
+  }
+
+  function launchEscorts(s, ship, type, count) {
+    const route = routes.get(sector(s))[ship.lane]
+    for (let i = 0; i < count; i++) {
+      const escort = spawn(s, type, ship.lane, Math.max(0, ship.distanceAlongPath - i*27))
+      move(escort, 0, route)
+    }
+    s.waveTotal += count
+    s.enemies.sort(closestToBaseFirst)
+  }
+
+  function strikePower(s) {
+    const { evolveAfter, masterAfter, evolvedStrike, masterStrike } = rules.upgrades
+    const scale = unlocked(s,masterAfter) ? masterStrike : unlocked(s,evolveAfter) ? evolvedStrike : 1
+    return Math.round(s.weapon.damage * scale)
+  }
+
   function hit(s, enemy, shot, events) {
-    let damage = shot.damage
+    const spec = rules.enemies[enemy.type]
+    let damage = shot === s.weapon ? strikePower(s) : shot.damage
     if (enemy.chill > 0 && s.tech.includes('shatter')) damage *= 1 + tech.shatter.extraDamage
-    if ((enemy.type === 'green' || enemy.type === 'boss') && s.tech.includes('pierce')) {
+    if (enemy.brittle) damage *= 1 + enemy.brittle
+    const breaker = s.tech.includes('pierce')
+    if (breaker && (enemy.type === 'green' || spec.barrier || spec.armor || spec.rush)) {
       damage *= 1 + tech.pierce.extraDamage
     }
+    if (spec.armor && !breaker && !shot.pierces && shot !== s.weapon) damage = Math.max(1,damage - spec.armor)
     damage = Math.round(damage)
     if (enemy.barrier > 0) {
       if (shot === s.weapon) enemy.barrier = 0
@@ -233,13 +320,13 @@ const Game = (() => {
       }
       if (!enemy.barrier) events.push({ kind:'break', x:enemy.x, y:enemy.y })
     }
-    const before = enemy.hp
     enemy.hp -= damage
-    const barrier = rules.enemies[enemy.type].barrier
-    if (barrier && before > enemy.maxHp / 2 && enemy.hp <= enemy.maxHp / 2 && enemy.hp > 0) {
-      enemy.barrier = barrier
+    if (enemy.phases && enemy.hp > 0 && enemy.hp <= enemy.maxHp * enemy.phases / ((spec.barriers || 1) + 1)) {
+      enemy.phases--
+      enemy.barrier = spec.barrier
       s.charge = s.weapon.charge
       events.push({ kind:'barrier', x:enemy.x, y:enemy.y })
+      if (spec.escort) launchEscorts(s,enemy,spec.escort,spec.count)
     }
     if (shot.slow) chill(enemy, shot)
     if (enemy.hp > 0) return
@@ -249,16 +336,7 @@ const Game = (() => {
     if (s.blitz) blitzRules.kill(s.blitz)
     s.gold += rules.enemies[type].gold
     events.push({ kind: 'pop', type, x, y })
-    const count = rules.enemies[type].hatch
-    if (count) {
-      const route = routes.get(sector(s))[enemy.lane]
-      for (let i = 0; i < count; i++) {
-        const drone = spawn(s, 'drone', enemy.lane, Math.max(0, enemy.distanceAlongPath - i*27))
-        move(drone, 0, route)
-      }
-      s.waveTotal += count
-      s.enemies.sort(closestToBaseFirst)
-    }
+    if (spec.hatch) launchEscorts(s,enemy,'drone',spec.hatch)
   }
 
   function strikeTarget(s, aim) {
@@ -366,7 +444,7 @@ const Game = (() => {
     }
 
     s.enemies = s.enemies.filter(enemy => {
-      if (move(enemy, dt, lanes[enemy.lane ?? 0])) return true
+      if (move(enemy, dt, lanes[enemy.lane ?? 0], events)) return true
       const { type, x, y } = enemy
       if (s.blitz) blitzRules.breakChain(s.blitz)
       s.waveDamage += rules.enemies[type].lives
@@ -380,6 +458,9 @@ const Game = (() => {
       return events
     }
 
+    for (const ship of s.enemies) {
+      if (ship.nextPulse !== undefined && (ship.nextPulse -= dt) <= 0) repairFleet(s,ship,events)
+    }
     s.enemies.sort(closestToBaseFirst)
     const before = s.pops
     const reload = dt * (s.boost > 0 ? tech.drive.speed : 1)
@@ -399,14 +480,15 @@ const Game = (() => {
       }
       if (swarmBonus(s)) s.swarms++
       s.gold += rules.waveBonus + swarmBonus(s)
+      if (s.wave === rules.upgrades.evolveAfter) s.gold += rules.upgrades.evolveCost
       repair(s)
       s.phase = s.wave === rules.waves.length ? 'won' : 'ready'
     }
     return events
   }
 
-  return { newGame, blitz, kit, sector, fleet, start, continueEndless, wavePlan, build, upgrade, sell, stats,
-    offer, discover, batteryCharge, strikeTarget, strikeTargets, strike, swarmBonus, tick }
+  return { newGame, blitz, kit, sector, fleet, start, continueEndless, wavePlan, build, upgrade, evolve, unlocked, sell, stats,
+    offer, discover, batteryCharge, strikePower, strikeTarget, strikeTargets, strike, swarmBonus, tick }
 })()
 
 if (typeof module !== 'undefined') module.exports = Game

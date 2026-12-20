@@ -13,7 +13,7 @@ Run from the project root with [uv](https://docs.astral.sh/uv/) and Chrome insta
 uv run --script .agents/skills/verify-xeno-watch/control.py launch
 ```
 
-Each command owns a separate headless Chrome profile. It opens the checkout, checks readiness, captures the initial screen and closes Chrome on exit. Expect a painted map, four towers, ten sites, 150 credits, 20 shields and an enabled Start wave button on wave 1/12. A fresh checkout has no player data. Concurrent commands have separate evidence folders.
+Each command owns a separate headless Chrome profile. It opens the checkout, checks readiness, captures the initial screen and closes Chrome on exit. Expect a painted map, four towers, ten sites, 150 credits, 20 shields and an enabled Start wave button on wave 1/30. A fresh checkout has no player data. Concurrent commands have separate evidence folders.
 
 ## Doctor
 
@@ -36,6 +36,7 @@ uv run --script .agents/skills/verify-xeno-watch/control.py drive guide
 uv run --script .agents/skills/verify-xeno-watch/control.py drive layout
 uv run --script .agents/skills/verify-xeno-watch/control.py drive placement
 uv run --script .agents/skills/verify-xeno-watch/control.py drive towers
+uv run --script .agents/skills/verify-xeno-watch/control.py drive visibility
 uv run --script .agents/skills/verify-xeno-watch/control.py drive battle
 uv run --script .agents/skills/verify-xeno-watch/control.py drive targeting
 uv run --script .agents/skills/verify-xeno-watch/control.py drive research
@@ -50,7 +51,7 @@ uv run --script .agents/skills/verify-xeno-watch/control.py drive offline
 uv run --script .agents/skills/verify-xeno-watch/control.py drive workshop
 ```
 
-Local guide, layout, download, workshop, Blitz, sector selection and save checks fetch the checkout’s actual files at a test origin. Other local checks open `index.html` directly. The test origin covers packaging and controls but cannot prove hosting, cache freshness or server headers. Repeat affected checks with `--live` after publishing.
+Local guide, layout, tower visibility, download, workshop, Blitz, sector selection and save checks fetch the checkout’s actual files at a test origin. Other local checks open `index.html` directly. The test origin covers packaging and controls but cannot prove hosting, cache freshness or server headers. Repeat affected checks with `--live` after publishing.
 
 ## Evidence
 

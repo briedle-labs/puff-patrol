@@ -16,8 +16,8 @@ Start in Vega Rift with a fresh profile. The two longer journeys play each wave 
 
 - **Start playing.** `uv run --script .agents/skills/verify-xeno-watch/control.py drive guide` checks all three previews on six screens. Inspect `intro-1852.png` and `intro-390.png`. The guide opens only on request. Follow `guide.png`, `place.png`, `launch.png` and `first-clear.png` through the first win. Canceling a change must preserve the Cannon.
 - **Switch sectors.** `uv run --script .agents/skills/verify-xeno-watch/control.py drive sectors` checks three cards on four screens. Canceling a mid-wave switch keeps the Cannon. Confirming starts a fresh defense. Inspect the ships in `twin-portals.png` and check that Restart game stays in Ember Divide.
-- **Play Spore Hollow.** `uv run --script .agents/skills/verify-xeno-watch/control.py drive bloom` looks for a drone count on wave 4, defeats the boss, checks the victory stars and advances to Ember Divide. Inspect `hatch.png` and `after-12.png`.
-- **Play Ember Divide.** `uv run --script .agents/skills/verify-xeno-watch/control.py drive ember` defends both lanes on an 844×390 screen. Check tower placement, the boss meter, activated Overdrive and the final goals. Every victory button should be visible without scrolling.
+- **Play Spore Hollow.** `uv run --script .agents/skills/verify-xeno-watch/control.py drive bloom` looks for a drone count on wave 4, uses the four evolution menus, defeats all three bosses, checks the victory stars and advances to Ember Divide. Inspect `hatch.png`, `unlocked-12.png` and `after-30.png`.
+- **Play Ember Divide.** `uv run --script .agents/skills/verify-xeno-watch/control.py drive ember` defends both lanes on an 844×390 screen. Check tower placement, the Regent meter in `boss-20.png`, both Overdrive strikes on the Titan and the final goals. Every victory button should be visible without scrolling.
 
 ## Gotchas
 

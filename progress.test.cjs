@@ -112,3 +112,58 @@ test('a replay cannot erase a better star rating or endless record', () => {
   const custom = Progress.create(() => disk,'remix')
   assert.deepEqual(custom.record('bloom'),{stars:0,cleared:0})
 })
+
+test('an evolved defense reloads with the same branch and can retry before the purchase', () => {
+  const storage = memory()
+  const log = Progress.create(() => storage)
+  const s = Game.newGame('ember')
+  s.wave = 12
+  s.gold = 510
+  Game.build(s,1,'cannon')
+  Game.upgrade(s,1)
+  Game.upgrade(s,1)
+  log.checkpoint(s)
+  assert.ok(Game.evolve(s,1,'siege'))
+  log.save(s)
+  const reopened = Progress.create(() => storage)
+  const planned = reopened.load()
+  assert.equal(Game.stats(planned.towers[1],planned).name,'Siege')
+  assert.equal(planned.gold,0)
+  const again = reopened.retry()
+  assert.equal(again.gold,240)
+  assert.ok(Game.evolve(again,1,'quake'))
+  assert.equal(Game.stats(again.towers[1],again).name,'Quake')
+})
+
+test('a 12-wave save can enter the new campaign but edited rules still start fresh', () => {
+  const storage = memory()
+  const s = Game.newGame('bloom')
+  s.wave = 18
+  s.lives = 9
+  Game.build(s,0,'dart')
+  const rules = structuredClone(RULES)
+  delete rules.upgrades
+  delete rules.evolutions
+  rules.waves.length = 12
+  for (const id of ['bulwark','mender','blink','reaver','regent','titan']) delete rules.enemies[id]
+  for (const sector of Object.values(rules.sectors)) {
+    delete sector.reinforcements
+    for (const key in sector.waves) if (Number(key) > 12) delete sector.waves[key]
+  }
+  function load() {
+    const data = { rules,planned:Progress.snapshot(s),unspent:Progress.snapshot(s) }
+    storage.setItem('xeno-watch:run:1',JSON.stringify(data))
+    return Progress.create(() => storage).load()
+  }
+  const resumed = load()
+  assert.equal(resumed.wave,12)
+  assert.equal(resumed.towers[0].type,'dart')
+  assert.equal(resumed.gold,90)
+  assert.equal(resumed.lives,9)
+  assert.ok(Game.start(resumed))
+  assert.equal(resumed.wave,13)
+  s.wave = 6
+  assert.equal(load().wave,6)
+  rules.waves[3][0].count++
+  assert.equal(load(),null)
+})

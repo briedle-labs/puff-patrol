@@ -5,8 +5,6 @@ const types = Object.keys(RULES.towers)
 const descriptions = {
   dart: 'Rapid fire', cannon: 'Splash damage', frost: 'Slows ships', storm: 'Chain lightning'
 }
-const shipNames = {red:'Scout', blue:'Fighter', yellow:'Speeder', green:'Gunship',
-  carrier:'Carrier', drone:'Drone', boss:'Mothership'}
 const repo = 'https://github.com/briedle-labs/puff-patrol'
 let progress
 let saved
@@ -60,10 +58,17 @@ function toast(message) {
   if (message) toastTimer = setTimeout(() => byId('toast').textContent = '', 1950)
 }
 
+const fleetIcons = new Map()
+
+function textWhenChanged(element, value) {
+  const text = String(value)
+  if (element.textContent !== text) element.textContent = text
+}
+
 function showFleet() {
   const preview = state.phase === 'ready'
   const incoming = byId('incoming')
-  incoming.hidden = !preview
+  incoming.toggleAttribute('hidden', !preview)
   const label = (state.blitz?.id || state.sector) + '-' + state.wave
   if (preview && incoming.dataset.wave !== label) {
     const wave = Game.fleet(state,state.wave+1)
@@ -72,66 +77,79 @@ function showFleet() {
     for (const [i, path] of Game.sector(state).paths.entries()) {
       const group = document.createElement('span')
       group.style.top = (path[0][1] - 5) / 576 * 100 + '%'
-      if (!i && !state.blitz && wave.some(g => g.type === 'boss')) group.append(icon('boss'))
+      const boss = wave.find(g => RULES.enemies[g.type].barrier)
+      if (!i && !state.blitz && boss) group.append(icon(boss.type))
       else group.append(icon(wave[0].type), icon(wave[0].type))
       incoming.append(group)
     }
   }
   const fleet = byId('fleet')
-  fleet.hidden = selected !== null || choice !== null
-  if (fleet.hidden) return
+  const hide = selected !== null || choice !== null
+  fleet.toggleAttribute('hidden', hide)
+  if (hide) return
   const remaining = state.enemies.length + state.queue.length
   const key = preview ? 'next-' + label : label + '-' + remaining + '-' + state.pops
   if (fleet.dataset.key === key) return
   fleet.dataset.key = key
-  fleet.replaceChildren()
-  const counts = new Map()
   const ships = preview ? Game.fleet(state,state.wave+1) : [...state.enemies, ...state.queue]
-  for (const ship of ships) {
-    const count = preview ? ship.count : 1
-    counts.set(ship.type, (counts.get(ship.type) || 0) + count)
-  }
+  const counts = shipCounts(ships)
+  const all = Array.from(counts, ([type,number]) => shipNames[type] + ' × ' + number).join(', ')
+  fleet.setAttribute('aria-label','Inspect fleet · ' + all)
   if (state.blitz && counts.size > 2) {
     const front = counts.keys().next().value
     const total = [...counts.values()].reduce((a,b) => a+b,0)
     counts.clear()
     counts.set(front,total)
   }
+  let slot = 0
   for (const [type, count] of counts) {
-    const group = document.createElement('span')
-    group.title = (state.blitz && counts.size === 1 ? 'Fleet' : shipNames[type]) + ' × ' + count
-    group.setAttribute('aria-label', group.title)
-    group.append(icon(type), count)
-    fleet.append(group)
+    if (!fleetIcons.has(type)) {
+      const group = document.createElement('span')
+      group.append(icon(type), document.createTextNode(''))
+      fleetIcons.set(type,group)
+    }
+    const group = fleetIcons.get(type)
+    const title = (state.blitz && counts.size === 1 ? 'Fleet' : shipNames[type]) + ' × ' + count
+    if (group.title !== title) {
+      group.title = title
+      group.setAttribute('aria-label',title)
+      group.lastChild.data = count
+    }
+    const current = fleet.children[slot++]
+    if (current !== group) fleet.insertBefore(group,current || null)
   }
+  while (fleet.children.length > slot) fleet.lastChild.remove()
 }
 
 function updateHud() {
   showFleet()
-  byId('gold').textContent = state.gold
-  byId('lives').textContent = state.lives
+  textWhenChanged(byId('gold'),state.gold)
+  textWhenChanged(byId('lives'),state.lives)
   const number = state.wave + (state.phase === 'ready' ? 1 : 0)
-  byId('wave').textContent = state.blitz ? state.blitz.score : number + '/' + (number > RULES.waves.length ? '∞' : RULES.waves.length)
+  const wave = number + '/' + (number > RULES.waves.length ? '∞' : RULES.waves.length)
+  textWhenChanged(byId('wave'),state.blitz ? state.blitz.score : wave)
   for (const type of types) {
-    byId(type).setAttribute('aria-disabled', RULES.towers[type].cost > state.gold)
+    const disabled = String(RULES.towers[type].cost > state.gold)
+    if (byId(type).getAttribute('aria-disabled') !== disabled) byId(type).setAttribute('aria-disabled',disabled)
   }
   if (state.phase === 'running') {
     const total = state.waveTotal
     const left = state.enemies.length + state.queue.length
     byId('start').style.setProperty('--progress', (1 - left / total) * 100 + '%')
-    byId('startText').textContent = left + ' left'
+    textWhenChanged(byId('startText'),left + ' left')
   }
   const ready = state.charge >= state.weapon.charge
   byId('strike').style.setProperty('--power', state.charge / state.weapon.charge * 100 + '%')
   if (!ready || state.phase !== 'running') {
-    byId('charge').textContent = ready ? 'Ready' : state.charge + '/' + state.weapon.charge
+    textWhenChanged(byId('charge'),ready ? 'Ready' : state.charge + '/' + state.weapon.charge)
   }
   const swarm = byId('swarm')
   swarm.classList.toggle('bonus', state.phase === 'running' && Game.swarmBonus(state) > 0)
-  if (state.phase === 'running' && !state.blitz) byId('swarmText').textContent = 'Best ×' + state.waveBest
-  byId('strike').disabled = !ready || state.phase !== 'running'
+  if (state.phase === 'running' && !state.blitz) textWhenChanged(byId('swarmText'),'Best ×' + state.waveBest)
+  const disabled = !ready || state.phase !== 'running'
+  if (byId('strike').disabled !== disabled) byId('strike').disabled = disabled
   const upgrade = byId('buyLevel')
-  if (upgrade) upgrade.disabled = state.gold < Game.stats(state.towers[selected]).upgrade
+  if (upgrade) upgrade.disabled = state.gold < Game.stats(state.towers[selected],state).upgrade
 }
 
 function price(value) {
@@ -167,11 +185,12 @@ function undoTower() {
 
 function showTower(tower) {
   const stats = Game.stats(tower, state)
-  const next = stats.upgrade && Game.stats({type: tower.type, level: tower.level + 1}, state)
-  byId('shopTitle').textContent = RULES.towers[tower.type].name + ' · Lv ' + tower.level
+  const next = stats.upgrade && Game.stats({...tower, level: tower.level + 1}, state)
+  byId('shopTitle').textContent = stats.name + ' · Lv ' + tower.level
   const panel = byId('upgrade')
   panel.innerHTML = '<div class="portrait"></div><p></p><p></p>'
-  panel.firstChild.append(icon(tower.type))
+  if (tower.path) prepareTurret(tower.type,tower.path)
+  panel.firstChild.append(icon(tower.path || tower.type))
   const lines = panel.querySelectorAll('p')
   lines[0].textContent = 'Damage ' + stats.damage + (next ? ' → ' + next.damage : '')
   lines[1].textContent = 'Range ' + stats.range + (next ? ' → ' + next.range : '')
@@ -183,12 +202,17 @@ function showTower(tower) {
     buy.onclick = () => {
       if (!changeTower(selected, () => Game.upgrade(state, selected))) return
       note(610, 0.16)
-      toast('Level ' + tower.level + ' ' + RULES.towers[tower.type].name + '!')
+      toast('Level ' + tower.level + ' ' + stats.name + '!')
       refresh()
     }
+  } else if (tower.level === 3 && Game.unlocked(state,RULES.upgrades.evolveAfter)) {
+    buy.id = 'evolve'
+    buy.append('Evolve', price(RULES.upgrades.evolveCost))
+    buy.onclick = evolutionMenu
   } else {
     buy.disabled = true
-    buy.textContent = 'Max level'
+    const unlock = tower.level === 3 ? RULES.upgrades.evolveAfter : RULES.upgrades.masterAfter
+    buy.textContent = tower.level === 5 || state.blitz ? 'Max level' : 'After wave ' + unlock
   }
   const sell = document.createElement('button')
   sell.append('Sell', price(stats.sell))
@@ -206,6 +230,7 @@ function swarmGoal() {
 
 function refresh() {
   requestDraw()
+  byId('strike').title = Game.strikePower(state) + ' damage · Drag to aim, or tap to hit the lead group (Q)'
   byId('tech').hidden = !Game.offer(state)
   byId('undo').hidden = !changes.length
   const tower = state.towers[selected]
@@ -227,8 +252,10 @@ function refresh() {
   }
   for (const type of types) byId(type).querySelector('.desc').textContent = traits[type]
   state.towers.forEach((t, i) => {
-    const name = t ? RULES.towers[t.type].name + ', level ' + t.level : 'Empty'
-    byId('pad' + i).setAttribute('aria-label', name + ' site ' + (i + 1))
+    const name = t ? Game.stats(t,state).name + ', level ' + t.level : 'Empty'
+    const pad = byId('pad' + i)
+    pad.setAttribute('aria-label', name + ' site ' + (i + 1))
+    pad.toggleAttribute('data-built',!!t)
   })
   const ready = state.phase === 'ready'
   byId('start').disabled = !ready
@@ -238,7 +265,7 @@ function refresh() {
   byId('startText').textContent = ready ? 'Start wave' : 'In progress'
   let hint = state.sector === 'vega' ? 'Drag a tower to a +, or tap both to build.' : Game.sector(state).brief
   if (Remix.read(location.hash)) hint = 'Remix · ' + state.weapon.charge + ' kills per strike. Pause to return to your campaign.'
-  if (tower) hint = traits[tower.type] + ' · Tap the tower again to close.'
+  if (tower) hint = tower.path ? pathTip(tower.path, Game.stats(tower,state)) : traits[tower.type] + ' · Tap the tower again to close.'
   else if (choice) hint = traits[choice] + ' · Pick a + to place your ' + RULES.towers[choice].name + '.'
   else if (selected !== null) hint = 'Choose a tower for the highlighted spot.'
   else if (!ready) hint = state.swarm ? swarmGoal() : 'Drag a charged strike to aim, or tap to hit the leader.'
@@ -247,6 +274,7 @@ function refresh() {
     hint = 'Best shot ×' + state.waveBest + ' · ' +
       (!state.waveDamage ? 'Perfect shields' : state.waveDamage + ' shields lost')
     if (bonus) hint += ' · Swarm bonus +' + bonus
+    else if (!state.blitz) hint = advice() || hint
   } else if (state.towers.some(Boolean)) hint = swarmGoal()
   if (state.blitz) {
     prepareBlitzControls(ready)
@@ -294,6 +322,7 @@ function setup() {
   quickMaps()
   showSector()
   byId('map').onclick = () => state.blitz ? pauseBlitz() : chooseSector()
+  byId('fleet').onclick = inspectFleet
   byId('blitz').onclick = () => blitzLobby()
   byId('invite').onclick = () => inviteFriend()
   window.addEventListener('resize', () => paintSky(byId('sky'), state.sector))
@@ -333,8 +362,8 @@ function setup() {
       toast('Blitz · Keep the chain going!')
       return clearSelection()
     }
-    const boss = Game.fleet(state,state.wave).some(g => g.type === 'boss')
-    toast(boss ? 'Mothership incoming!' : (swarm ? 'Swarm ' : 'Wave ') + state.wave)
+    const boss = Game.fleet(state,state.wave).find(g => RULES.enemies[g.type].barrier)
+    toast(boss ? shipNames[boss.type] + ' incoming!' : (swarm ? 'Swarm ' : 'Wave ') + state.wave)
     chime(boss ? [196,147,98] : [392,523])
     clearSelection()
   }
@@ -435,6 +464,10 @@ document.addEventListener('keydown', event => {
   if (ended() && !modal.open) return
   enableAudio()
   if (modal.open) {
+    if (modal.classList.contains('evolution') && /^[12]$/.test(event.key)) {
+      byId('paths').children[Number(event.key)-1]?.click()
+      return
+    }
     if (modal.classList.contains('draft') && /^[1-3]$/.test(event.key)) {
       byId('research').children[Number(event.key)-1]?.click()
       return
@@ -445,6 +478,7 @@ document.addEventListener('keydown', event => {
     }
     return
   }
+  if (event.code === 'KeyF') inspectFleet()
   if (event.code === 'KeyZ') undoTower()
   if (event.code === 'KeyS') byId('swarm').click()
   if (event.code === 'KeyM') byId('map').click()
@@ -459,11 +493,21 @@ document.addEventListener('keydown', event => {
   }
 })
 
+let reactionTime = 0
+
+function barrierCue(events) {
+  if (state.blitz || !events.some(e => e.kind === 'barrier')) return
+  reactionTime = 2
+  elapsed = 0
+  chime([262,392,784])
+}
+
 function step() {
   const charging = state.charge < state.weapon.charge
   const events = Game.tick(state, 1 / 60)
   if (events.length) {
     field.animate(events, state)
+    barrierCue(events)
     if (events.some(e => e.kind === 'leak')) note(230, 0.25, 0.25)
     else if (events.some(e => e.kind === 'combo')) chime([523,784,1047])
     else if (charging && state.charge === state.weapon.charge) chime([659,988])
@@ -471,12 +515,16 @@ function step() {
       const scale = [392,440,523,587,659,784]
       note(scale[state.pops % scale.length],.11,1.25)
     }
-    if (events.some(e => e.kind === 'leak' || e.kind === 'pop' || e.kind === 'barrier')) updateHud()
   }
   if (state.phase === 'ready') {
     stopDrag()
     saved = progress.checkpoint(state)
     if (state.wave > RULES.waves.length) progress.record(state.sector,0,state.wave)
+    if (state.wave === RULES.upgrades.evolveAfter || state.wave === RULES.upgrades.masterAfter) {
+      clearSelection()
+      celebrateUnlock()
+      return
+    }
     chime([523,659,784])
     toast(Game.swarmBonus(state) ? 'Perfect swarm! +' + Game.swarmBonus(state) : 'Wave ' + state.wave + ' clear!')
     refresh()
@@ -501,6 +549,7 @@ function step() {
       results(won)
     }, won && !reducedMotion.matches ? 1150 : 180)
   }
+  return events.some(e => e.kind === 'leak' || e.kind === 'pop' || e.kind === 'barrier')
 }
 
 function results(won) {
@@ -547,12 +596,19 @@ function frame(now) {
   last = now
   if (!modal.open) {
     if (state.phase === 'running') {
-      elapsed += dt * (drag?.aim ? .22 : speed)
+      const rate = reactionTime > 0 ? .1 : drag?.aim ? .22 : speed
+      reactionTime = Math.max(0, reactionTime - dt)
+      elapsed += dt * rate
+      let changed = false
       while (elapsed >= 1 / 60 && state.phase === 'running') {
         elapsed -= 1 / 60
-        step()
+        if (step()) changed = true
       }
-    } else elapsed = 0
+      if (changed && state.phase === 'running') updateHud()
+    } else {
+      elapsed = 0
+      reactionTime = 0
+    }
     if (state.phase === 'running' && state.charge >= state.weapon.charge) {
       const count = Game.strikeTargets(state, drag?.aim).length
       const label = count ? '×' + count : 'Ready'

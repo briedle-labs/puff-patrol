@@ -19,10 +19,49 @@ function buildPad(active) {
   })
 }
 
+const towerSize = 108
+const towerScale = { vega:1, bloom:.84, ember:.94 }
+
+function towerPlatform(color) {
+  return surface(128,128,c => {
+    c.translate(64,64)
+    glow(c,0,2,63,color+'65')
+    oval(c,0,14,52,37,'#040819c0')
+    const rim = 'M-48 -4L-34 -23H34L48 -4V19L29 36H-29L-48 19Z'
+    shape(c,rim,gradient(c,-25,36,'#6784aa','#243457','#0a1228'),ink,6)
+    shape(c,rim,null,color,2.6)
+    shape(c,'M-43 -4L-30 -19H30L43 -4V15L26 30H-26L-43 15Z',ink)
+    mirrored(c,() => {
+      shape(c,'M44 4V16L32 27',null,color,4)
+      shape(c,'M44 7V15',null,'white',2)
+    })
+  })
+}
+
+function rankBadge(color,level) {
+  return surface(72,30,c => {
+    c.translate(36,15)
+    const trim = level === 5 ? '#ffe67a' : color
+    shape(c,'M-33 -5H33L23 5H-23Z',trim,ink,3)
+    shape(c,'M-16 -10H16L12 11H-12Z',ink,ink,3)
+    shape(c,'M-14 -10H14L11 11H-11Z',ink,trim,2)
+    c.fillStyle='white'
+    c.textAlign='center'
+    c.font='900 19px Arial,sans-serif'
+    c.fillText(level,0,7)
+  })
+}
+
 function battlefield(canvas) {
   const c = canvas.getContext('2d')
   let ground
   const pad = buildPad(false), litPad = buildPad(true)
+  const platforms = {}
+  const ranks = {}
+  for (const [type,color] of Object.entries(beams)) {
+    platforms[type] = towerPlatform(color)
+    ranks[type] = [1,2,3,4,5].map(level => rankBadge(color,level))
+  }
   const effects = []
   const aim = []
   let time = 0
@@ -57,12 +96,12 @@ function battlefield(canvas) {
         const type = s.towers[event.pad].type
         const [x,y] = Game.sector(s).pads[event.pad]
         const angle = Math.atan2(event.y-y+6,event.x-x)
-        const length = guns[type] ? 33 : 0
+        const length = guns[type] ? towerSize * towerScale[s.sector] * .4 : 0
         const start = event.from || { x:x+Math.cos(angle)*length, y:y-6+Math.sin(angle)*length }
         aim[event.pad] = {angle, time}
         effects.push({...event, age:0, type, start, duration:.18})
       } else {
-        const finale = event.kind === 'pop' && event.type === 'boss'
+        const finale = event.kind === 'pop' && RULES.enemies[event.type].barrier
         effects.push({...event, age:0, duration:finale ? 1.35 : event.kind === 'combo' ? 1.05 : .51})
       }
     }
@@ -128,7 +167,23 @@ function battlefield(canvas) {
         shape(c,'M-5 -8L7 0L0 8Z','#9efaff')
         c.restore()
       }
-    } else if (kind === 'pop' && type === 'boss' && !reducedMotion.matches) {
+    } else if (kind === 'warp') {
+      c.globalAlpha = 1-t
+      for (let i=0; i<3; i++) {
+        const r = (27+i*11)*(1-t)
+        oval(c,x,y,r*.65,r,null,i===1 ? '#fff' : '#fc89fa',3)
+      }
+    } else if (kind === 'heal') {
+      c.globalAlpha = 1-t
+      const r = e.radius * Math.sqrt(t)
+      oval(c,x,y,r,r,'#52ff9425','#77ffb1',3)
+      for (let i=0; i<6; i++) {
+        const xx=x+r*.72*Math.cos(i*Math.PI/3), yy=y+r*.72*Math.sin(i*Math.PI/3)
+        c.fillStyle='#a8ffba'
+        c.fillRect(xx-2,yy-8,4,16)
+        c.fillRect(xx-8,yy-2,16,4)
+      }
+    } else if (kind === 'pop' && RULES.enemies[type].barrier && !reducedMotion.matches) {
       glow(c,x,y,160*(1-t)+2,'#ffd7ffb0')
       for (let i=0;i<3;i++) {
         const r = (140 + i*42) * Math.sqrt(t)
@@ -207,33 +262,40 @@ function battlefield(canvas) {
         stamp(i===focus || choice ? litPad : pad,x,y,i===focus ? 104 : 90)
         if (choice && i===focus) {
           c.globalAlpha=.72
-          stamp(Art[choice],x,y-6,80)
+          stamp(Art[choice],x,y-8,towerSize*towerScale[s.sector])
           c.globalAlpha=1
         }
         return
       }
+      const scale = towerScale[s.sector]
+      c.save()
+      c.translate(x*(1-scale),y*(1-scale))
+      c.scale(scale,scale)
+      const art = tower.path || tower.type
+      if (tower.path) prepareTurret(tower.type,tower.path)
       if (s.boost>0) {
-        glow(c,x,y,64,'#ffe06775')
-        oval(c,x,y,40,40,null,'#ffcb54',3)
+        glow(c,x,y,74,'#ffe06798')
+        oval(c,x,y,57,54,null,'#ffcb54',3)
       }
-      if (i===focus) oval(c,x,y,37,37,'#172645',beams[tower.type],3)
-      const gun = guns[tower.type]
+      if (i===focus) oval(c,x,y,55,55,'#172645',beams[tower.type],3)
+      stamp(platforms[tower.type],x,y,128)
+      if (tower.level === 5) oval(c,x,y+2,52,44,null,'#ffe375',2.6)
+      const gun = guns[art]
       if (gun) {
-        stamp(gun.base,x,y-7,82)
+        stamp(gun.base,x,y-9,towerSize)
         const lastShot = aim[i]?.time
         c.save()
         c.translate(x,y-5)
         c.rotate((aim[i]?.angle ?? -.65)+.65)
         const kick = lastShot == null ? 0 : Math.max(0,1-(time-lastShot)*7)
-        stamp(gun.head,-5*kick,-2+4*kick,82)
+        stamp(gun.head,-6*kick,-3+5*kick,towerSize)
         c.restore()
       } else {
-        stamp(Art[tower.type],x,y-7,82)
+        stamp(Art[art],x,y-9,towerSize)
         glow(c,x,y-22,23,beams[tower.type]+'55')
       }
-      for (let n=0;n<tower.level;n++) {
-        oval(c,x+10*(n-(tower.level-1)/2),y+27,4.5,4.5,beams[tower.type],ink,1.7)
-      }
+      c.drawImage(ranks[tower.type][tower.level-1],x-36,y+19,72,30)
+      c.restore()
     })
     const target = aiming && Game.strikeTarget(s,aimPoint)
     if (target) {
@@ -258,7 +320,15 @@ function battlefield(canvas) {
     }
     for (const enemy of s.enemies) {
       const {type,x,y,hp,maxHp,chill} = enemy
-      const boss = type==='boss'
+      const boss = RULES.enemies[type].barrier
+      if (enemy.warp > 0) {
+        const r = 46 - enemy.warp * 19
+        oval(c,x,y-5,r*.76,r,'#f36eff32','#ffaeff',3)
+      }
+      if (RULES.enemies[type].rush && hp <= maxHp / 2) {
+        glow(c,x,y,42,'#ff414ebb')
+        oval(c,x,y,31,28,null,'#ffb557',2)
+      }
       if (boss) {
         const halo = 61 + Math.sin(time*4)*4
         glow(c,x,y,halo,'#f05bff80')
@@ -269,6 +339,7 @@ function battlefield(canvas) {
       if (enemy.barrier) {
         c.save()
         c.translate(x,y-4)
+        c.scale(shipSizes[type]/83,shipSizes[type]/83)
         c.rotate(reducedMotion.matches ? 0 : time*.65)
         oval(c,0,0,48,48,'#68faff35','#5ceeff',3)
         for (let i=0;i<6;i++) {
@@ -278,7 +349,7 @@ function battlefield(canvas) {
         c.restore()
       }
       if (hp < maxHp || boss) {
-        const w=boss ? 72 : 32, top=y-(boss ? 55 : 36)
+        const w=boss ? 72 : 32, top=y-(boss ? shipSizes[type]*.56+10 : (shipSizes[type] || 49)*.5+11)
         c.fillStyle=ink
         c.fillRect(x-w/2-2,top-2,w+4,8)
         c.fillStyle=chill>0 ? beams.frost : boss ? '#fe6ed3' : '#c4ff62'

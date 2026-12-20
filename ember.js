@@ -120,8 +120,8 @@ function emberTerrain(c) {
     const x=120+i*93
     basalt(c,x,604-rand()*13,54,rand()*33+27)
   }
-  furnace(c,260,288,.82)
-  furnace(c,567,288,.56)
+  furnace(c,260,288,.57)
+  furnace(c,567,288,.48)
   for (let i=0;i<150;i++) {
     const x=rand()*900, y=rand()*576
     glow(c,x,y,rand()*6+3,'#ff843999')
