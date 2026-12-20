@@ -93,12 +93,12 @@ test('Tesla jumps between ships and Cryo slows the leader', () => {
   assert.ok(progress('frost') < progress())
 })
 
-test('a mixed team can win with earned gold and no tech or strikes', () => {
+test('a mixed team with no tech or strikes can beat the Mothership and keep playing', () => {
   const s = Game.newGame()
   const team = [[0, 'dart'], [2, 'cannon'], [5, 'frost'], [8, 'storm'], [1, 'dart'], [6, 'cannon'], [4, 'frost']]
   const plan = [...team, ...team, ...team, [3, 'frost'], [3, 'frost'], [3, 'frost']]
   let finale
-  while (s.phase === 'ready') {
+  while (s.phase === 'ready' && s.wave < 12) {
     while (plan.length) {
       const [pad, type] = plan[0]
       const paid = s.towers[pad] ? Game.upgrade(s, pad) : Game.build(s, pad, type)
@@ -107,12 +107,13 @@ test('a mixed team can win with earned gold and no tech or strikes', () => {
     }
     finale = playWave(s)
   }
-  assert.equal(s.phase, 'won')
-  assert.equal(s.wave, RULES.waves.length)
+  assert.equal(s.phase, 'ready')
+  assert.equal(s.wave, 12)
   assert.ok(finale.some(e => e.kind === 'pop' && e.type === 'boss'))
   assert.ok(finale.some(e => e.kind === 'break'))
   assert.equal(Game.stats(s.towers[0]).upgrade, null)
-  assert.equal(Game.start(s), false)
+  assert.equal(Game.start(s), true)
+  assert.equal(s.wave, 13)
 })
 
 test('undefended ships drain shields and a loss ends the game', () => {
@@ -188,7 +189,7 @@ test('endless mode is a choice after victory and strengthens each new fleet', ()
   const first = s.enemies[0]
   assert.ok(first.hp > RULES.enemies[first.type].hp)
   const nextBoss = Game.wavePlan(s.wave + 3)
-  assert.ok(nextBoss.some(g => g.type === 'boss'))
+  assert.ok(nextBoss.some(g => g.type === 'titan'))
   assert.deepEqual(Game.wavePlan(s.wave+4), Game.wavePlan(s.wave))
 })
 
@@ -403,7 +404,7 @@ test('overdrive speeds up real shots then expires, while scope extends the previ
 
 test('the boss raises one breakable barrier at half health and supplies a rescue strike', () => {
   const s = Game.newGame()
-  s.wave = RULES.waves.length - 1
+  s.wave = 11
   s.gold = 1800
   for (const [i, type] of ['dart','dart','cannon','frost','dart','frost','cannon','dart','dart','storm'].entries()) {
     Game.build(s, i, type)

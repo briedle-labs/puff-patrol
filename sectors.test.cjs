@@ -94,11 +94,15 @@ for (const [key, team] of Object.entries(defenses)) {
     const s = Game.newGame(key)
     const picks = key === 'ember' ? ['split','repair','scope'] : ['winter','shatter','drive']
     const orders = key === 'ember' ? team.flatMap(t => [t,t]).concat(team) : [...team,...team,...team]
+    const evolutions = {dart:'rail',cannon:'quake',frost:'prism',storm:'arc'}
+    orders.push(...team,...team)
     for (let wave = 1; wave <= RULES.waves.length; wave++) {
       if (Game.offer(s)) assert.ok(Game.discover(s, picks[s.tech.length]))
       while (orders.length) {
         const [pad, type] = orders[0]
-        const bought = s.towers[pad] ? Game.upgrade(s, pad) : Game.build(s, pad, type)
+        const tower = s.towers[pad]
+        const bought = !tower ? Game.build(s,pad,type) : tower.level === 3
+          ? Game.evolve(s,pad,evolutions[type]) : Game.upgrade(s,pad)
         if (!bought) break
         orders.shift()
       }
@@ -107,7 +111,7 @@ for (const [key, team] of Object.entries(defenses)) {
         Game.tick(s, 1/60)
         if (frame % 12) continue
         const target = Game.strikeTarget(s)
-        if (target && (target.type === 'boss' || target.remaining < 280 ||
+        if (target && (RULES.enemies[target.type].barrier || target.remaining < 280 ||
             Game.strikeTargets(s).length >= (key === 'ember' ? 2 : 4))) Game.strike(s)
       }
       assert.equal(s.totalDamage, 0, 'Leaked on wave ' + wave)

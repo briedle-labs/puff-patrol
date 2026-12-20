@@ -85,7 +85,7 @@ function techDescription(id) {
     nova: () => 'Orbital strikes gain ' + t.extraDamage + ' damage and ' + t.extraRadius + ' blast radius.',
     drive: () => 'Every strike makes towers fire ' + t.speed + '× faster for ' + t.duration + ' seconds.',
     scope: () => 'Add ' + t.extraRange + ' range to all current and future towers.',
-    pierce: () => 'Deal ' + t.extraDamage*100 + '% more damage to Gunships and the Mothership.'
+    pierce: () => 'Deal ' + t.extraDamage*100 + '% more damage to heavy ships and bosses. Ignore armor.'
   }
   return descriptions[id]()
 }

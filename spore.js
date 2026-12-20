@@ -19,14 +19,14 @@ function frond(c,x,y,size,tilt=0) {
 }
 
 function bellcap(c,x,y,size,blue=false,tilt=0) {
-  const [shine,light,mid,dark] = blue ? ['#d8fff8','#4dffe9','#128fdc','#173576'] :
-    ['#fff7ce','#ff9ecc','#b046d6','#452ba1']
+  const [shine,light,mid,dark] = blue ? ['#b2eae9','#42dad1','#197fca','#173576'] :
+    ['#ffe3bb','#ea88bb','#a943c2','#452b90']
   c.save()
   c.translate(x,y)
   c.scale(size,size)
   oval(c,0,0,44,11,'#01192999')
   c.rotate(tilt)
-  glow(c,0,-53,89,light+'54')
+  glow(c,0,-53,84,light+'37')
   shape(c,'M-20 0Q-5 -9 -8 -44L-4 -63L12 -59Q3 -32 20 0L9 -2L2 2L-4 -2Z',
     gradient(c,-56,0,mid,shine,'#76dabb','#165268'),'#102043',2.5)
   shape(c,'M-12 -5Q-2 -15 -5 -49L0 -53Q4 -18 -12 -5','#eeffdd80')
@@ -113,11 +113,11 @@ function bloomTerrain(c) {
     const x=rand()*960-30
     frond(c,x,584+rand()*13,rand()*.9+.48,rand()-.5)
   }
-  for (const args of [[790,168,1.46,false,.18],[867,164,.9,true,-.12],[714,155,.75,true,-.23],
-    [51,105,.85,true,-.23],[238,83,.54],[288,94,.81,false,.29],[492,142,.92,true,.27],
-    [554,142,.52,false,-.1],[650,137,.84,false,.19],[43,368,.84],[52,505,1.1,true,-.1],
+  for (const args of [[790,153,.98,false,.18],[867,146,.72,true,-.12],[714,155,.75,true,-.23],
+    [51,105,.85,true,-.23],[238,83,.54],[288,94,.81,false,.29],[492,129,.75,true,.27],
+    [554,142,.52,false,-.1],[650,137,.84,false,.19],[43,368,.84],[52,505,.84,true,-.1],
     [110,555,.7],[244,566,.39,true],[379,569,.45],[603,575,.52,true,.18],
-    [821,553,1.13,false,.24],[880,542,.73,true,-.18]]) {
+    [821,553,.84,false,.24],[880,542,.73,true,-.18]]) {
     bellcap(c,...args)
     frond(c,args[0]+10,args[1]+4,args[2]*.55)
   }

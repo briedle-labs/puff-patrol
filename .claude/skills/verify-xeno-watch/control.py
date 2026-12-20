@@ -37,7 +37,7 @@ def log(action: str, **observations) -> None:
 
 def doctor(page: Page, credits: int = 150) -> None:
     expect(page).to_have_title("Xeno Watch · Tower Defense")
-    expect(page.locator("#wave")).to_have_text("1/12")
+    expect(page.locator("#wave")).to_have_text("1/30")
     expect(page.locator("#gold")).to_have_text(str(credits))
     expect(page.locator("#lives")).to_have_text("20")
     expect(page.locator("#shop .card")).to_have_count(4)
@@ -107,7 +107,7 @@ def placement(page: Page) -> None:
     expect(page.locator("#swarmText")).to_have_text("Best ×5", timeout=12000)
     page.set_viewport_size(dict(width=390, height=844))
     expect(page.locator("#start")).to_be_in_viewport(ratio=.99)
-    expect(page.locator("#wave")).to_have_text("2/12", timeout=15000)
+    expect(page.locator("#wave")).to_have_text("2/30", timeout=15000)
     expect(page.locator("#gold")).to_have_text("128")
     capture(page, "rotated")
     if args.engine == "chrome":
@@ -158,6 +158,53 @@ def towers(page: Page) -> None:
     expect(page.locator("#pad0")).to_have_accessible_name("Cannon, level 1 site 1")
     expect(page.locator("#gold")).to_have_text("30")
     capture(page, "rebuild")
+
+
+def visibility(page: Page) -> None:
+    """Build one of each tower and check the actual sprites and their touch targets."""
+    tap(page,"#remix")
+    tap(page,"#presets button:nth-child(2)")
+    tap(page,"#actions button:first-child")
+    expect(page.locator("#gold")).to_have_text("500")
+    team = [(0,"dart","Pulse"),(2,"cannon","Cannon"),(5,"frost","Cryo"),(8,"storm","Tesla")]
+    for pad,tower,_ in team:
+        tap(page,"#"+tower)
+        tap(page,f"#pad{pad}")
+    expect(page.locator("#gold")).to_have_text("160")
+    for width,height in [(1366,768),(390,844),(568,320),(1852,1708)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        capture(page, f"defense-{width}")
+        for pad,_,name in team:
+            site = page.locator(f"#pad{pad}")
+            expect(site).to_have_accessible_name(f"{name}, level 1 site {pad+1}")
+            # The scene is transparent above the terrain. Measure only opaque tower pixels.
+            ink = site.evaluate("""button => {
+                const scene = document.querySelector('#scene')
+                const view = scene.getBoundingClientRect()
+                const site = button.getBoundingClientRect()
+                const scale = scene.width / view.width
+                const size = Math.round(100 * scene.width / 900)
+                const x = (site.left + site.width/2 - view.left) * scale
+                const y = (site.top + site.height/2 - view.top) * scale
+                const p = scene.getContext('2d').getImageData(x-size/2,y-size/2,size,size).data
+                let solid = 0
+                for(let i=3; i<p.length; i+=4) if(p[i] >= 235) solid++
+                return solid/(size*size)
+            }""")
+            log("tower-ink", tower=name, width=width, fraction=round(ink,3))
+            assert ink > .5, (width,name,ink)
+        if width in (390,1366):
+            offset = page.locator("#board").bounding_box()["width"] * .049
+            for pad,_,name in team:
+                site = page.locator(f"#pad{pad}").bounding_box()
+                page.touchscreen.tap(site["x"] + site["width"]/2 + offset, site["y"] + site["height"]/2)
+                expect(page.locator("#shopTitle")).to_have_text(name + " · Lv 1")
+                tap(page,"#cancel")
+    tap(page,"#speed")
+    tap(page,"#speed")
+    tap(page,"#start")
+    expect(page.locator("#wave")).to_have_text("2/30", timeout=20000)
+    capture(page,"after-fire")
 
 
 def local_files(page: Page) -> str:
@@ -213,7 +260,7 @@ def offline(page: Page) -> None:
     tap(page, "#speed")
     tap(page, "#speed")
     tap(page, "#start")
-    expect(page.locator("#wave")).to_have_text("2/12", timeout=20000)
+    expect(page.locator("#wave")).to_have_text("2/30", timeout=20000)
     capture(page, "offline-wave")
     edited = out / "remix.html"
     edited.write_bytes(downloads[0].replace(b"gold: 150", b"gold: 500", 1))
@@ -307,7 +354,7 @@ def workshop(page: Page) -> None:
     tap(page,"#speed")
     tap(page,"#speed")
     tap(page,"#start")
-    expect(page.locator("#wave")).to_have_text("2/12",timeout=20000)
+    expect(page.locator("#wave")).to_have_text("2/30",timeout=20000)
     capture(page,"offline-remix")
     log("remixes",url=url,web_requests=requests,bytes=[f.stat().st_size for f in (first,other)])
     assert not requests,requests
@@ -318,7 +365,7 @@ def expect_setup(page: Page, credits: int, lives: int, kills: int) -> None:
     expect(page.locator("#gold")).to_have_text(str(credits))
     expect(page.locator("#lives")).to_have_text(str(lives))
     expect(page.locator("#charge")).to_have_text(f"0/{kills}")
-    expect(page.locator("#wave")).to_have_text("1/12")
+    expect(page.locator("#wave")).to_have_text("1/30")
 
 
 def blitz(page: Page) -> None:
@@ -396,7 +443,7 @@ def blitz(page: Page) -> None:
     tap(page,"#actions button:last-child")
     expect(page.locator("#gold")).to_have_text("90")
     expect(page.locator("#pad1")).to_have_accessible_name("Pulse, level 1 site 2")
-    expect(page.locator("#wave")).to_have_text("1/12")
+    expect(page.locator("#wave")).to_have_text("1/30")
     capture(page,"return-to-campaign")
 
 
@@ -429,7 +476,7 @@ def battle(page: Page) -> None:
         tap(page, "#speed")
         tap(page, "#speed")
         expect(page.locator("#speed")).to_have_text("3×")
-        expect(page.locator("#wave")).to_have_text("2/12", timeout=20000)
+        expect(page.locator("#wave")).to_have_text("2/30", timeout=20000)
         expect(page.locator("#charge")).to_have_text("Ready")
         tap(page, "#speed")
         tap(page, "#pad0")
@@ -465,7 +512,7 @@ def swarm(page: Page) -> None:
         expect(page.locator("#swarmText")).to_have_text(f"Best ×{high}", timeout=12000)
         expect(page.locator("#fleet span")).to_have_text(str(12-high), timeout=1500)
         capture(page, f"{mode}-combo")
-        expect(page.locator("#wave")).to_have_text("2/12", timeout=18000)
+        expect(page.locator("#wave")).to_have_text("2/30", timeout=18000)
         expect(page.locator("#hint")).to_contain_text(f"Best shot ×{high} · Perfect shields")
         expect(page.locator("#gold")).to_have_text(str(credits))
         expect(page.locator("#lives")).to_have_text("20")
@@ -484,7 +531,7 @@ def targeting(page: Page) -> None:
     tap(page, "#speed")
     tap(page, "#speed")
     tap(page, "#swarm")
-    expect(page.locator("#wave")).to_have_text("2/12", timeout=20000)
+    expect(page.locator("#wave")).to_have_text("2/30", timeout=20000)
     tap(page, "#speed")
     tap(page, "#pad2")
     tap(page, "#upgrade button:last-child")
@@ -521,7 +568,7 @@ def research(page: Page) -> None:
     tap(page, "#speed")
     for wave in range(1, 4):
         tap(page, "#start")
-        expect(page.locator("#wave")).to_have_text(f"{wave+1}/12", timeout=30000)
+        expect(page.locator("#wave")).to_have_text(f"{wave+1}/30", timeout=30000)
     expect(page.locator("#research button")).to_have_count(3)
     for w, h in [(1366, 768), (568, 320), (844, 390), (320, 568), (390, 844)]:
         page.set_viewport_size(dict(width=w, height=h))
@@ -536,7 +583,7 @@ def research(page: Page) -> None:
     expect(page.locator("#tech")).to_be_hidden()
     log("reload-after-research")
     page.reload()
-    expect(page.locator("#wave")).to_have_text("4/12")
+    expect(page.locator("#wave")).to_have_text("4/30")
     expect(page.locator("#tech")).to_be_hidden()
     expect(page.locator("#gold")).to_have_text(gold)
     tap(page, "#pause")
@@ -555,6 +602,7 @@ def guide(page: Page) -> None:
     """Find all maps up front, then complete the first build without an overlay."""
     expect(page.locator("header #map")).to_be_visible(timeout=1500)
     expect(page.locator("#quickMaps button")).to_have_count(3)
+    scout(page,1)
     for w,h in [(1366,768),(390,844),(320,568),(568,320),(768,1024),(1852,1708)]:
         page.set_viewport_size(dict(width=w,height=h))
         for key in ("#map","#quickMaps [data-map=vega]","#quickMaps [data-map=bloom]","#quickMaps [data-map=ember]"):
@@ -587,7 +635,7 @@ def guide(page: Page) -> None:
     tap(page,"#speed")
     tap(page,"#speed")
     tap(page,"#start")
-    expect(page.locator("#wave")).to_have_text("2/12",timeout=20000)
+    expect(page.locator("#wave")).to_have_text("2/30",timeout=20000)
     expect(page.locator("#quickMaps")).to_be_hidden()
     expect(page.locator("#map")).to_be_visible()
     capture(page,"first-clear")
@@ -675,18 +723,18 @@ def checkpoint(page: Page) -> None:
     expect(page.locator("#gold")).to_have_text("0")
     expect(page.locator("#pad0")).to_have_accessible_name("Cannon, level 1 site 1")
     expect(page.locator("#pad1")).to_have_accessible_name("Pulse, level 1 site 2")
-    expect(page.locator("#wave")).to_have_text("1/12")
+    expect(page.locator("#wave")).to_have_text("1/30")
     expect(page.locator("#start")).to_be_enabled()
     capture(page, "restored-plan")
     tap(page, "#speed")
     tap(page, "#speed")
     tap(page, "#start")
-    expect(page.locator("#wave")).to_have_text("2/12", timeout=20000)
+    expect(page.locator("#wave")).to_have_text("2/30", timeout=20000)
     page.set_viewport_size(dict(width=568,height=320))
     log("reload-after-wave")
     page.reload()
     expect(page.locator("#gold")).to_have_text("48")
-    expect(page.locator("#wave")).to_have_text("2/12")
+    expect(page.locator("#wave")).to_have_text("2/30")
     expect(page.locator("#charge")).to_have_text("Ready")
     tap(page, "#pause")
     expect(page.locator("#content")).to_contain_text("Saved on this device")
@@ -697,7 +745,7 @@ def checkpoint(page: Page) -> None:
     tap(page, "#speed")
     for wave in [2,3]:
         tap(page, "#start")
-        expect(page.locator("#wave")).to_have_text(f"{wave+1}/12", timeout=30000)
+        expect(page.locator("#wave")).to_have_text(f"{wave+1}/30", timeout=30000)
     tap(page, "#actions button")
     expect(page.locator("#tech")).to_be_in_viewport(ratio=.99)
     tap(page, "#pad2")
@@ -738,11 +786,11 @@ def campaign(page: Page) -> None:
     defend(page, team)
     remaining = page.locator("#lives").inner_text()
     tap(page, "#actions button:last-child")
-    expect(page.locator("#wave")).to_have_text("13/∞")
+    expect(page.locator("#wave")).to_have_text("31/∞")
     expect(page.locator("#lives")).to_have_text(remaining)
     tap(page, "#start")
     expect(page.locator("#start")).to_be_disabled()
-    expect(page.locator("#wave")).to_have_text("14/∞", timeout=45000)
+    expect(page.locator("#wave")).to_have_text("32/∞", timeout=45000)
     capture(page, "endless")
     earned = page.locator(".hud").inner_text()
     page.reload()
@@ -750,7 +798,7 @@ def campaign(page: Page) -> None:
     tap(page, "#map")
     card = page.locator(".sectorCard[data-sector=vega]")
     expect(card.locator(".stars .earned").first).to_be_visible()
-    expect(card).to_contain_text("∞ 13")
+    expect(card).to_contain_text("∞ 31")
     capture(page, "record")
 
 
@@ -776,44 +824,95 @@ def ember(page: Page) -> None:
                   (7,"frost"), (8,"storm"), (9,"storm"), (3,"dart"), (4,"dart")])
 
 
-def defend(page: Page, team: list[tuple[int, str]]) -> None:
-    orders = team * 3
-    for wave in range(1, 13):
-        while orders:
-            pad, tower = orders[0]
+def scout(page: Page, wave: int) -> None:
+    """Inspect the incoming fleet without starting the wave."""
+    tap(page,"#fleet")
+    expect(page.locator("#modalTitle")).to_have_text(f"Wave {wave} · Incoming")
+    expect(page.locator(".bossRoute b")).to_have_count(3)
+    expect(page.locator(".bossRoute .cleared")).to_have_count(int(wave>12)+int(wave>20))
+    expect(page.locator(".scoutRow").first).to_be_visible()
+    expect(page.locator("#actions button")).to_be_in_viewport(ratio=.99,timeout=1500)
+    capture(page, f"scout-{wave}")
+    tap(page,"#actions button")
+
+
+def buy_orders(page: Page, orders: list[tuple[int, str, int]]) -> None:
+    """Use the price shown for each action. Later levels require a boss clear."""
+    paths = {"dart":"rail","cannon":"siege","frost":"prism","storm":"surge"}
+    while orders:
+        pad, tower, level = orders[0]
+        site = f"#pad{pad}"
+        if level == 1:
             price = int(page.locator(f"#{tower} .price").inner_text())
             if int(page.locator("#gold").inner_text()) < price:
-                break
-            site = f"#pad{pad}"
-            if page.locator(site).get_attribute("aria-label").startswith("Empty"):
-                tap(page, f"#{tower}")
-                tap(page, site)
-            else:
-                tap(page, site)
-                tap(page, "#buyLevel")
-                tap(page, "#cancel")
-            orders.pop(0)
-        expect(page.locator("#wave")).to_have_text(f"{wave}/12")
+                return
+            tap(page, f"#{tower}")
+            tap(page, site)
+        else:
+            tap(page, site)
+            action = "#evolve" if level == 4 else "#buyLevel"
+            if not page.locator(action).count():
+                assert level in (4,5)
+                tap(page,"#cancel")
+                return
+            price = int(page.locator(action+" .price").inner_text())
+            balance = int(page.locator("#gold").inner_text())
+            if balance < price:
+                tap(page,"#cancel")
+                return
+            tap(page, action)
+            if level == 4:
+                expect(page.locator("#paths button")).to_have_count(2)
+                for card in page.locator("#paths button").all():
+                    expect(card).to_be_in_viewport(ratio=.99,timeout=1500)
+                capture(page, f"paths-{tower}-{pad}")
+                tap(page, f'[data-path="{paths[tower]}"]')
+            expect(page.locator("#gold")).to_have_text(str(balance-price))
+            expect(page.locator(site)).to_have_accessible_name(re.compile(f"level {level} site {pad+1}$"))
+            tap(page,"#cancel")
+        orders.pop(0)
+
+
+def defend(page: Page, team: list[tuple[int, str]]) -> None:
+    orders = [(pad,tower,level) for level in range(1,6) for pad,tower in team]
+    for wave in range(1, 31):
+        expect(page.locator("#wave")).to_have_text(f"{wave}/30")
+        buy_orders(page, orders)
+        if wave in (13,14,17,20,21,30):
+            scout(page,wave)
         tap(page, "#start")
         expect(page.locator("#start")).to_be_disabled()
         if args.feature == "bloom" and wave == 4:
             expect(page.locator('#fleet [title^="Drone"]')).to_be_visible(timeout=15000)
             capture(page, "hatch")
-        if wave == 12:
-            expect(page.locator("#bossMeter")).to_be_visible(timeout=18000)
+        if wave in (12,20,30):
+            name = {12:"Mothership",20:"Regent",30:"Rift Titan"}[wave]
+            expect(page.locator("#bossMeter")).to_be_visible(timeout=24000)
+            expect(page.locator("#bossName")).to_have_text(name)
             expect(page.locator("#bossHealth")).to_have_text(re.compile("[1-9][0-9]*"))
-            capture(page, "boss")
-            expect(page.locator("#weaponName")).to_have_text("Break barrier", timeout=20000)
-            tap(page, "#strike")
-            expect(page.locator("#weaponName")).to_have_text("Orbital strike")
-            expect(page.locator("#drive")).to_contain_text("Overdrive")
-            capture(page, "overdrive")
-        expect(page.locator("#start:enabled, dialog[open]").first).to_be_visible(timeout=45000)
+            capture(page, f"boss-{wave}")
+            for phase in range(2 if wave==30 else 1):
+                expect(page.locator("#weaponName")).to_have_text("Break barrier", timeout=30000)
+                # Allow a human reaction before tapping, including at 3× speed.
+                page.wait_for_timeout(650)
+                expect(page.locator("#bossMeter")).to_be_enabled(timeout=500)
+                expect(page.locator("#bossName")).to_have_text("Tap to break")
+                capture(page,f"barrier-{wave}-{phase+1}")
+                tap(page, "#bossMeter" if phase else "#strike")
+                expect(page.locator("#weaponName")).to_have_text("Orbital strike")
+                expect(page.locator("#drive")).to_contain_text("Overdrive")
+                capture(page, f"overdrive-{wave}-{phase+1}")
+        expect(page.locator("#start:enabled, dialog[open]").first).to_be_visible(timeout=60000)
         if wave in (3, 6, 9):
             tech = {3:"winter", 6:"shatter", 9:"drive"}[wave]
             capture(page, f"offer-{wave}")
             tap(page, f'[data-tech="{tech}"]')
             expect(page.locator("#modal")).to_be_hidden()
+        if wave in (12,20):
+            title = "Evolution unlocked" if wave==12 else "Level 5 unlocked"
+            expect(page.locator("#modalTitle")).to_have_text(title)
+            capture(page,f"unlocked-{wave}")
+            tap(page,"#actions button")
         capture(page, f"after-{wave:02}")
     expect(page.locator("#modalTitle")).to_have_text("Sector secured!")
     expect(page.locator(".badge .earned").first).to_be_visible()
@@ -842,7 +941,7 @@ def run() -> None:
             page.on("download", lambda d: log("download", name=d.suggested_filename))
             try:
                 url = (args.root.resolve() / "index.html").as_uri()
-                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz", "guide") and not args.live:
+                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz", "guide", "visibility") and not args.live:
                     url = local_files(page)
                 page.goto(LIVE if args.live else url)
                 doctor(page)
@@ -868,7 +967,7 @@ if __name__ == "__main__":
     journeys = {"layout": layout, "placement": placement, "towers": towers, "offline": offline,
                 "battle": battle, "campaign": campaign, "swarm": swarm,
                 "targeting": targeting, "research": research, "sectors": sectors,
-                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide}
+                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide, "visibility": visibility}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["launch", "doctor", "drive"])
     parser.add_argument("feature", choices=journeys, nargs="?")

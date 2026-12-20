@@ -2,11 +2,21 @@
 
 [Play in your browser](https://briedle-labs.github.io/puff-patrol/) · [Download source ZIP](https://github.com/briedle-labs/puff-patrol/archive/refs/heads/main.zip)
 
-Defend three planets from 12 waves of alien ships each. Start at Vega Rift. Place a Pulse tower near the first bend and a Cannon around the next turn. Spend credits to upgrade your defenses before the Mothership arrives. If it reaches your base, it drains all 20 shields.
+Defend three maps from **30 waves each**. Try Vega Rift first. Pick a Cannon, tap a **+** near a bend, then press **Start wave**. The tower fires on its own. Tap it again to upgrade it. The number below it shows its level.
+
+[Start with 500 credits](https://briedle-labs.github.io/puff-patrol/#remix=vega.500.20.12) to try all four towers at once. This setup has a separate save.
 
 Charge **Orbital strike** with 12 tower kills. Drag from its button to slow time and aim at a crowd. Release when the count looks good. A miss keeps your charge. A quick tap hits the lead group.
 
-The Mothership raises a barrier at half health. You get a free strike. Tap **Break barrier** to punch through, or let the towers wear it down. After wave 12, **Continue in endless mode** keeps your towers, tech and shields. Each new fleet gains another 30% of its base health.
+## Scout the fleet
+
+Tap the ship icons beside **Towers** or press **F**. The fleet panel shows what's coming, how to fight each ship and which bosses you've beaten. Each boss drains 20 shields if it escapes. Every time it raises a barrier, time slows and you get a free strike. Tap the boss’s health bar or **Break barrier** to punch through.
+
+- **Wave 12 · Mothership.** Earn 240 bonus credits. Spend them to evolve a level 3 tower. Your base strike damage jumps from 48 to 120.
+- **Wave 20 · Regent.** Watch for Blinks jumping past your defenses. Win to unlock level 5 and raise base strike damage to 288.
+- **Wave 30 · Rift Titan.** Break two barriers and intercept the Reavers it launches. Win the sector, then try another map or choose **Continue in endless mode**. You keep your defense. The last four waves repeat, adding 30% of each fleet's original health per extra wave.
+
+Between bosses, aim at the green cross to stop a Mender repairing nearby ships. Bulwarks block seven damage per hit. Use a heavy Cannon or pierce their armor. Reavers speed up at half health, so keep a Cryo near the exit.
 
 ## A one-minute challenge
 
@@ -28,6 +38,8 @@ Between waves, **Undo** or **Z** reverses your last build, upgrade or sale. Keep
 
 Close the tab mid-wave and reopen the game in the same browser. Your defense returns to the start of that wave, ready to launch. The map menu shows your best stars and highest endless wave cleared in each sector.
 
+If you played the earlier 12-wave version, reload in the same browser to continue. Old endless runs bring their defense into wave 13 of the new campaign.
+
 Progress stays in this browser. If saving is blocked, you can still play, undo and retry in the open tab. Pause to check the save status. Restarting or changing sectors ends the current run and keeps your records. Editing the rules starts a fresh defense so you can try your changes.
 
 ## Choose your sector
@@ -47,6 +59,15 @@ After waves 3, 6 and 9 you can choose one of three free alien technologies. **De
 - **Frost shells + Shatter** turns Cannon blasts into a setup for extra damage from every tower.
 - **Power cells + Supernova + Overdrive** rewards an active player with frequent, larger strikes that speed up every tower.
 - **Forked lightning + Repair bots + Long sight** gives Pulse and Tesla extra targets, restores shields and extends tower range.
+
+After the first boss, tap a level 3 tower and choose **Evolve**. Each tower can take its own path. Try a mix. Use **Undo** before launching to try another choice. After the second boss, either path can reach level 5 for 420 credits.
+
+| Tower | Against crowds | Against tougher ships |
+| --- | --- | --- |
+| Pulse | Volley hits several targets at a time. | Railgun trades firing speed for range and armor piercing. |
+| Cannon | Quake lands a wide blast. | Siege punches through armor in a smaller area. |
+| Cryo | Glacier slows groups by 60%. | Prism makes chilled targets take 30% more damage. |
+| Tesla | Arc storm jumps between eight targets. | Surge fires faster, hitting three targets harder. |
 
 ## A one-tower challenge
 
@@ -104,11 +125,12 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 | --- | --- |
 | Build | Drag a tower onto a + to preview its range. Release to build or drop away from the sites to cancel. You can also tap a tower and a site in either order. |
 | Change sector | Tap **Maps** or press **M**. Confirming a switch ends the current run. |
-| Upgrade or sell | Tap a tower on the map. |
+| Scout a wave | Tap the ship icons or press **F**. |
+| Upgrade, evolve or sell | Tap a tower on the map. Choose an evolution by tapping a card or pressing 1 or 2. |
 | Start a wave | Press **Start wave** or Space. |
 | Swarm | Choose **Swarm** or press S to send a tighter formation. |
 | Pause or resume | Use the pause button or Space during play. |
-| Orbital strike | Drag from the button to aim. Q or a tap automatically targets the leader or the active Mothership barrier. |
+| Orbital strike | Drag from the button to aim. Q or a tap automatically targets the leader or the active boss barrier. |
 | Alien tech | Select a card or press 1, 2 or 3 while choosing. |
 | Speed up | Tap **1×** to cycle through three speeds. |
 | Restart | Pause and choose **Restart game**. |
@@ -120,7 +142,8 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 | --- | --- |
 | [rules.js](rules.js) | Starting resources, prices, attacks, ships, waves, tech, Swarm settings and map coordinates |
 | [game.js](game.js) | How ships move, towers aim, and waves end |
-| [sprites.js](sprites.js) | Vector art for towers, ships, and icons |
+| [sprites.js](sprites.js) and [armada.js](armada.js) | Vector art for towers, ships, bosses and icons |
+| [campaign.js](campaign.js) | Fleet tips, milestones and evolution choices |
 | [remix.js](remix.js) and [workshop.js](workshop.js) | Which rules change with the sliders and how the share link works |
 | [blitz.js](blitz.js) and [blitz-ui.js](blitz-ui.js) | Challenge fleets, kits, points and score links |
 | [progress.js](progress.js) | Saving defenses, retrying waves and keeping records in your browser |
@@ -137,7 +160,7 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 
 The game runs entirely in your browser. It makes no requests to an AI service.
 
-If you have Node.js 22 or newer, run `node --test` in this folder. The [game tests](game.test.cjs), [sector tests](sectors.test.cjs), [save tests](progress.test.cjs) and [remix tests](remix.test.cjs) check combat, campaign outcomes, recovery and sharing without opening a browser. Playing the game requires only a browser.
+If you have Node.js 22 or newer, run `node --test` in this folder. The [game tests](game.test.cjs), [campaign tests](campaign.test.cjs), [sector tests](sectors.test.cjs), [save tests](progress.test.cjs) and [remix tests](remix.test.cjs) check combat, campaign outcomes, recovery and sharing without opening a browser. Playing the game requires only a browser.
 
 Agents can use the [Xeno Watch verification skill](.agents/skills/verify-xeno-watch/SKILL.md) to play the game in an isolated browser, check the layout and test offline edits. The verification tools are optional for players.
 

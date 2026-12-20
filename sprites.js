@@ -52,7 +52,8 @@ function mirrored(c, draw) {
 }
 
 const beams = { dart:'#9dff55', cannon:'#ff9148', frost:'#54eeff', storm:'#c68aff' }
-const shipSizes = { boss:83, green:59, carrier:65, drone:33 }
+const shipSizes = { boss:83, green:59, carrier:65, drone:33, bulwark:63, mender:57, blink:50,
+  reaver:63, regent:96, titan:105 }
 const ink = '#080e23'
 const steel = c => gradient(c, -24, 28, '#f2faff', '#91aacf', '#334973', '#17203e')
 
@@ -144,13 +145,22 @@ function drawBase(c, light, armor) {
   shape(c, 'M-23 -8H23V10Q0 25 -23 10Z', armor, ink, 3)
 }
 
-function turret(type, part = "whole") {
+function turret(type, part = "whole", path) {
   return surface(100, 100, c => {
     c.translate(50, 55)
     const light = beams[type]
     const armor = steel(c)
     const neon = gradient(c, -34, 18, '#fff', light, light, '#263054')
-    if (part !== 'head') drawBase(c, light, armor)
+    if (part !== 'head') {
+      if (path) {
+        mirrored(c, () => {
+          shape(c,'M10 1L42 -14L47 5L38 21L15 23Z',armor,ink,3)
+          shape(c,'M31 4L40 -6L41 4L34 14Z',light)
+        })
+      }
+      drawBase(c,light,armor)
+      if (path) shape(c,'M-23 24L0 32L23 24',null,'#fff4a4',3.5)
+    }
     if (part === 'base') return
     if (type === 'dart' || type === 'cannon') {
       const heavy = type === 'cannon'
@@ -159,14 +169,23 @@ function turret(type, part = "whole") {
       shape(c, 'M-24 -12L-15 -22L2 -24L-10 -12Z', light)
       for (const x of [-21,-17,-13]) shape(c, 'M'+x+' -3l2 5', null, light, 2)
       c.rotate(-0.65)
-      for (const y of heavy ? [0] : [-8, 8]) {
+      const barrels = { volley:[-14,0,14], rail:[0], quake:[0], siege:[-10,10] }
+      for (const y of barrels[path] || (heavy ? [0] : [-8, 8])) {
         c.save()
         c.translate(0, y)
-        const r = heavy ? 17 : 7
+        const r = path === 'siege' ? 10 : path === 'quake' ? 21 : path === 'rail' ? 12 : heavy ? 17 : 7
+        if (path === 'rail') {
+          c.scale(1.12,1)
+          mirrored(c, () => shape(c,'M0 -13L19 -19L24 -12L13 0Z',light,ink,2))
+        }
         const barrel = new Path2D()
         barrel.roundRect(0, -r, 40, 2*r, 4)
         shape(c, barrel, gradient(c,-r,r,'#efffff','#788cba','#2f4268','#111b36'),ink,3)
         shape(c,'M6 0H32',null,light,4)
+        if (path) {
+          shape(c,'M21 -'+r+'v'+(2*r),null,ink,5)
+          shape(c,'M21 -'+r+'v'+(2*r),null,'#fff3a5',2)
+        }
         oval(c, 33, 0, r*.58, r*1.1, light, ink, 2)
         oval(c, 39, 0, r*.6, r*1.1, '#4d6287', ink, 2)
         oval(c, 40, 0, r*.4, r*.8, ink, '#bed4ee', 1.8)
@@ -181,13 +200,32 @@ function turret(type, part = "whole") {
         shape(c,'M18 -7L24 -24L27 -9L19 2Z',light)
       })
       if (type === 'frost') {
-        shape(c, 'M0 -49L18 -22L10 0L0 10L-10 0L-18 -22Z',neon,ink,3)
-        shape(c, 'M0 -46L-5 -17L-16 -22Z', '#fff')
-        shape(c, 'M0 -46L16 -22L-5 -17L0 7L9 0L16 -22Z', '#0095da')
-        shape(c, 'M-5 -17L0 -46L16 -22Z','#9ffffb')
+        if (path === 'glacier') {
+          mirrored(c, () => {
+            shape(c,'M12 1L12 -32L29 -47L34 -23L25 -3Z',neon,ink,2.8)
+            shape(c,'M14 -31L29 -44L19 -21L21 -4Z','#e1ffff')
+          })
+        }
+        if (path === 'prism') {
+          shape(c,'M-24 -25L0 -50L24 -25L0 6Z',gradient(c,-50,6,'#fff','#53fcff','#af5ef5'),ink,3)
+          shape(c,'M-20 -25H20L0 -39L0 0Z','#1c8ff1')
+          shape(c,'M-8 -26L0 -36L8 -26L0 -11Z','#fff')
+        } else {
+          shape(c, 'M0 -49L18 -22L10 0L0 10L-10 0L-18 -22Z',neon,ink,3)
+          shape(c, 'M0 -46L-5 -17L-16 -22Z', '#fff')
+          shape(c, 'M0 -46L16 -22L-5 -17L0 7L9 0L16 -22Z', '#0095da')
+          shape(c, 'M-5 -17L0 -46L16 -22Z','#9ffffb')
+        }
       } else {
+        if (path === 'arc') {
+          mirrored(c, () => {
+            shape(c,'M26 -6L33 -26L21 -17',null,'#fff7ff',3)
+            oval(c,33,-25,10,10,neon,ink,2.8)
+          })
+        }
         oval(c, 0, -4, 20, 8, armor, ink, 3)
         oval(c, 0, -12, 20, 8, armor, ink, 3)
+        if (path === 'surge') oval(c,0,-26,29,26,neon,ink,3)
         oval(c, 0, -26, 21, 21, gradient(c,-47,-6,'#ffd1ff','#af55fb','#492490'), ink, 3)
         shape(c,'M4 -44L-11 -23H-2L-6 -9L12 -31H3Z','#fff')
         shape(c, 'M-16 -30Q-14 -38 -9 -39', null, '#fff', 2.4)
@@ -219,4 +257,10 @@ for (const type of Object.keys(beams)) Art[type] = turret(type)
 const guns = {}
 for (const type of ['dart', 'cannon']) {
   guns[type] = { base: turret(type, 'base'), head: turret(type, 'head') }
+}
+
+function prepareTurret(type,path) {
+  if (Art[path]) return
+  Art[path] = turret(type,'whole',path)
+  if (guns[type]) guns[path] = { base:turret(type,'base',path), head:turret(type,'head',path) }
 }

@@ -8,7 +8,7 @@ const Progress = (() => {
   function snapshot(s) {
     const data = {
       sector:s.sector, swarm:s.swarm, tech:[...s.tech],
-      towers:s.towers.map(t => t && [t.type,t.level])
+      towers:s.towers.map(t => t && (t.path ? [t.type,t.level,t.path] : [t.type,t.level]))
     }
     for (const key of counters) data[key] = s[key]
     return data
@@ -26,16 +26,43 @@ const Progress = (() => {
     if (data.charge > s.weapon.charge) return null
     for (const [pad, tower] of data.towers.entries()) {
       if (tower === null) continue
-      if (!Array.isArray(tower) || tower.length !== 2) return null
-      const [type, level] = tower
+      if (!Array.isArray(tower)) return null
+      const [type, level, path] = tower
       if (typeof type !== 'string' || !Object.hasOwn(rules.towers,type) ||
-          !Number.isInteger(level) || level < 1 || level > 3) return null
-      s.towers[pad] = { type, level, cooldown:0 }
+          !Number.isInteger(level) || level < 1 || level > 5) return null
+      if (tower.length !== (level > 3 ? 3 : 2)) return null
+      const t = { type, level, cooldown:0 }
+      if (level > 3) {
+        if (typeof path !== 'string' || !Object.hasOwn(rules.evolutions[type],path) ||
+            !game.unlocked(s,rules.upgrades.evolveAfter)) return null
+        if (level === 5 && !game.unlocked(s,rules.upgrades.masterAfter)) return null
+        t.path = path
+      }
+      s.towers[pad] = t
     }
     // Apply the saved shields after rebuilding tech so Repair bots cannot heal on reload.
     for (const key of counters) s[key] = data[key]
     s.swarm = data.swarm
     return s
+  }
+
+  function sameRules(previous) {
+    const current = { firstSector:'vega', ...rules }
+    if (previous.waves?.length === 12 && rules.waves.length > 12) {
+      // Only compare the chapters that existed when this defense was saved.
+      delete current.upgrades
+      delete current.evolutions
+      current.waves = current.waves.slice(0,12)
+      current.enemies = { ...rules.enemies }
+      for (const key of ['bulwark','mender','blink','reaver','regent','titan']) delete current.enemies[key]
+      current.sectors = {}
+      for (const [key, sector] of Object.entries(rules.sectors)) {
+        const map = current.sectors[key] = { ...sector }
+        delete map.reinforcements
+        if (map.waves) map.waves = Object.fromEntries(Object.entries(map.waves).filter(([wave]) => wave <= 12))
+      }
+    }
+    return JSON.stringify({ firstSector:'vega', ...previous }) === JSON.stringify(current)
   }
 
   function create(storage = () => localStorage, slot = 'xeno-watch') {
@@ -59,9 +86,15 @@ const Progress = (() => {
 
     function load() {
       const data = read(run)
-      if (!data?.rules) return null
-      const previous = { firstSector:'vega', ...data.rules }
-      if (JSON.stringify(previous) !== JSON.stringify({ firstSector:'vega', ...rules })) return null
+      if (!data?.rules || !sameRules(data.rules)) return null
+      if (data.rules.waves.length === 12 && rules.waves.length > 12 && data.planned?.wave > 12) {
+        // Old endless runs keep their defense and records and enter the new waves at 13.
+        if (data.planned.wave !== data.unspent?.wave || !Number.isSafeInteger(data.planned.wave)) return null
+        for (const plan of [data.planned, data.unspent]) {
+          plan.wave = 12
+          plan.swarms = Math.min(plan.swarms, 12)
+        }
+      }
       const ready = restore(data.planned)
       const base = restore(data.unspent)
       if (!ready || !base || base.sector !== ready.sector || base.wave !== ready.wave) return null

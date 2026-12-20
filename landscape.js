@@ -82,12 +82,12 @@ function boulder(c,x,y,r) {
 }
 
 function crystals(c,x,y,size,aqua=false) {
-  const colors = aqua ? ['#9bffff','#3cfced','#1094ce','#203381'] : ['#ffe0ff','#fa8eff','#ac4af4','#50229e']
+  const colors = aqua ? ['#9fbefa','#5595d7','#4057a2','#273365'] : ['#e0b5ff','#c079ef','#8042bf','#4d2884']
   const [shine,light,mid,dark] = colors
   c.save()
   c.translate(x,y)
   c.scale(size,size)
-  glow(c,0,-12,70,light+'55')
+  glow(c,0,-12,68,light+'38')
   boulder(c,0,0,28)
   for (const [dx,dy,h,lean] of [[-10,0,38,-.65],[7,-4,53,.4],[-3,2,66,-.12],[10,6,29,.9],[-12,7,23,-.5]]) {
     c.save()
@@ -102,8 +102,8 @@ function crystals(c,x,y,size,aqua=false) {
     shape(c, 'M-10 -36L-3 -32L0 -3',null,shine,1.1)
     c.restore()
   }
-  glow(c,1,-36,36,light+'4a')
-  for (const [px,py] of [[-27,-41],[14,-65],[31,-30],[-13,-22]]) {
+  glow(c,1,-36,36,light+'21')
+  for (const [px,py] of [[14,-65],[-22,-37]]) {
     shape(c,'M'+px+' '+py+'l1 4 3 1 -3 1 -1 4 -1 -4 -3 -1 3 -1Z',shine)
   }
   c.restore()
@@ -244,7 +244,12 @@ function landscape(key = 'vega', scale = 2) {
     else vegaTerrain(c)
     track(c,map.paths,key)
     if (key === 'vega') {
-      for (const args of [[28,433,1.3],[124,537,.8,true],[266,541,1.05],[324,379,.83,true],[247,248,.52],[347,77,.75],[477,75,.6,true],[569,300,1.18],[502,530,.78,true],[800,517,1.4],[870,319,.88,true],[848,119,1.14],[29,226,.7,true],[634,554,.55]]) crystals(c,...args)
+      const outcrops = [
+        [30,430,.78],[126,534,.57,true],[261,536,.66],[332,374,.53,true],
+        [350,70,.56],[482,69,.43,true],[585,300,.62],[518,537,.47,true],
+        [808,520,.8],[871,306,.53,true],[856,110,.73],[26,222,.45,true],[637,553,.4]
+      ]
+      for (const args of outcrops) crystals(c,...args)
     }
     for (const path of map.paths) {
       const y = path[0][1]

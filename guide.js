@@ -44,9 +44,10 @@ function howToPlay() {
     '<details><summary>Swarm, tech and bosses</summary>' +
     '<p><b>Swarm</b> packs ships closer together. Catch ' + RULES.swarm.target + ' in one shot and finish the wave without leaks for <b>' + RULES.swarm.bonus + ' extra credits</b>.</p>' +
     '<p>Pick free tech after waves ' + RULES.drafts.map(d => d.wave).join(', ') + '. Pause to check your upgrades and the three star goals.</p>' +
-    '<p>The Mothership gives you a free strike when it raises a barrier. Tap <b>Break barrier</b> to punch through.</p></details>' +
+    '<p>Tap the incoming ships to see fleet tactics and boss rewards. Time slows when a boss raises a barrier. Tap its health bar or <b>Break barrier</b> to fire a free strike.</p>' +
+    '<p>Defeat the Mothership on wave ' + RULES.upgrades.evolveAfter + ' to evolve level 3 towers. Beat the Regent on wave ' + RULES.upgrades.masterAfter + ' to unlock level 5. Defeat the Rift Titan to win or play on in endless mode.</p></details>' +
     '<details><summary>Shortcuts and saving</summary>' +
-    '<p><b>1–4</b> pick towers. <b>Esc</b> cancels. <b>Z</b> undoes a tower change between waves. <b>Space</b> starts or pauses. <b>S</b> sends a Swarm. <b>Q</b> calls a strike. <b>M</b> opens Maps. <b>B</b> opens Blitz.</p>' +
+    '<p><b>1–4</b> pick towers. <b>Esc</b> cancels. <b>Z</b> undoes a tower change between waves. <b>Space</b> starts or pauses. <b>S</b> sends a Swarm. <b>Q</b> calls a strike. <b>M</b> opens Maps. <b>F</b> scouts the fleet. <b>B</b> opens Blitz.</p>' +
     '<p>Reload in the same browser to plan your current wave again. Pause to check if saving is available.</p></details>',
     [['Got it',resume]])
   modal.classList.add('guide')
