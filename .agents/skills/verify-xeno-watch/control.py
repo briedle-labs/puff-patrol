@@ -297,6 +297,77 @@ def swarm(page: Page) -> None:
         doctor(page)
 
 
+def targeting(page: Page) -> None:
+    """Fire on a chosen part of the fleet, keeping the charge on a miss."""
+    page.set_viewport_size(dict(width=390, height=844))
+    tap(page, "#cannon")
+    tap(page, "#pad2")
+    tap(page, "#speed")
+    tap(page, "#speed")
+    tap(page, "#swarm")
+    expect(page.locator("#wave")).to_have_text("2/12", timeout=20000)
+    tap(page, "#speed")
+    tap(page, "#pad2")
+    tap(page, "#upgrade button:last-child")
+    tap(page, "#dart")
+    tap(page, "#pad8")
+    tap(page, "#start")
+    expect(page.locator("#charge")).to_have_text(re.compile(r"×[23]"))
+    button = page.locator("#strike").bounding_box()
+    board = page.locator("#board").bounding_box()
+    for x, y, hit in [(800, 505, False), (100, 135, True)]:
+        page.mouse.move(button["x"] + button["width"]/2, button["y"] + button["height"]/2)
+        page.mouse.down()
+        page.mouse.move(board["x"] + x * board["width"]/900, board["y"] + y * board["height"]/576, steps=5)
+        if hit:
+            expect(page.locator("#targetCount")).to_have_text(re.compile(r"Release to hit [2-9] ships"))
+            capture(page, "aim")
+        else:
+            expect(page.locator("#targetCount")).to_have_text("Aim at a group")
+        page.mouse.up()
+        if not hit:
+            expect(page.locator("#toast")).to_contain_text("Charge saved")
+            expect(page.locator("#strike")).to_be_enabled()
+    expect(page.locator("#charge")).to_have_text("0/12")
+    expect(page.locator("#toast")).to_contain_text("Direct hit")
+    capture(page, "hit")
+
+
+def research(page: Page) -> None:
+    tap(page, "#cannon")
+    tap(page, "#pad2")
+    tap(page, "#dart")
+    tap(page, "#pad0")
+    tap(page, "#speed")
+    tap(page, "#speed")
+    for wave in range(1, 4):
+        tap(page, "#start")
+        expect(page.locator("#wave")).to_have_text(f"{wave+1}/12", timeout=30000)
+    expect(page.locator("#research button")).to_have_count(3)
+    for w, h in [(1366, 768), (568, 320), (844, 390), (320, 568), (390, 844)]:
+        page.set_viewport_size(dict(width=w, height=h))
+        capture(page, f"tech-{w}x{h}")
+        for card in page.locator("#research button").all():
+            expect(card).to_be_in_viewport(ratio=.99, timeout=1500)
+        expect(page.locator("#actions button")).to_be_in_viewport(ratio=.99, timeout=1500)
+    gold = page.locator("#gold").inner_text()
+    tap(page, "#actions button")
+    tap(page, "#tech")
+    press(page, "3")
+    expect(page.locator("#tech")).to_be_hidden()
+    expect(page.locator("#gold")).to_have_text(gold)
+    tap(page, "#pause")
+    expect(page.locator("#content")).to_contain_text("Power cells")
+    capture(page, "loadout")
+    tap(page, "#actions button:first-child")
+    tap(page, "#start")
+    expect(page.locator("#strike")).to_be_enabled()
+    expect(page.locator("#charge")).to_have_text(re.compile("×[1-9]"))
+    press(page, "q")
+    expect(page.locator("#charge")).to_have_text(re.compile(r"[0-7]/8"))
+    capture(page, "battery")
+
+
 def campaign(page: Page) -> None:
     tap(page, "#speed")
     tap(page, "#speed")
@@ -304,7 +375,7 @@ def campaign(page: Page) -> None:
     tap(page, "#pad1")
     for wave in range(1, 4):
         tap(page, "#start")
-        expect(page.locator("#start:enabled, dialog[open]")).to_be_visible(timeout=45000)
+        expect(page.locator("#start:enabled, dialog[open]").first).to_be_visible(timeout=45000)
         if page.locator("#modal").is_visible():
             break
     expect(page.locator("#modalTitle")).to_have_text("Base overrun")
@@ -333,7 +404,21 @@ def campaign(page: Page) -> None:
         expect(page.locator("#wave")).to_have_text(f"{wave}/12")
         tap(page, "#start")
         expect(page.locator("#start")).to_be_disabled()
-        expect(page.locator("#start:enabled, dialog[open]")).to_be_visible(timeout=45000)
+        if wave == 12:
+            expect(page.locator("#bossMeter")).to_be_visible(timeout=18000)
+            expect(page.locator("#bossHealth")).to_have_text(re.compile("[1-9][0-9]*"))
+            capture(page, "boss")
+            expect(page.locator("#weaponName")).to_have_text("Break barrier", timeout=20000)
+            tap(page, "#strike")
+            expect(page.locator("#weaponName")).to_have_text("Orbital strike")
+            expect(page.locator("#drive")).to_contain_text("Overdrive")
+            capture(page, "overdrive")
+        expect(page.locator("#start:enabled, dialog[open]").first).to_be_visible(timeout=45000)
+        if wave in (3, 6, 9):
+            tech = {3:"winter", 6:"shatter", 9:"drive"}[wave]
+            capture(page, f"offer-{wave}")
+            tap(page, f'[data-tech="{tech}"]')
+            expect(page.locator("#modal")).to_be_hidden()
         capture(page, f"after-{wave:02}")
     expect(page.locator("#modalTitle")).to_have_text("Sector secured!")
     remaining = page.locator("#lives").inner_text()
@@ -387,7 +472,8 @@ def run() -> None:
 
 if __name__ == "__main__":
     journeys = {"layout": layout, "placement": placement, "towers": towers, "offline": offline,
-                "battle": battle, "campaign": campaign, "swarm": swarm}
+                "battle": battle, "campaign": campaign, "swarm": swarm,
+                "targeting": targeting, "research": research}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["launch", "doctor", "drive"])
     parser.add_argument("feature", choices=journeys, nargs="?")

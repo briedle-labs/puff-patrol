@@ -10,6 +10,24 @@ const RULES = {
   // Tower kills charge one orbital strike. The blast never charges itself.
   strike: { charge: 12, damage: 48, radius: 125 },
 
+  // Pick one free technology from each row. Mix any three IDs for a new draft.
+  drafts: [
+    { wave: 3, choices: ['split', 'winter', 'battery'] },
+    { wave: 6, choices: ['shatter', 'repair', 'nova'] },
+    { wave: 9, choices: ['drive', 'scope', 'pierce'] }
+  ],
+  tech: {
+    split:   { name: 'Forked lightning', pulseTargets: 2, extraJumps: 2 },
+    winter:  { name: 'Frost shells', chill: 0.25, duration: 1, radius: 85 },
+    battery: { name: 'Power cells', charge: 8 },
+    shatter: { name: 'Shatter', extraDamage: 0.25 },
+    repair:  { name: 'Repair bots', shields: 2 },
+    nova:    { name: 'Supernova', extraRadius: 40, extraDamage: 40 },
+    drive:   { name: 'Overdrive', duration: 4, speed: 2 },
+    scope:   { name: 'Long sight', extraRange: 24 },
+    pierce:  { name: 'Armor breaker', extraDamage: 0.35 }
+  },
+
   // Each upgrade costs the same as the tower. Damage lists levels 1, 2 and 3.
   // Range is in pixels. Interval is the wait in seconds between shots.
   towers: {
@@ -22,10 +40,11 @@ const RULES = {
   // Downed ships earn credits (gold). Leaks cost shields (lives). Speed is pixels per second.
   enemies: {
     red:    { hp: 6,   speed: 90,  gold: 3, lives: 1 },
-    blue:   { hp: 16,  speed: 80,  gold: 5, lives: 2 },
-    yellow: { hp: 8,   speed: 175, gold: 4, lives: 1 },
-    green:  { hp: 76,  speed: 66,  gold: 8, lives: 3 },
-    boss:   { hp: 885, speed: 64,  gold: 100, lives: 20 }
+    blue:   { hp: 18,  speed: 80,  gold: 5, lives: 2 },
+    yellow: { hp: 9,   speed: 175, gold: 4, lives: 1 },
+    green:  { hp: 84,  speed: 66,  gold: 8, lives: 3 },
+    // At half health the Mothership raises a barrier. A direct strike breaks it.
+    boss:   { hp: 920, speed: 64,  gold: 100, lives: 20, barrier: 145 }
   },
 
   // Each row is a wave. Gap is the wait in seconds after each ship.

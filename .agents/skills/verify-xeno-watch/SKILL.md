@@ -36,6 +36,8 @@ uv run --script .agents/skills/verify-xeno-watch/control.py drive layout
 uv run --script .agents/skills/verify-xeno-watch/control.py drive placement
 uv run --script .agents/skills/verify-xeno-watch/control.py drive towers
 uv run --script .agents/skills/verify-xeno-watch/control.py drive battle
+uv run --script .agents/skills/verify-xeno-watch/control.py drive targeting
+uv run --script .agents/skills/verify-xeno-watch/control.py drive research
 uv run --script .agents/skills/verify-xeno-watch/control.py drive swarm
 uv run --script .agents/skills/verify-xeno-watch/control.py drive campaign
 uv run --script .agents/skills/verify-xeno-watch/control.py drive offline
