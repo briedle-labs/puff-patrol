@@ -47,7 +47,7 @@ function showGoals(s, scored) {
 }
 
 function chooseSector() {
-  popup('Choose a sector', '', [['Back to game', resume]])
+  popup('Choose a map', '', [['Back to game', resume]])
   modal.classList.add('atlas')
   for (const key of sectorKeys) {
     const map = RULES.sectors[key]
@@ -84,7 +84,12 @@ function showSector() {
   setBlitzMode(!!state.blitz)
   field.setMap(state.sector)
   byId('mapName').textContent = map.name
-  byId('map').setAttribute('aria-label', map.name + (state.blitz ? ' · Blitz rules' : ' · Choose a sector'))
+  byId('mapLabel').textContent = state.blitz ? 'Blitz' : 'Maps'
+  byId('map').title = state.blitz ? 'Blitz rules' : 'Choose a map (M)'
+  byId('map').setAttribute('aria-label', (state.blitz ? 'Blitz rules' : 'Maps') + ' · ' + map.name)
+  for (const button of byId('quickMaps').children) {
+    button.setAttribute('aria-current',button.dataset.map === state.sector)
+  }
   byId('board').setAttribute('aria-label', map.name + ' battlefield')
   paintSky(byId('sky'), state.sector)
   byId('pads').replaceChildren()

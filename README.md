@@ -32,7 +32,7 @@ Progress stays in this browser. If saving is blocked, you can still play, undo a
 
 ## Choose your sector
 
-Tap the map name under the board or press **M**. All three sectors are available from the start. A victory earns one star, an intact defense earns another and a special mission earns the third. Pause to see the goals.
+Each sector is a different map. Try all three by tapping the map previews before you build. During a run, open **Maps** beside the wave counter or press **M**. Tap **?** for an illustrated guide. A victory earns one star, an intact defense earns another and a special mission earns the third. Pause to see the goals.
 
 | Sector | Tactic | Third star |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 | Action | How |
 | --- | --- |
 | Build | Drag a tower onto a + to preview its range. Release to build or drop away from the sites to cancel. You can also tap a tower and a site in either order. |
-| Change sector | Tap the map name or press M. Switching ends the current run. |
+| Change sector | Tap **Maps** or press **M**. Confirming a switch ends the current run. |
 | Upgrade or sell | Tap a tower on the map. |
 | Start a wave | Press **Start wave** or Space. |
 | Swarm | Choose **Swarm** or press S to send a tighter formation. |
@@ -124,6 +124,7 @@ Ask the agent to show you the files it changed and how it checked its work. To k
 | [remix.js](remix.js) and [workshop.js](workshop.js) | Which rules change with the sliders and how the share link works |
 | [blitz.js](blitz.js) and [blitz-ui.js](blitz-ui.js) | Challenge fleets, kits, points and score links |
 | [progress.js](progress.js) | Saving defenses, retrying waves and keeping records in your browser |
+| [guide.js](guide.js) | Map previews, first moves and the illustrated help panel |
 | [sectors.js](sectors.js) | Map selection, mission goals and stars |
 | [landscape.js](landscape.js) | Vega Rift, routes, reactors and sky |
 | [spore.js](spore.js) and [ember.js](ember.js) | Mushrooms, glowing pools, lava and furnaces |

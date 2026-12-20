@@ -252,8 +252,7 @@ function refresh() {
     prepareBlitzControls(ready)
     if (selected === null && !choice) hint = blitzHint()
   }
-  byId('tip').hidden = !byId('tech').hidden
-  byId('tip').textContent = hint
+  openingHint(hint,ready,tower)
   updateHud()
 }
 
@@ -292,6 +291,7 @@ function selectPad(index) {
 }
 
 function setup() {
+  quickMaps()
   showSector()
   byId('map').onclick = () => state.blitz ? pauseBlitz() : chooseSector()
   byId('blitz').onclick = () => blitzLobby()
@@ -423,17 +423,7 @@ function pause() {
   showLoadout()
 }
 byId('pause').onclick = pause
-byId('help').onclick = () => state.blitz ? pauseBlitz() : popup('How to play',
-  '<p>Defend the base for <b>' + RULES.waves.length + ' waves</b>. Aliens enter through the pink portals on the left. Each ship that reaches the base drains its shields.</p>' +
-  '<p>Tap the sector name under the board or press <b>M</b> to change maps. Pause to see the three star goals.</p>' +
-  '<p>Drag a tower to a <b>+</b> to preview its range, or tap a tower and a site. Try Pulse near the first bend. Press <b>Start wave</b> when ready.</p>' +
-  '<p>Destroy ships to earn credits. Tap a tower to upgrade or sell it. Between waves, <b>Undo (Z)</b> reverses a tower change for free. Use Cannon on groups, Cryo to slow, and Tesla to hit several targets.</p>' +
-  '<p><b>Swarm (S)</b> sends the same fleet closer together. Destroy <b>' + RULES.swarm.target + '</b> ships with one attack and lose no shields that wave to earn <b>' + RULES.swarm.bonus + ' extra credits</b>. Try a Cannon near a bend.</p>' +
-  '<p>Every <b>' + state.weapon.charge + ' tower kills</b> charge an orbital strike. Drag it onto a group to slow time and aim. Tap or press <b>Q</b> for the leader.</p>' +
-  '<p>Choose free <b>alien tech</b> after waves ' + RULES.drafts.map(d => d.wave).join(', ') + '. Check your picks when paused.</p>' +
-  '<p>At half health the Mothership raises a barrier. You get a free strike. Tap <b>Break barrier</b> to punch through it.</p>' +
-  '<p><b>1 to 4</b> pick towers. <b>Space</b> starts a wave or pauses play. <b>Esc</b> cancels placement.</p>',
-  [['Got it', resume]])
+byId('help').onclick = () => state.blitz ? pauseBlitz() : howToPlay()
 byId('remix').onclick = () => workshop()
 modal.oncancel = e => { if (ended()) e.preventDefault() }
 modal.onclose = requestDraw
