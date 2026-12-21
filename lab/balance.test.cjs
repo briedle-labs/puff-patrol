@@ -11,7 +11,6 @@ const repo = path.join(__dirname, '..')
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'balance-test-'))
 after(() => fs.rmSync(scratch, { recursive: true, force: true }))
 
-// A scratch copy of the game's scripts with one exact text edit, like a pull request would make.
 function tree(file, from, to, { lab = true } = {}) {
   const root = fs.mkdtempSync(path.join(scratch, 'tree-'))
   for (const name of fs.readdirSync(repo)) if (name.endsWith('.js')) fs.copyFileSync(path.join(repo, name), path.join(root, name))
@@ -29,7 +28,6 @@ const head = measure(repo, repo, { replay: true })
 const noWarp = tree('rules.js', 'jump: 240', 'jump: 0')
 const noWarpHead = measure(noWarp, noWarp, { replay: true })
 const withBlink = new Set(['extra-blink', 'soldier-stays', 'soldier-moves'])
-// The hero drill shows the extra Blink warping past the lone Tesla and the idle soldier.
 const warpedPast = ['extra-blink', 'soldier-stays']
 
 function result(side, id) {
@@ -84,7 +82,6 @@ test('broken rules fail even with an explanation', () => {
 })
 
 test('a replay that disagrees with the instant run fails', () => {
-  // Spawn jitter that carries over from the previous game, so no two runs of one setup agree.
   const leaky = tree('game.js', 'distanceAlongPath, chill: 0 }', 'distanceAlongPath: distanceAlongPath + (spawn.count = (spawn.count ?? 0) + 1) % 9, chill: 0 }')
   const verdict = compare(base, measure(leaky, leaky, { replay: true }), 'Ships spawn a little apart')
   assert.equal(verdict.code, 2)
