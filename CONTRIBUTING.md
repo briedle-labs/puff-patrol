@@ -65,7 +65,6 @@ To undo a published change, ask your coding app to revert that commit and push t
 After each use, including unattended runs, check what failed, misled someone or made them repeat work. Leave the skill alone when nothing needs fixing.
 
 - **Clear defect.** Reproduce it, fix the cause within scope and rerun the failing step. If a documented command broke, check whether the command or its instructions are wrong. Keep a test that catches a real regression.
-- **Close call.** Try reversible alternatives first. If changing a default or workflow still depends on preference, show the tradeoff, recommend one and ask the person using the skill before changing it. For example, the cheapest winning defense and the easiest one to play can differ.
-- **Nobody available.** Keep the current default, record the choice and a reproducible example for review, and continue independent work. Keep private playtest material out of public issues.
+- **Close call.** Try reversible alternatives and keep the current default. Finish the task without interrupting anyone or waiting for feedback. Put the tradeoff and your recommendation at the end as an optional idea. For example, the cheapest winning defense and the easiest one to play can differ.
 
-Prefer a better control, command or test over another paragraph. Replace stale advice and remove duplication. Edit the source under `.agents/skills/` and keep its `.claude/skills/` copy identical.
+For recurring mistakes, first design away the problem. Next prefer types, then a check that explains the fix, then a behavior test. Reserve written guidance for judgment calls. Replace stale advice and remove duplication. Edit the source under `.agents/skills/` and keep its `.claude/skills/` copy identical. Keep private playtest material out of public issues.
