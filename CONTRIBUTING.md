@@ -25,7 +25,23 @@ Keep asking for changes in the same chat until you like how it plays. Then reply
 
 For Claude Desktop, choose **Code** and [open the project folder](https://code.claude.com/docs/en/desktop). In a terminal, [start Claude Code](https://code.claude.com/docs/en/quickstart) in that folder. Sign in to GitHub with your own account when prompted. The game itself never needs an AI subscription.
 
-## Prefer commands?
+## Try an edit without Git
+
+[Download the source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip) and extract it. Open [index.html](index.html) in your browser. Edit [presets.js](presets.js), save, refresh and try **Make it yours → Big bang**.
+
+To publish a radius change, use the [GitHub editor](#first-push-in-a-browser). For other edits, follow the clone steps below. Apply just your changes to the latest version and test them again. A ZIP has no Git history.
+
+## Test a one-file download
+
+Opening the source directly lets you play but hides **Download game** and **Save remix**. The browser needs a web address to fetch the files for export. With Python 3 installed, run this in the folder containing `index.html` (use `python3` if needed).
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [your local game](http://127.0.0.1:8000/), choose **Download game** and stop the server with Ctrl+C. Open the downloaded HTML file and check your edit. **Share link** opens the published game with your settings. Send the file to share unpublished code.
+
+## Publish with Git
 
 Get the project once.
 
@@ -34,21 +50,29 @@ git clone https://github.com/briedle-labs/saucer-siege.git
 cd saucer-siege
 ```
 
-Before each edit, use a clean checkout and pull the latest version.
+Use your own GitHub account when Git asks you to sign in. Set your name and [GitHub noreply address](https://github.com/settings/emails) in this clone. Replace both examples before running the commands.
+
+```sh
+git config --local user.name "Your name"
+git config --local user.email "YOUR_GITHUB_NOREPLY_ADDRESS"
+```
+
+Before each edit, use a clean checkout and pull the latest version. Check for unpublished commits on your branch. If the log lists unrelated work, use a fresh clone for this edit.
 
 ```sh
 git switch main
 git pull --ff-only origin main
+git log --oneline origin/main..HEAD
 ```
 
-Open [index.html](index.html) locally in your browser. No install or server is needed. Edit [presets.js](presets.js), save, refresh and try Big bang. Run the tests with Node.js 22 or newer if available.
+Edit [presets.js](presets.js) and try Big bang in [index.html](index.html). If you have Node.js 22 or newer, run `node --test`. Review the staged edit and outgoing commits before pushing.
 
 ```sh
-node --test
 git diff -- presets.js
 git add -- presets.js
 git diff --cached
 git commit -m "Tune the Big bang preset"
+git log --oneline origin/main..HEAD
 git push origin main
 ```
 

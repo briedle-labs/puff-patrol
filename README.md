@@ -120,7 +120,7 @@ Try another edit. In the first row of `waves`, change `'red'` to `'yellow'`. Ref
 
 ## Give an agent a job
 
-Give Codex or Claude Code the saved HTML file. For a project with separate files and tests, [download the source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip), extract it and open the folder instead. In the project, edit [rules.js](rules.js) and double-click [index.html](index.html) to play.
+Give Codex or Claude Code the saved HTML file. For a project with separate files and tests, [download the source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip), extract it and open the folder instead. In the project, edit [rules.js](rules.js) and double-click [index.html](index.html) to play. To export your edits, [test a one-file download](CONTRIBUTING.md#test-a-one-file-download). If you plan to publish, [start with a Git clone](CONTRIBUTING.md#publish-with-git).
 
 Pick one prompt, then refresh your local game to see what changed.
 
