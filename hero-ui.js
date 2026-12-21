@@ -116,7 +116,7 @@ function lossTip(share, blinkHits) {
   if (setup.blinks === 1) {
     if (share < 50) {
       return (share ? 'Your Tesla was rallied only ' + share + '% of the wave. ' : 'Your soldier never rallied the Tesla. ') +
-        'Keep it inside the gold ring so it fires 50% faster.'
+        'Keep the Tesla inside the gold ring so it fires faster.'
     }
     if (blinkHits < 3) {
       return 'The Tesla was rallied, but your soldier hit the Blink only ' + blinkHits + ' times. ' +

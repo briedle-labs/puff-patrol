@@ -89,9 +89,9 @@ Swarm sends the same ships closer together. A perfect wave with a five-ship shot
 
 ## A soldier for wave 5
 
-Open the [Hero drill](https://briedle-labs.github.io/saucer-siege/hero.html) from the Cannon lab. A level 2 Tesla holds wave 5 of Vega Rift on its own until one extra Blink warps past it. Tap the map to move your soldier. It fires at ships inside its gold ring, and a Tesla inside the ring fires 50% faster. Your soldier starts as a Private, and eight kills earn one promotion to Sergeant, with a wider ring and harder hits.
+Open the [Hero drill](https://briedle-labs.github.io/saucer-siege/hero.html) from the Cannon Lab. A level 2 Tesla holds wave 5 of Vega Rift on its own until one extra Blink warps past it. Tap the map to move your Private. The soldier shoots ships inside the gold ring. Keep the Tesla in the ring and it fires 50% faster. After eight kills, your Private becomes a Sergeant. The ring widens, shots hit harder and the Tesla fires 70% faster inside the ring.
 
-Try one, two or three extra Blinks. In our tests, the plan that stops one count of Blinks lets some through at the next. The results card shows how many shields you saved. Choose **Tesla only** to compare, press **1×** to play at double speed and copy a link for a friend. Soldier and Blink choices are locked while a wave runs, so press **Retry** to change them. On a phone held sideways, the whole map stays next to the Pause button. The drill never touches your campaign save.
+Try to save all 20 shields against one, two or three extra Blinks. Choose **Tesla only** to compare. Press **1×** to play at double speed. Choose **Retry** to change the setup during a wave. Copy a link to give a friend the same challenge. The drill leaves your campaign save alone.
 
 ## Make a game for a friend
 
