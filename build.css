@@ -171,7 +171,11 @@ footer { padding: 28px 0 44px; justify-content: center; flex-wrap: wrap; gap: 20
 }
 @media (max-width: 700px) {
   body { width: min(500px,91%) }
-  header { font-size: 14px }
+  body:has(.navLab) { width: min(540px,93%) }
+  header { font-size: 14px; flex-wrap: wrap; gap: 6px 10px }
+  header:has(.navLab) { font-size: 13px }
+  header:has(.navLab) #logo { width: 1.5em }
+  header:has(.navLab) nav { gap: 10px }
   nav .button { padding: .35em .65em }
   .brand { font-size: clamp(17px,4vw,21px) }
   article { display: flex; flex-direction: column; gap: 18px }
@@ -190,6 +194,10 @@ footer { padding: 28px 0 44px; justify-content: center; flex-wrap: wrap; gap: 20
   #team { margin-top: 14px }
   .step button { width: 100%; min-width: 0 }
 }
+@media (max-width: 500px) {
+  header:has(.navLab) { padding-block: 8px 10px; gap: 6px }
+  header:has(.navLab) nav { flex: 1 0 100%; justify-content: space-between }
+}
 @media (max-width: 420px) {
   nav { gap: 10px }
   #logo { display: none }
@@ -201,6 +209,7 @@ footer { padding: 28px 0 44px; justify-content: center; flex-wrap: wrap; gap: 20
 @media (max-width: 359px) {
   .brand { font-size: 15px }
   nav { gap: 6px; font-size: 11.5px }
+  article { gap: 12px }
   .fullGame span { display: none }
   .primary svg { display: none }
   .controls>p { font-size: 15px; margin-bottom: 6px }

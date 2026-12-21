@@ -214,10 +214,11 @@ const LabUI = (() => {
       ? (SHIP_NAMES[breach.type] || breach.type) + ' leaked at ' + formatSeconds(breach.frame) + ' (' + breach.hp + '/' + breach.maxHp + ' HP left). '
       : instant.firstLeak !== null ? 'First leak at ' + formatSeconds(instant.firstLeak) + '. ' : ''
     if (!scenario.towers.length) {
-      return leakText + 'Pick a tower on the right and tap a glowing + pad to defend the path.'
+      return leakText + 'Choose a tower in Defenses and tap a glowing + pad to defend the path.'
     }
     if (scenario.hero && !scenario.actions.some(a => a.kind === 'move')) {
-      return leakText + 'Press Watch replay and tap near your Tesla to rally it, or click Find defense.'
+      const target = scenario.towers.length === 1 ? 'your ' + rules.towers[scenario.towers[0].type].name : 'a tower'
+      return leakText + 'Press Watch replay and tap near ' + target + ' to rally it, or try Find defense.'
     }
     return leakText + 'Jump to the leak to take over, tweak towers, or run Find defense.'
   }
@@ -852,7 +853,6 @@ const LabUI = (() => {
       Invite.copy(urlInput, feedback, 'Link copied! Paste in another browser profile to test.')
     }
 
-    /* Renderers */
 
     function renderHashBanner() {
       const banner = byId('hashBanner')
@@ -1043,7 +1043,6 @@ const LabUI = (() => {
         writeText(byId('overbudgetText'), 'Over budget by ' + Math.abs(left) + ' cr. Downgrade, remove, or trim towers.')
       }
 
-      // Update pad button labels & built markers
       for (let i = 0; i < padCoords.length; i++) {
         const btn = byId('labPad' + i)
         if (!btn) continue
@@ -1054,7 +1053,6 @@ const LabUI = (() => {
           : 'Pad ' + (i + 1) + ' · Empty')
       }
 
-      // Pad inspector
       const insp = byId('padInspector')
       insp.replaceChildren()
       if (app.selectedPad === null) {
@@ -1143,7 +1141,6 @@ const LabUI = (() => {
         }
       }
 
-      // Shop cards state
       const selectedTower = app.selectedPad !== null ? sc.towers.find(t => t.pad === app.selectedPad) : null
       const refundForReplace = selectedTower ? towerCost(selectedTower, RULES) : 0
       writeText(byId('shopHeading'), app.selectedPad !== null
@@ -1157,7 +1154,6 @@ const LabUI = (() => {
         card.setAttribute('aria-disabled', String(!affordable))
       }
 
-      // Placed tower chips
       const placed = byId('placedList')
       placed.replaceChildren()
       if (!sc.towers.length) {
@@ -1430,7 +1426,6 @@ const LabUI = (() => {
       renderPinsPanel()
     }
 
-    /* Battlefield overlays (Soldier, Rally, Blink Warp, Pending Action, Sparks) */
 
     function textSize(size) {
       return Math.max(size, smallestText * unitsPerPixel)
@@ -1745,14 +1740,12 @@ const LabUI = (() => {
       renderLiveHud()
     }
 
-    /* Static DOM Setup & Event Wiring */
 
     function setupStaticControls() {
       byId('logo').append(icon('blue'))
       document.querySelector('link[rel=icon]').href = Art.red.toDataURL()
       for (const el of document.querySelectorAll('[data-art]')) el.append(icon(el.dataset.art))
 
-      // Populate wave selectors 1..30
       for (const selId of ['waveSelect', 'setupWaveSelect']) {
         const sel = byId(selId)
         for (let w = 1; w <= RULES.waves.length; w++) {
@@ -1764,7 +1757,6 @@ const LabUI = (() => {
         }
       }
 
-      // Build clickable pad buttons over the battlefield
       const padsEl = byId('pads')
       padCoords.forEach(([x, y], i) => {
         const btn = document.createElement('button')
@@ -1796,7 +1788,6 @@ const LabUI = (() => {
         padsEl.append(btn)
       })
 
-      // Build 4 tower shop cards
       const shopEl = byId('towerShop')
       TOWER_TYPES.forEach((type, i) => {
         const spec = RULES.towers[type]
@@ -1886,7 +1877,6 @@ const LabUI = (() => {
       }
     })
 
-    // Header & quick controls
     byId('presetHeroBtn').onclick = loadPresetHero
     byId('setupHeroPresetBtn').onclick = loadPresetHero
     byId('waveSelect').onchange = e => loadStockWave(e.target.value)
@@ -1900,7 +1890,6 @@ const LabUI = (() => {
       renderHashBanner()
     }
 
-    // Verdict quick buttons
     byId('jumpLeakBtn').onclick = () => {
       if (!app.instant || app.instant.firstLeak === null) return
       const target = Math.max(0, app.instant.firstLeak - 90)
@@ -1910,7 +1899,6 @@ const LabUI = (() => {
     byId('pinBtn').onclick = () => pinScenario(app.scenario, app.instant)
     byId('quickSearchBtn').onclick = startSearch
 
-    // Replay & takeover controls
     byId('playBtn').onclick = togglePlayback
     byId('restartBtn').onclick = rewindReplay
     byId('speedBtn').onclick = () => {
@@ -1933,13 +1921,11 @@ const LabUI = (() => {
       showToast('Cleared timed inputs')
     }
 
-    // Workbench tabs
     byId('tabDefenses').onclick = () => setActiveTab('defenses')
     byId('tabSetup').onclick = () => setActiveTab('setup')
     byId('tabSearch').onclick = () => setActiveTab('search')
     byId('tabPins').onclick = () => setActiveTab('pins')
 
-    // Defenses panel actions
     byId('clearTowersBtn').onclick = () => {
       const next = cloneScenario(app.scenario)
       next.towers = []
@@ -1954,7 +1940,6 @@ const LabUI = (() => {
       showToast('Trimmed towers to fit budget')
     }
 
-    // Setup panel actions
     function updateBudget(value) {
       const parsed = Number(value)
       const maxBudget = Lab.limits?.budget ?? 5000
@@ -2005,7 +1990,6 @@ const LabUI = (() => {
       showToast('Restored stock Wave ' + next.wave + ' fleet')
     }
 
-    // Search panel actions
     byId('searchRunBtn').onclick = startSearch
     byId('searchStopBtn').onclick = stopSearch
     byId('adoptWatchBtn').onclick = () => adoptWinner(true)
@@ -2020,14 +2004,12 @@ const LabUI = (() => {
       setActiveTab('pins')
     }
 
-    // Pins panel actions
     byId('pinAddBtn').onclick = () => pinScenario(app.scenario, app.instant)
     byId('pinClearBtn').onclick = () => {
       app.pins = []
       renderPinsPanel()
     }
 
-    // Share dialog actions
     const shareDialog = byId('shareDialog')
     byId('shareCloseBtn').onclick = () => shareDialog.close()
     byId('shareUrl').onclick = e => e.target.select()
@@ -2037,12 +2019,11 @@ const LabUI = (() => {
     byId('shareNativeBtn').onclick = () => {
       const url = byId('shareUrl').value
       Invite.send(
-        { text: 'Try my Saucer Siege Battle Lab challenge!', url },
+        { text: 'Try my Saucer Siege Lab challenge!', url },
         () => Invite.copy(byId('shareUrl'), byId('shareFeedback'), 'Link copied!')
       )
     }
 
-    // Keyboard shortcuts
     document.addEventListener('keydown', e => {
       if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return
       if (shareDialog.open) return

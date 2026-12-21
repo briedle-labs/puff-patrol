@@ -7,6 +7,7 @@
 
 :root {
   color-scheme: dark;
+  --shell-max: 1460px;
   --bg: #070b1b;
   --panel: #121b35;
   --panel-hi: #192548;
@@ -30,7 +31,7 @@
 body {
   margin: 0;
   min-height: 100svh;
-  padding: 12px clamp(12px, 2vw, 28px) 28px;
+  padding: 10px clamp(10px, 2vw, 24px) 22px;
 }
 
 #sky {
@@ -131,9 +132,9 @@ select, input[type="number"], input[type="text"] {
 }
 
 .miniBtn {
-  padding: .34em .72em;
-  min-height: 34px;
-  font-size: 13.5px;
+  padding: .3em .62em;
+  min-height: 32px;
+  font-size: 13px;
 }
 
 .textBtn {
@@ -146,15 +147,14 @@ select, input[type="number"], input[type="text"] {
   font-weight: 700;
 }
 
-/* Header */
 .topbar {
-  max-width: 1460px;
-  margin: 0 auto 12px;
+  max-width: var(--shell-max);
+  margin: 0 auto 8px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
+  gap: 8px 12px;
 }
 
 .brandGroup, .quickLoads, .topNav {
@@ -169,7 +169,7 @@ select, input[type="number"], input[type="text"] {
   align-items: center;
   text-decoration: none;
   text-transform: uppercase;
-  font: italic 800 clamp(20px, 2.3vw, 28px)/1 Oxanium, sans-serif;
+  font: italic 800 clamp(19px, 2.1vw, 26px)/1 Oxanium, sans-serif;
   color: #fff;
   letter-spacing: -.05em;
 }
@@ -178,34 +178,41 @@ select, input[type="number"], input[type="text"] {
 
 #logo {
   display: flex;
-  width: 1.75em;
+  width: 1.65em;
   margin-right: .22em;
 }
 
 #logo canvas { width: 100%; height: auto }
 
 .labPill {
-  padding: .22em .62em;
+  padding: .2em .58em;
   border-radius: 999px;
   background: #1c2c52;
   border: 1px solid #5985b8;
   color: var(--sky);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
   letter-spacing: .06em;
   text-transform: uppercase;
 }
 
+.labPurpose {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .wavePicker {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 6px 2px 10px;
+  padding: 1px 6px;
   border-radius: 11px;
   border: 1px solid #41557c;
   background: #15213e;
   font-size: 13.5px;
-  color: var(--muted);
+  color: var(--text);
+  min-width: 0;
 }
 
 .wavePicker select {
@@ -213,6 +220,7 @@ select, input[type="number"], input[type="text"] {
   background: transparent;
   padding: 4px 2px;
   min-height: 32px;
+  max-width: 100%;
   font-weight: 800;
   color: var(--text);
 }
@@ -247,10 +255,9 @@ select, input[type="number"], input[type="text"] {
   white-space: nowrap;
 }
 
-/* Hash alert banner */
 .banner {
-  max-width: 1460px;
-  margin: 0 auto 12px;
+  max-width: var(--shell-max);
+  margin: 0 auto 8px;
   padding: 10px 14px;
   border-radius: 14px;
   border: 1px solid #c9587f;
@@ -271,33 +278,31 @@ select, input[type="number"], input[type="text"] {
 
 .bannerBody strong { color: #ff9ab9 }
 
-/* Main 2-column command deck */
 .workspace {
-  max-width: 1460px;
+  max-width: var(--shell-max);
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.72fr) minmax(320px, 410px);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1.72fr) minmax(320px, 390px);
+  gap: 14px;
   align-items: start;
 }
 
 .stageCol {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
-/* Verdict & next step */
 .verdictBar {
-  padding: 10px 14px;
+  padding: 8px 12px;
   border-radius: 16px;
   border: 1px solid var(--edge);
   background: #101932eb;
   box-shadow: 0 4px 0 #070c1c;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .verdictBar[data-state="perfect"] { border-color: #79b84a }
@@ -309,13 +314,13 @@ select, input[type="number"], input[type="text"] {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: 6px 8px;
 }
 
 .verdictBadge {
-  padding: .24em .72em;
+  padding: .2em .64em;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: .03em;
   text-transform: uppercase;
@@ -346,19 +351,19 @@ select, input[type="number"], input[type="text"] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   flex: 1;
 }
 
 .statChip {
   display: inline-flex;
   align-items: center;
-  gap: .36em;
-  padding: .22em .6em;
+  gap: .34em;
+  padding: .18em .52em;
   border-radius: 9px;
   background: #0a1228;
   border: 1px solid #2e3e63;
-  font-size: 13.5px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -370,16 +375,15 @@ select, input[type="number"], input[type="text"] {
 .verdictActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
 
 .nextStep {
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--muted);
   font-weight: 500;
 }
 
-/* Battlefield frame */
 .boardFrame {
   padding: 6px;
   border-radius: 20px;
@@ -550,16 +554,15 @@ select, input[type="number"], input[type="text"] {
   pointer-events: none;
 }
 
-/* Replay & takeover controls */
 .replayDeck {
-  padding: 10px 14px;
+  padding: 8px 12px;
   border-radius: 16px;
   border: 1px solid var(--edge);
   background: #101932eb;
   box-shadow: 0 4px 0 #070c1c;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
 }
 
 .replayTop {
@@ -577,7 +580,12 @@ select, input[type="number"], input[type="text"] {
   gap: 6px;
 }
 
-#playBtn { min-width: 148px }
+.replayTop button {
+  padding: .4em .68em;
+  font-size: 14px;
+}
+
+#playBtn { min-width: 128px }
 #playBtn svg { fill: currentColor; stroke: none }
 #playBtn .pauseIcon, #playBtn.isPlaying .playIcon { display: none }
 #playBtn.isPlaying .pauseIcon { display: inline }
@@ -678,11 +686,11 @@ select, input[type="number"], input[type="text"] {
 }
 
 .actionsBar {
-  padding-top: 8px;
+  padding-top: 6px;
   border-top: 1px solid #263559;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .actionsHeader {
@@ -744,7 +752,6 @@ select, input[type="number"], input[type="text"] {
   border-left: 1px solid #3c4d73;
 }
 
-/* Workbench column */
 .deckCol {
   border-radius: 18px;
   border: 1px solid var(--edge);
@@ -801,7 +808,6 @@ select, input[type="number"], input[type="text"] {
   gap: 12px;
 }
 
-/* Budget meter */
 .budgetBox, .setupCard, .padInspector {
   padding: 10px 12px;
   border-radius: 13px;
@@ -852,7 +858,6 @@ select, input[type="number"], input[type="text"] {
   gap: 8px;
 }
 
-/* Pad inspector */
 .padInspector { min-height: 76px; justify-content: center }
 
 .padEmpty {
@@ -887,7 +892,6 @@ select, input[type="number"], input[type="text"] {
   gap: 6px;
 }
 
-/* Tower shop */
 .sectionHead h2, .sectionHead h3, .setupCard h2, .resultHead h3 {
   font-size: 15px;
   font-weight: 800;
@@ -982,7 +986,6 @@ select, input[type="number"], input[type="text"] {
 .placedChip canvas { width: 20px; height: auto }
 .placedChip[aria-pressed="true"] { border-color: var(--lime); color: var(--lime) }
 
-/* Setup panel */
 .presetRow {
   display: flex;
   flex-wrap: wrap;
@@ -1095,7 +1098,6 @@ select, input[type="number"], input[type="text"] {
 
 .groupFooter .textBtn { margin-left: auto }
 
-/* Search panel */
 .scopeNote, .emptyNote, .bestSoFar, .winnerDelta {
   font-size: 13.5px;
   color: var(--muted);
@@ -1158,7 +1160,6 @@ select, input[type="number"], input[type="text"] {
 
 .winnerActions .primary { grid-column: 1 / -1 }
 
-/* Pins panel */
 .pinsHeader {
   display: flex;
   align-items: center;
@@ -1237,7 +1238,6 @@ select, input[type="number"], input[type="text"] {
 
 .pinBtns .delPin { flex: 0 0 auto }
 
-/* Share Dialog */
 dialog {
   width: min(490px, 92vw);
   padding: 22px;
@@ -1302,43 +1302,169 @@ dialog h2 { font-size: 23px; margin-bottom: 10px }
   font-weight: 500;
 }
 
-/* Responsive layouts */
+.labFooter {
+  max-width: var(--shell-max);
+  margin: 18px auto 0;
+  padding-top: 12px;
+  border-top: 1px solid #223052;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 22px;
+  font-size: 13.5px;
+}
+
+.labFooter a {
+  text-decoration: none;
+  font-weight: 700;
+}
+
+@media (min-width: 1041px) and (min-height: 541px) {
+  :root {
+    --shell-max: clamp(940px, calc((100svh - 315px) * 1.5625 + 404px), 1460px);
+  }
+}
+
+@media (max-width: 1120px) {
+  .labPurpose { display: none }
+}
+
 @media (max-width: 1040px) {
+  .workspace, .topbar, .banner, .labFooter {
+    max-width: 820px;
+  }
   .workspace {
     grid-template-columns: 1fr;
-    max-width: 820px;
   }
 }
 
 @media (max-width: 640px) {
-  body { padding: 8px 10px 24px }
-  .topbar { gap: 8px }
-  .brand { font-size: 20px }
-  .labPill { font-size: 11px }
-  .quickLoads { width: 100%; justify-content: space-between }
-  .topNav { width: 100%; justify-content: space-between }
-  .verdictBar, .replayDeck { padding: 9px 10px }
+  body { padding: 8px 10px 20px }
+  .topbar { gap: 6px 8px; margin-bottom: 8px }
+  .brandGroup { order: 1; gap: 6px }
+  .topNav { order: 2; width: auto }
+  .topNav .fullGame { min-height: 34px; padding: .3em .68em; font-size: 13px }
+  .quickLoads {
+    order: 3;
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .quickLoads .chipBtn {
+    min-height: 34px;
+    padding: .3em .62em;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .quickLoads .wavePicker {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .quickLoads .wavePicker select {
+    width: 100%;
+    min-height: 30px;
+    font-size: 13px;
+  }
+  .brand { font-size: 19px }
+  #logo { width: 1.45em; margin-right: .18em }
+  .labPill { font-size: 10.5px; padding: .18em .5em }
+  .verdictBar, .replayDeck { padding: 8px 10px }
+  .verdictMain { gap: 6px }
+  .verdictStats { gap: 5px }
+  .statChip { font-size: 12.5px; padding: .18em .48em }
+  .nextStep { font-size: 12.5px; line-height: 1.35 }
+  .boardFrame { padding: 4px; border-radius: 16px }
+  .board { border-radius: 12px }
   .transport, .boardModes { width: 100% }
-  .transport > *, .boardModes > * { flex: 1; min-height: 44px }
-  #playBtn { flex: 2 }
-  #speedBtn { flex: 0 0 54px }
-  .scrubberRow { grid-template-columns: auto minmax(0, 1fr) auto }
+  .transport > *, .boardModes > * { flex: 1; min-height: 40px; padding: .35em .5em; font-size: 13.5px }
+  .boardModes > * { align-self: stretch; white-space: nowrap; font-size: 13px }
+  #playBtn { flex: 2; min-width: 0 }
+  #speedBtn { flex: 0 0 50px }
+  .scrubberRow { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px }
   .timeReadout { grid-column: 1 / -1; text-align: right }
   .modeTag { display: none }
-  .tabBar button { min-height: 44px; font-size: 13px }
+  .tabBar button { min-height: 42px; font-size: 13px }
   .towerShop { grid-template-columns: 1fr }
   .groupRow { grid-template-columns: 22px minmax(0, 1fr) 52px 58px 34px }
 }
 
+@media (max-width: 360px) {
+  body { padding: 6px 8px 18px }
+  #logo { display: none }
+  .brand { font-size: 17px }
+  .topNav .fullGame { font-size: 12px; padding: .28em .55em }
+  .quickLoads { gap: 4px }
+  .quickLoads .chipBtn { font-size: 12px; padding: .28em .5em }
+  .quickLoads .wavePicker select { font-size: 12px }
+  .verdictBar { padding: 7px 8px; gap: 4px }
+  .verdictBadge { font-size: 11.5px; padding: .2em .56em }
+  .statChip { font-size: 11.5px; padding: .15em .42em }
+  .miniBtn { font-size: 12px; min-height: 30px; padding: .24em .5em }
+  .boardModes > * { font-size: 12px; padding: .3em .35em }
+}
+
 @media (orientation: landscape) and (max-height: 540px) {
-  body { padding: 6px 12px 16px }
-  .topbar { margin-bottom: 6px }
-  .workspace {
-    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+  body { padding: 6px 10px 16px }
+  .topbar {
     max-width: 100%;
+    margin-bottom: 6px;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .brandGroup { order: 1; flex-wrap: nowrap; gap: 5px; flex: 0 0 auto }
+  .quickLoads { order: 2; flex: 1 1 auto; flex-wrap: nowrap; justify-content: center; gap: 5px; min-width: 0 }
+  .topNav { order: 3; width: auto; flex: 0 0 auto }
+  .brand { font-size: 17px }
+  #logo { width: 1.3em; margin-right: .14em }
+  .labPill { font-size: 10px; padding: .16em .45em }
+  .labPurpose { display: none }
+  .quickLoads .chipBtn,
+  .topNav .fullGame { min-height: 32px; padding: .24em .56em; font-size: 12px; white-space: nowrap }
+  .quickLoads .wavePicker { flex: 0 1 130px; min-width: 82px; padding: 0 4px }
+  .quickLoads .wavePicker select { min-height: 30px; font-size: 12px; padding: 2px }
+  .banner, .labFooter { max-width: 100% }
+  .workspace {
+    grid-template-columns: 1fr;
+    max-width: 100%;
+    gap: 8px;
+  }
+  .stageCol { gap: 6px }
+  .verdictBar, .replayDeck { padding: 6px 9px; gap: 4px; border-radius: 13px }
+  .verdictMain { gap: 4px 6px }
+  .verdictBadge { font-size: 11.5px; padding: .18em .55em }
+  .verdictStats { gap: 4px }
+  .statChip { font-size: 12px; padding: .14em .44em }
+  .verdictActions { gap: 4px }
+  .verdictActions .miniBtn { min-height: 28px; padding: .18em .52em; font-size: 12px }
+  .nextStep { font-size: 12px; line-height: 1.3 }
+  .boardFrame { padding: 4px; border-radius: 15px }
+  .board { border-radius: 11px }
+  .modeTag { display: none }
+  .replayTop { gap: 6px }
+  .transport, .boardModes { width: auto }
+  .transport > *, .boardModes > * { flex: 0 0 auto; min-height: 34px; padding: .26em .62em; font-size: 12.5px }
+  #playBtn { min-width: 124px; flex: 0 0 auto }
+  #speedBtn { flex: 0 0 auto; min-width: 44px }
+  .scrubberRow { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px }
+  .timeReadout { grid-column: auto; text-align: right }
+  .actionsBar { padding-top: 5px }
+  .towerShop { grid-template-columns: 1fr 1fr }
+}
+
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 620px) {
+  #logo { display: none }
+  .brand { font-size: 15.5px }
+  .quickLoads .chipBtn,
+  .topNav .fullGame { padding: .22em .46em; font-size: 11.5px }
+  .quickLoads .wavePicker { min-width: 74px }
+}
+
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 780px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1.55fr) minmax(260px, 310px);
     gap: 10px;
   }
-  .modeTag { display: none }
+  .towerShop { grid-template-columns: 1fr }
 }
 
 @media (prefers-reduced-motion: reduce) {
