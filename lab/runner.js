@@ -86,7 +86,6 @@ const Lab = (() => {
     return { scenario: clean, game, spent: budget - game.gold }
   }
 
-  // Drill.step ticks the engine and moves any hero, so even hero-free runs are drills.
   function drill(game, hero) {
     return Object.assign(HeroDrill.create({ hero, blinks: 0 }), { game, frame: 0, breach: null })
   }
@@ -128,7 +127,6 @@ const Lab = (() => {
     return events
   }
 
-  // A player's input now. Later inputs from the old timeline are dropped. Fizzled strikes are not kept.
   function act(session, { kind, x, y }) {
     check(!session.done, 'This run has ended')
     const action = { frame: session.frame, kind, x, y }
@@ -136,10 +134,12 @@ const Lab = (() => {
     action.x = Math.round(x)
     action.y = Math.round(y)
     const { actions } = session.scenario
-    actions.length = session.next
-    check(actions.length < limits.actions, 'This run already holds ' + limits.actions + ' inputs')
+    check(session.next < limits.actions, 'This run already holds ' + limits.actions + ' inputs')
     const events = apply(session, action)
-    if (kind === 'move' || events.length) session.next = actions.push(action)
+    if (kind === 'move' || events.length) {
+      actions.length = session.next
+      session.next = actions.push(action)
+    }
     return events
   }
 
@@ -180,7 +180,6 @@ const Lab = (() => {
     return prepare(data).scenario
   }
 
-  // A legal campaign from wave 1: one Tesla, upgraded whenever affordable between waves, no strikes or tech.
   function tesla() {
     return pads.map((_, pad) => {
       const game = Engine.newGame(sector)
