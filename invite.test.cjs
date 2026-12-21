@@ -46,6 +46,8 @@ test('one copy contains the selected idea, a local playtest and instructions for
   assert.equal(copied,field.value)
   assert.match(copied,/Give all Meteor ships a red trail/)
   assert.match(copied,/github\.com\/briedle-labs\/saucer-siege\.git/)
+  assert.match(copied,/ZIP[\s\S]*localhost[\s\S]*Download game/)
+  assert.match(copied,/Only if I reply “publish”[\s\S]*fresh clone[\s\S]*noreply/)
   assert.match(copied,/Do not commit or push[\s\S]*Only if I reply “publish”[\s\S]*push to main/)
 })
 

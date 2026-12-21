@@ -440,6 +440,7 @@ def team(page: Page) -> None:
     expect(page.locator(".tag")).to_have_text("Cannon Lab")
     link_preview(page, "lab-preview.png", "Cannon Lab")
     expect(page.get_by_role("link", name="Play full game")).to_have_attribute("href", "index.html")
+    expect(page.get_by_role("link", name="the public game")).to_have_attribute("href", LIVE)
     expect(page.locator("#score")).to_have_text("5 / 12 in range")
     for width,height in ((1366,768),(568,320),(320,568),(390,844)):
         page.set_viewport_size(dict(width=width,height=height))
