@@ -1,0 +1,35 @@
+# Plays the curated Lab challenges on the base and the pull request and reports changed outcomes.
+# An intended change passes once the pull request description has a line starting with `Balance:`.
+name: Balance
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths: ['*.js', 'lab/**', '.github/workflows/balance.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: balance-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: head
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Compare base and head
+        shell: bash
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node head/lab/balance.cjs --base base --head head | tee -a "$GITHUB_STEP_SUMMARY"
