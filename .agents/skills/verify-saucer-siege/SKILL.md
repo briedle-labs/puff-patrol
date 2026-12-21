@@ -72,3 +72,5 @@ Cleanup runs in the command's `finally` blocks on success and failure. The conte
 ## Helpers
 
 [control.py](control.py) implements all commands above. Use `uv run --script .agents/skills/verify-saucer-siege/control.py --help` for options. Add new journeys and matching feature entries together.
+
+After each run, apply [Skill improvement](../../../CONTRIBUTING.md#skill-improvement). Preserve checks that expose game bugs.
