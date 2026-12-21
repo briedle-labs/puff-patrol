@@ -102,6 +102,13 @@ test('a search cut short says so and never returns less than your own defense', 
   assert.throws(() => LabSearch.find(preset, { limit: 0 }))
 })
 
+test('the browser search reports failed simulations instead of counting them as tested', () => {
+  const ui = require('./ui.js')
+  const broken = { run() { throw new Error('Simulation failed') } }
+  const search = ui.createSearchRunner(broken, LabSearch, Lab.scenario(1))
+  assert.throws(() => search.stepChunk(), /Simulation failed/)
+})
+
 test('the default bounded search beats the hero preset with a cheaper perfect defense', () => {
   const preset = Lab.preset()
   const yours = Lab.run(preset)

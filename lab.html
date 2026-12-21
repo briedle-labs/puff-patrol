@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#080e23">
+  <title>Battle Lab · Saucer Siege</title>
+  <meta name="description" content="Design waves on Vega Rift, build and upgrade defenses, search winning setups, scrub and take over replays, and share a playable challenge link.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="lab/lab.css">
+  <script defer src="rules.js"></script>
+  <script defer src="blitz.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="sprites.js"></script>
+  <script defer src="armada.js"></script>
+  <script defer src="landscape.js"></script>
+  <script defer src="display.js"></script>
+  <script defer src="invite.js"></script>
+  <script defer src="hero.js"></script>
+  <script defer src="lab/runner.js"></script>
+  <script defer src="lab/search.js"></script>
+  <script defer src="lab/ui.js"></script>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <div class="brandGroup">
+      <a class="brand" href="index.html" aria-label="Saucer Siege">
+        <span id="logo" aria-hidden="true"></span>Saucer<span>Siege</span>
+      </a>
+      <span class="labPill">Battle Lab</span>
+    </div>
+
+    <div class="quickLoads" role="group" aria-label="Quick presets">
+      <button id="presetHeroBtn" class="chipBtn" type="button" title="Load the Wave 5 Hero Drill preset">Hero Drill</button>
+      <label class="wavePicker">
+        <span>Wave</span>
+        <select id="waveSelect" aria-label="Load stock wave 1 to 30"></select>
+      </label>
+      <button id="shareBtn" class="chipBtn shareChip" type="button" title="Copy a playable link to this challenge">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-4M9 14l6 4"/></svg>
+        <span>Share</span>
+      </button>
+    </div>
+
+    <nav class="topNav" aria-label="Pages">
+      <a href="build.html">Cannon Lab</a>
+      <a href="hero.html">Hero Drill</a>
+      <a class="button fullGame" href="index.html"><span aria-hidden="true">▶</span> Campaign</a>
+    </nav>
+  </header>
+
+  <div id="hashBanner" class="banner" role="alert" hidden>
+    <div class="bannerBody">
+      <strong>Shared link could not be loaded.</strong>
+      <span id="hashBannerText"></span>
+    </div>
+    <button id="hashBannerDismiss" type="button" class="miniBtn">Dismiss</button>
+  </div>
+
+  <main class="workspace">
+    <section class="stageCol" aria-label="Battlefield and replay">
+      <div class="verdictBar" id="verdictBar" data-state="ready">
+        <div class="verdictMain">
+          <span class="verdictBadge" id="verdictBadge">Ready</span>
+          <div class="verdictStats">
+            <span class="statChip" title="Shields remaining after wave">
+              <i data-art="heart"></i>
+              <b id="verdictShields">20/20</b>
+            </span>
+            <span class="statChip" id="verdictLeakWrap" title="First leak time">
+              <b id="verdictLeak">No leaks</b>
+            </span>
+            <span class="statChip goldChip" title="Credits spent out of budget">
+              <i data-art="coin"></i>
+              <b id="verdictBudget">0 / 350</b>
+            </span>
+            <span class="statChip" title="Ships destroyed">
+              <i data-art="flag"></i>
+              <b id="verdictKills">0 kills</b>
+            </span>
+          </div>
+          <div class="verdictActions">
+            <button id="jumpLeakBtn" class="miniBtn warnBtn" type="button" hidden title="Jump to just before the first leak">Jump to leak</button>
+            <button id="pinBtn" class="miniBtn" type="button" title="Pin this setup for side-by-side comparison">Pin</button>
+            <button id="quickSearchBtn" class="miniBtn accentBtn" type="button" title="Search bounded tower defenses for this wave">Find defense</button>
+          </div>
+        </div>
+        <p class="nextStep" id="nextStep" aria-live="polite"></p>
+      </div>
+
+      <div class="boardFrame">
+        <div id="board" class="board" data-mode="build">
+          <canvas id="scene" aria-label="Vega Rift Lab battlefield"></canvas>
+          <div id="pads" aria-label="Tower pads"></div>
+
+          <div class="hudChips" aria-hidden="false">
+            <span title="Current shields"><i data-art="heart"></i><b id="liveShields">20</b></span>
+            <span title="Ships remaining"><i data-art="blink"></i><b id="liveLeft">0</b></span>
+            <span id="liveRank" class="rankChip" title="Soldier rank" hidden></span>
+            <span id="liveCharge" class="chargeChip" title="Orbital strike charge">Strike 0/12</span>
+          </div>
+
+          <div class="modeTag" id="boardModeTag">Build mode</div>
+          <output id="targetCount" class="targetCount" aria-live="off" hidden></output>
+          <output id="callout" class="callout" aria-live="polite"></output>
+          <output id="toast" class="toast" aria-live="polite"></output>
+        </div>
+      </div>
+
+      <div class="replayDeck" aria-label="Replay and takeover controls">
+        <div class="replayTop">
+          <div class="transport">
+            <button id="playBtn" class="primary" type="button" title="Play or pause replay (Space)">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path class="playIcon" d="M7 4v16l13-8z"/>
+                <path class="pauseIcon" d="M6 4h4v16H6zm8 0h4v16h-4z"/>
+              </svg>
+              <span id="playLabel">Watch replay</span>
+            </button>
+            <button id="restartBtn" type="button" title="Rewind to start (R)">Rewind</button>
+            <button id="speedBtn" type="button" title="Playback speed">1×</button>
+          </div>
+
+          <div class="boardModes" role="group" aria-label="Board tap action">
+            <button id="modeBuild" type="button" aria-pressed="true" title="Tap pads to build or upgrade towers">Towers</button>
+            <button id="modeMove" type="button" aria-pressed="false" title="Tap anywhere on the map to order your soldier (M)">Move soldier</button>
+            <button id="modeStrike" type="button" aria-pressed="false" title="Aim and tap the map to fire Orbital Strike (Q)">
+              <span>Strike</span>
+              <b id="strikeChargeText">0/12</b>
+            </button>
+          </div>
+        </div>
+
+        <div class="scrubberRow">
+          <button id="stepBackBtn" class="iconStep" type="button" title="Back 1 second (Left arrow)" aria-label="Back 1 second">−1s</button>
+          <div class="scrubberWrap">
+            <div id="timelineMarkers" class="timelineMarkers" aria-hidden="true"></div>
+            <input id="scrubber" type="range" min="0" max="1" step="1" value="0" aria-label="Replay timeline frame">
+          </div>
+          <button id="stepFwdBtn" class="iconStep" type="button" title="Forward 1 second (Right arrow)" aria-label="Forward 1 second">+1s</button>
+          <code id="timeReadout" class="timeReadout">0.0s / 0.0s</code>
+        </div>
+
+        <div class="actionsBar" id="actionsBar">
+          <div class="actionsHeader">
+            <span class="actionsTitle">Timed inputs</span>
+            <span id="actionsHint" class="actionsHint">Tap the map in Move or Strike mode to take over from the current frame.</span>
+            <button id="clearActionsBtn" class="textBtn" type="button" hidden>Clear inputs</button>
+          </div>
+          <div id="actionsList" class="actionsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="deckCol" aria-label="Lab workbench">
+      <div class="tabBar" role="tablist" aria-label="Workbench sections">
+        <button id="tabDefenses" role="tab" type="button" aria-selected="true" aria-controls="panelDefenses">Defenses</button>
+        <button id="tabSetup" role="tab" type="button" aria-selected="false" aria-controls="panelSetup">Wave</button>
+        <button id="tabSearch" role="tab" type="button" aria-selected="false" aria-controls="panelSearch">Search</button>
+        <button id="tabPins" role="tab" type="button" aria-selected="false" aria-controls="panelPins">Compare <span id="pinCount" class="countPill" hidden>0</span></button>
+      </div>
+
+      <section id="panelDefenses" class="panel" role="tabpanel" aria-labelledby="tabDefenses">
+        <div class="budgetBox">
+          <div class="budgetTop">
+            <span>Budget spent</span>
+            <strong id="budgetText">0 / 350 cr</strong>
+          </div>
+          <div class="meterTrack" aria-hidden="true"><div id="budgetMeterFill" class="meterFill"></div></div>
+          <div class="budgetSub">
+            <span id="budgetLeftText">350 credits left</span>
+            <button id="clearTowersBtn" class="textBtn" type="button">Clear towers</button>
+          </div>
+        </div>
+
+        <div id="overbudgetAlert" class="inlineAlert" role="alert" hidden>
+          <span id="overbudgetText"></span>
+          <button id="trimTowersBtn" class="miniBtn warnBtn" type="button">Trim to fit</button>
+        </div>
+
+        <div id="padInspector" class="padInspector"></div>
+
+        <div class="sectionHead">
+          <h2 id="shopHeading">Build towers</h2>
+          <span class="hintInline">Tap tower + pad</span>
+        </div>
+        <div id="towerShop" class="towerShop"></div>
+
+        <div class="placedWrap">
+          <div class="sectionHead">
+            <h3>Active pads</h3>
+            <span class="hintInline">Levels 1–3</span>
+          </div>
+          <div id="placedList" class="placedList"></div>
+        </div>
+      </section>
+
+      <section id="panelSetup" class="panel" role="tabpanel" aria-labelledby="tabSetup" hidden>
+        <div class="setupCard">
+          <h2>Scenario preset</h2>
+          <div class="presetRow">
+            <button id="setupHeroPresetBtn" class="miniBtn goldBtn" type="button">Hero Drill (W5 + Blink)</button>
+            <div class="waveStepper">
+              <button id="waveMinusBtn" type="button" aria-label="Previous wave">−</button>
+              <select id="setupWaveSelect" aria-label="Stock wave"></select>
+              <button id="wavePlusBtn" type="button" aria-label="Next wave">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="setupCard">
+          <div class="fieldRow">
+            <label for="budgetInput">Budget (credits)</label>
+            <div class="numStepper">
+              <button id="budgetMinusBtn" type="button" aria-label="Decrease budget by 50">−50</button>
+              <input id="budgetInput" type="number" min="0" max="5000" step="5" value="350">
+              <button id="budgetPlusBtn" type="button" aria-label="Increase budget by 50">+50</button>
+            </div>
+          </div>
+          <div class="budgetPresets" role="group" aria-label="Quick budgets">
+            <button type="button" data-budget="200">200</button>
+            <button type="button" data-budget="350">350</button>
+            <button type="button" data-budget="600">600</button>
+            <button type="button" data-budget="1000">1000</button>
+          </div>
+
+          <div class="fieldRow soldierRow">
+            <span>Soldier</span>
+            <div class="segmented" role="group" aria-label="Soldier option">
+              <button id="heroOnBtn" type="button" aria-pressed="true">With soldier</button>
+              <button id="heroOffBtn" type="button" aria-pressed="false">Towers only</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="setupCard">
+          <div class="sectionHead">
+            <h2>Wave groups</h2>
+            <span id="fleetSummary" class="hintInline">0 ships</span>
+          </div>
+          <div id="groupsList" class="groupsList"></div>
+          <div class="groupFooter">
+            <button id="addGroupBtn" class="miniBtn" type="button">+ Add group</button>
+            <button id="addBlinkBtn" class="miniBtn pinkBtn" type="button">+1 Blink</button>
+            <button id="resetWaveGroupsBtn" class="textBtn" type="button">Stock fleet</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="panelSearch" class="panel" role="tabpanel" aria-labelledby="tabSearch" hidden>
+        <div class="setupCard">
+          <h2>Bounded defense search</h2>
+          <p id="searchScopeNote" class="scopeNote">
+            Try every affordable one- and two-tower setup, plus single changes to your defense. The wave, budget, soldier and orders stay the same.
+          </p>
+          <div class="searchButtons">
+            <button id="searchRunBtn" class="primary" type="button">Find best defense</button>
+            <button id="searchStopBtn" class="warnBtn" type="button" hidden>Stop</button>
+          </div>
+        </div>
+
+        <div id="searchProgressBox" class="setupCard progressCard" hidden>
+          <div class="budgetTop">
+            <span id="searchProgressText">Testing plans…</span>
+            <strong id="searchProgressPct">0%</strong>
+          </div>
+          <div class="meterTrack" aria-hidden="true"><div id="searchProgressFill" class="meterFill searchFill"></div></div>
+          <p id="searchBestSoFar" class="bestSoFar"></p>
+        </div>
+
+        <div id="searchResultCard" class="setupCard resultCard" hidden>
+          <div class="resultHead">
+            <h3>Best defense found</h3>
+            <span id="searchCoverageBadge" class="coverageBadge"></span>
+          </div>
+          <p id="searchWinnerSummary" class="winnerSummary"></p>
+          <div id="searchWinnerTowers" class="winnerTowers"></div>
+          <p id="searchWinnerDelta" class="winnerDelta"></p>
+          <div class="winnerActions">
+            <button id="adoptWatchBtn" class="primary" type="button">Adopt &amp; watch</button>
+            <button id="adoptBtn" type="button">Adopt setup</button>
+            <button id="pinWinnerBtn" type="button">Pin winner</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="panelPins" class="panel" role="tabpanel" aria-labelledby="tabPins" hidden>
+        <div class="pinsHeader">
+          <button id="pinAddBtn" class="primary" type="button">Pin current setup</button>
+          <button id="pinClearBtn" class="textBtn" type="button" hidden>Clear all</button>
+        </div>
+        <p id="pinsEmpty" class="emptyNote">
+          Pin this setup before editing towers, waves or timed inputs to compare results side by side.
+        </p>
+        <div id="pinsList" class="pinsList"></div>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="shareDialog" aria-labelledby="shareTitle">
+    <button id="shareCloseBtn" class="dialogClose" type="button" aria-label="Close">×</button>
+    <h2 id="shareTitle">Share challenge link</h2>
+    <p id="shareSummary" class="shareSummary"></p>
+    <input id="shareUrl" type="text" readonly aria-label="Playable lab link">
+    <div class="dialogActions">
+      <button id="shareCopyBtn" class="primary" type="button">Copy link</button>
+      <button id="shareNativeBtn" type="button" hidden>Share…</button>
+    </div>
+    <p id="shareFeedback" class="shareFeedback" role="status"></p>
+    <p class="shareFoot">Opening this link in a clean profile loads this exact wave, towers and timed inputs without changing any campaign save.</p>
+  </dialog>
+</body>
+</html>

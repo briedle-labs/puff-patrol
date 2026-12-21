@@ -1,6 +1,6 @@
 # Saucer Siege
 
-[Play in your browser](https://briedle-labs.github.io/saucer-siege/) · [Build together](https://briedle-labs.github.io/saucer-siege/build.html) · [Download source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip)
+[Play in your browser](https://briedle-labs.github.io/saucer-siege/) · [Saucer Siege Lab](https://briedle-labs.github.io/saucer-siege/lab.html) · [Build together](https://briedle-labs.github.io/saucer-siege/build.html) · [Download source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip)
 
 **Making this with a friend?** Open [the Cannon lab](https://briedle-labs.github.io/saucer-siege/build.html). Try hitting 12 aliens in one shot. **Share** opens with a link to play. Choose **Build together** to include the game first and the Cannon configuration page second. Pick your Cannon, comet trails or a new idea and copy one prompt for Claude Code or Codex. Play your change locally, refine it in the same chat and reply **publish** when you want it live. Invited teammates can [push straight to the game](CONTRIBUTING.md) with Claude Code or the GitHub editor.
 
@@ -12,13 +12,31 @@ Charge **Orbital strike** with 12 tower kills. Drag from its button to slow time
 
 ## Experiment with the game
 
-**Experimentation is a first-class feature of Saucer Siege.** Designing a challenge for a friend should be as much fun as beating it.
+**Can you save two shields without spending a credit?** Open [Saucer Siege Lab](https://briedle-labs.github.io/saucer-siege/lab.html) and run wave five with the soldier standing still. A Blink slips past the Tesla. Try again and move the soldier so the gold ring covers both the Tesla and the bend. Watch what happens to that same Blink.
+
+Change a group of ships, set a budget and try a different defense. Compare results, let the Lab look for another solution or rewind and change a decision. Share the link with a friend and see if they can hold all 20 shields for less. Each experiment starts on Vega Rift and leaves your campaign save alone.
 
 Our [development philosophy](AGENTS.md) is to **move fast and break things**. We want people to try the whole idea early and tell us what to change.
 
 Can you hit all 12 ships with one shot? Open the [Cannon Lab](https://briedle-labs.github.io/saucer-siege/build.html#splash=237) and press **Fire Cannon**. Change the blast radius by one pixel and fire again. Choose **Copy a link to my Cannon** to share your setup.
 
-When you add a mechanic, give players a way to try it in isolation. Use the same combat rules as the game, make the outcome easy to compare, and keep experiments separate from campaign saves. The [Lab roadmap](https://github.com/briedle-labs/saucer-siege/issues/18) tracks planned tools for testing strategies and replaying battles.
+When you add a mechanic, give players a way to try it in isolation. Use the same combat rules as the game, make the outcome easy to compare, and keep experiments separate from campaign saves. See the [Lab roadmap](https://github.com/briedle-labs/saucer-siege/issues/18) and [gameplay experiments](https://github.com/briedle-labs/saucer-siege/issues/25).
+
+## Ask a strategy question
+
+With the source open in your coding assistant, ask “Can I keep all 20 shields for ten waves using just one Tesla?” The [Lab skill](.agents/skills/saucer-siege-lab/SKILL.md) walks through the experiment. To run it yourself, use Node 22 or newer in the project folder.
+
+| Command | Experiment |
+| --- | --- |
+| `node lab/cli.cjs tesla` | Compare all ten sites from wave one with normal funds and upgrades. |
+| `node lab/cli.cjs run` | Play the wave five experiment instantly. Append a quoted Lab link to try a friend's setup. |
+| `node lab/cli.cjs find 250` | Simulate up to 250 defenses and give the best one a replay link. |
+| `node lab/cli.cjs strikes` | Try 100 strike timings during the wave 12 boss fight. Check each against a full replay. |
+| `node lab/balance.cjs` | Replay reference challenges. Add `--base` and the path to another game checkout to compare outcomes. |
+
+CLI pads start at 0. The editor labels the first pad P1. The Lab uses a single wave, towers at levels 1–3 and a budget you set. Turn the soldier off to test towers alone. Even standing still, he can shoot passing ships. Search tries affordable one- and two-tower layouts and single changes to your defense. A stopped search reports the best result so far.
+
+The balance check compares gameplay changes against the pull request base. If you meant to change the results, explain why on a line beginning with `Balance:` in the pull request description. Broken replays still fail.
 
 ## Scout the fleet
 
@@ -165,6 +183,8 @@ Ask the agent to show you the files it changed and how it checked its work. If y
 | [campaign.js](campaign.js) | Fleet tips, milestones and evolution choices |
 | [presets.js](presets.js) | The starter setups under Make it yours, including Big bang |
 | [build.html](build.html) and [build.js](build.js) | The first Cannon experiment and teammate prompts |
+| [lab.html](lab.html) and [lab/ui.js](lab/ui.js) | Edit waves, place towers, compare runs and share replays |
+| [lab/runner.js](lab/runner.js) and [lab/search.js](lab/search.js) | Simulate a challenge, replay orders and look for a defense |
 | [hero.js](hero.js), [hero-ui.js](hero-ui.js) and [hero.html](hero.html) | The soldier, its ring and promotion, and the wave 5 Blink drill |
 | [invite.js](invite.js) | Share links, invitations and email drafts |
 | [remix.js](remix.js) and [workshop.js](workshop.js) | Which rules change with the sliders and how the share link works |

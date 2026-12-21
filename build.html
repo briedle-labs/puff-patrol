@@ -30,7 +30,7 @@
   <canvas id="sky" aria-hidden="true"></canvas>
   <header>
     <a class="brand" href="index.html" aria-label="Saucer Siege"><span id="logo"></span>Saucer<span>Siege</span></a>
-    <nav><a href="#team">Code together</a><a class="button fullGame" href="index.html"><span aria-hidden="true">▶</span> Play full game</a></nav>
+    <nav><a class="navLab" href="lab.html">Battle Lab</a><a href="#team">Code together</a><a class="button fullGame" href="index.html"><span aria-hidden="true">▶</span> Play full game</a></nav>
   </header>
   <main>
     <article>
@@ -55,7 +55,12 @@
         <button id="copyLab">Copy a link to my Cannon</button>
         <input type="text" id="labLink" readonly hidden aria-label="Link to my Cannon">
         <span id="feedback" role="status"></span>
-        <a class="drillLink" href="hero.html"><b>New · Hero drill</b>Move a soldier to stop a warping Blink on wave 5 →</a>
+        <a class="labLink" href="lab.html">
+          <span class="labBadge">New · Saucer Siege Lab</span>
+          <b>Open Battle Lab →</b>
+          <span>Design waves 1–30, place towers, search winning defenses, take over replays and share a link.</span>
+        </a>
+        <a class="drillLink" href="hero.html"><b>Hero drill</b>Move a soldier to stop a warping Blink on wave 5 →</a>
       </div>
     </article>
 
@@ -107,6 +112,7 @@
     </section>
   </main>
   <footer>
+    <a href="lab.html">Battle Lab</a>
     <a href="https://github.com/briedle-labs/saucer-siege/blob/main/CONTRIBUTING.md">Working together</a>
     <a href="https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip">Source ZIP</a>
     <a href="https://github.com/briedle-labs/saucer-siege">GitHub ↗</a>
