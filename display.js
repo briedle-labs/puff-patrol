@@ -57,7 +57,7 @@ const sparkDirs = Array.from({ length: 10 }, (_, i) => {
   return [Math.cos(a) * s, Math.sin(a) * s]
 })
 
-function battlefield(canvas) {
+function battlefield(canvas, { emptyPads = true } = {}) {
   const c = canvas.getContext('2d',{alpha:false})
   let ground, backdrop, sectorKey
   let sx = 1, sy = 1
@@ -421,6 +421,7 @@ function battlefield(canvas) {
       const [x,y] = pads[i]
       const tower = s.towers[i]
       if (!tower) {
+        if (!emptyPads) continue
         stamp(i===focus || choice ? litPad : pad,x,y,i===focus ? 104 : 90)
         if (choice && i===focus) {
           c.globalAlpha=.72

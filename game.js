@@ -456,6 +456,15 @@ const Game = (() => {
     recordShot(s, before, first, events)
   }
 
+  function attack(s, x, y, radius, shot) {
+    const closestToBase = s.phase === 'running' && s.enemies.find(enemy => within(enemy, x, y, radius))
+    if (!closestToBase) return []
+    const events = [{ kind: 'bolt', type: closestToBase.type, x: closestToBase.x, y: closestToBase.y }]
+    hit(s, closestToBase, shot, events)
+    s.enemies = s.enemies.filter(enemy => enemy.hp > 0)
+    return events
+  }
+
   function closestToBaseFirst(a, b) {
     return a.remaining - b.remaining
   }
@@ -528,7 +537,7 @@ const Game = (() => {
   }
 
   return { newGame, blitz, kit, sector, fleet, start, continueEndless, wavePlan, build, upgrade, evolve, unlocked, sell, stats,
-    offer, discover, batteryCharge, strikePower, strikeTarget, strikeCount, strikeTargets, strike, swarmBonus, tick }
+    offer, discover, batteryCharge, strikePower, strikeTarget, strikeCount, strikeTargets, strike, swarmBonus, attack, tick }
 })()
 
 if (typeof module !== 'undefined') module.exports = Game

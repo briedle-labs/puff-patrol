@@ -1,0 +1,116 @@
+article.drill { grid-template-columns: minmax(0,1.75fr) minmax(300px,1fr); align-items: start; gap: clamp(20px,3vw,40px) }
+.stage { position: relative; min-width: 0 }
+.drill .scene { aspect-ratio: 900/576; touch-action: manipulation }
+#scene { width: 100%; height: 100%; display: block; cursor: crosshair }
+.chips { position: absolute; top: 4%; left: 3%; display: flex; gap: 6px; pointer-events: none }
+.chips span {
+  display: flex; align-items: center; gap: .3em; padding: .2em .6em; border-radius: 9px;
+  background: #0a1129e0; border: 1px solid #52658f; font-size: clamp(11px,1.35vw,15px); font-weight: 800
+}
+.chips i { display: flex; width: 1.25em }
+.chips canvas { width: 100% }
+#rank { color: #ffd35c; border-color: #8a7440 }
+#rank.promoted { color: #2b1d00; background: linear-gradient(#fff0a8,#ffc93c); border-color: #fff4c2; animation: promoted 1.4s ease-out }
+@keyframes promoted {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 #ffd35c00 }
+  18% { transform: scale(1.45); box-shadow: 0 0 22px 8px #ffd35cc0 }
+  45% { transform: scale(.96) }
+  70% { transform: scale(1.08); box-shadow: 0 0 12px 4px #ffd35c80 }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 #ffd35c00 }
+}
+.drill #score { bottom: 4%; left: 3%; font-size: clamp(13px,1.7vw,19px); pointer-events: none }
+.drill .tag { top: 4%; right: 3%; font-size: clamp(11px,1.3vw,15px); pointer-events: none }
+#card {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(90%,430px);
+  padding: clamp(14px,2.2vw,24px); text-align: center; border-radius: 18px;
+  background: #0b1330f2; border: 1px solid #5b6f9c; box-shadow: 0 18px 50px #02061490
+}
+#card h2 { font-size: clamp(22px,3vw,32px); color: var(--lime) }
+.stage[data-status=leaked] #card h2 { color: #ff8fae }
+.stage[data-status=running] #card h2 { color: #f2f8ff }
+#card p { margin: 8px 0 4px; font-size: clamp(13px,1.5vw,16px) }
+#card .tally { color: #ffd35c; font-weight: 800 }
+#card .buttons { flex-wrap: wrap; margin: 12px 0 0; gap: 8px }
+#card .buttons>* { min-height: 44px; flex: 1 1 8em; font-size: 15px }
+.drill .controls>p { margin: 8px 0 14px; font-size: 16px }
+.drill h1 { font-size: clamp(34px,4vw,52px) }
+.drill .buttons { margin: 0 0 14px }
+#go { flex: 2 }
+#go svg { fill: currentColor; stroke: none }
+#go .bars, #go.pausing .play { display: none }
+#go.pausing .bars { display: inline }
+#speed { flex: 0 0 64px; font-variant-numeric: tabular-nums }
+.setup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 0; border-block: 1px solid var(--edge) }
+.drill .choices { margin: 0; gap: .5em }
+.drill .choices button { padding: .5em .8em; font-size: 15px }
+.stepper { display: flex; align-items: center; gap: 8px; font-weight: 800 }
+.stepper span { margin-right: 4px }
+.stepper button { width: 40px; height: 40px; padding: 0; font-size: 22px }
+.setup button:disabled { opacity: .4; cursor: default; filter: none }
+#blinks { min-width: 1.6ch; text-align: center; font-size: 22px; color: #ffc9ff }
+.legend { list-style: none; padding: 0; margin: 14px 0 6px }
+.legend li { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 10px; font-size: 15px; line-height: 1.4 }
+.legend b { color: #f2f8ff }
+.legend i { flex: none; width: 26px; height: 26px; margin-top: 1px; border-radius: 50% }
+.legend .ring { border: 2.5px dashed #ffd35c; background: #ffd35c1c }
+.legend .warp { border: 2.5px dashed #f48cff; border-left-color: transparent; border-bottom-color: transparent; rotate: 45deg }
+.legend .star { display: grid; place-items: center; border: 2px solid #ffd35c; color: #ffd35c; font-style: normal }
+.legend .star::after { content: "★"; font-size: 14px }
+#share { min-height: 42px; font-size: 15px; padding: 5px 0; background: none; border: 0; color: var(--sky) }
+#shareLink { width: 100%; padding: 10px; margin-top: 8px; background: #080e22; border-radius: 8px; border: 1px solid var(--edge); color: var(--lime); font: 600 .94em/1.45 ui-monospace,monospace }
+@media (min-width: 901px) {
+  body { width: min(1320px,94%) }
+  article.drill { grid-template-columns: minmax(0,2fr) minmax(320px,1fr) }
+  .stage { max-width: calc((100svh - 190px) * 1.5625) }
+}
+@media (max-width: 900px) {
+  article.drill { display: flex; flex-direction: column; gap: 18px }
+  .stage { width: 100% }
+  .drill .scene { width: calc(100% - 10px); margin-inline: auto }
+  .drill .controls { width: 100%; max-width: 640px }
+  .drill h1 br { display: none }
+  .drill h1 em::before { content: " " }
+}
+@media (max-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .drill #score {
+    position: static; display: block; width: fit-content; max-width: calc(100% - 10px); margin: 10px 5px 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis
+  }
+}
+@media (max-width: 520px) {
+  .drill h1 { font-size: 30px }
+  .drill .tag { display: none }
+  .chips { gap: 4px }
+  #card { position: static; translate: none; width: 100%; margin-top: 14px }
+  #card .buttons>* { font-size: 14px }
+  .stepper button { width: 44px; height: 44px }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  body { width: calc(100% - 32px) }
+  header { padding-block: 6px; font-size: 14px }
+  nav .button { padding: .3em .65em }
+  article.drill {
+    display: grid; align-items: start; gap: 12px;
+    grid-template-columns: min(calc((100svh - 104px) * 1.5625), calc(100% - 172px)) minmax(0,1fr)
+  }
+  .stage { max-width: none }
+  .drill .scene { width: 100%; margin: 0 }
+  .drill #score { margin: 8px 0 0; max-width: 100% }
+  .drill .tag { display: none }
+  #card { width: min(94%,400px); max-height: calc(100% - 8px); overflow: auto; padding: 10px 12px; border-radius: 14px }
+  #card h2 { font-size: 20px }
+  #card p { margin: 4px 0 2px; font-size: 13px; line-height: 1.4 }
+  #card .buttons { margin-top: 8px; gap: 6px }
+  #card .buttons>* { min-height: 38px; flex-basis: 6.5em; font-size: 13px }
+  .drill .controls { display: flex; flex-direction: column; max-width: none }
+  .drill .controls>.buttons { order: -1; flex-wrap: wrap; margin: 0 0 12px; gap: 8px }
+  .drill .controls>.buttons>* { min-height: 44px }
+  #go { flex: 1 1 100% }
+  .drill h1 { font-size: 24px }
+  .drill .controls>p { margin: 4px 0 10px; font-size: 14px }
+  .setup { gap: 8px 12px; padding: 8px 0 }
+  .legend li { font-size: 14px }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rank.promoted { animation: none }
+}

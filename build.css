@@ -103,6 +103,8 @@ code,textarea,#labLink { color: var(--lime); font: 600 .94em/1.45 ui-monospace,m
 .primary svg { fill: none; width: 1.15em; stroke: currentColor; stroke-width: 2 }
 #copyLab { min-height: 42px }
 #feedback,#actionStatus { color: var(--lime); font-size: 14px; margin: 0 .5em }
+.drillLink { display: block; margin-top: 12px; padding: 10px 14px; border: 1px solid #7a6a3e; border-radius: 14px; background: #1d1b30d9; color: var(--muted); text-decoration: none; font-size: 15px }
+.drillLink b { display: block; color: #ffd35c }
 #team { margin-top: clamp(26px,5.4vw,68px); padding: clamp(20px,3.8vw,40px); background: #121b33ed; border: 1px solid var(--edge); border-radius: 22px }
 #team>p { margin-top: 12px; max-width: 84ch }
 .choices { margin: 22px 0 18px; gap: .6em }
