@@ -10,6 +10,14 @@ Defend three maps from **30 waves each**. Try Vega Rift first. Pick a Cannon, ta
 
 Charge **Orbital strike** with 12 tower kills. Drag from its button to slow time and aim at a crowd. Release when the count looks good. A miss keeps your charge. A quick tap hits the lead group.
 
+## Experiment with the game
+
+**Experimentation is a first-class feature of Saucer Siege.** Designing a challenge for a friend should be as much fun as beating it.
+
+Can you hit all 12 ships with one shot? Open the [Cannon Lab](https://briedle-labs.github.io/saucer-siege/build.html#splash=237) and press **Fire Cannon**. Change the blast radius by one pixel and fire again. Choose **Copy a link to my Cannon** to share your setup.
+
+When you add a mechanic, give players a way to try it in isolation. Use the same combat rules as the game, make the outcome easy to compare, and keep experiments separate from campaign saves. The [Lab roadmap](https://github.com/briedle-labs/saucer-siege/issues/18) tracks planned tools for testing strategies and replaying battles.
+
 ## Scout the fleet
 
 Tap the ship icons beside **Towers** or press **F**. The fleet panel shows what's coming, how to fight each ship and which bosses you've beaten. Each boss drains 20 shields if it escapes. Every time it raises a barrier, time slows and you get a free strike. Tap the boss’s health bar or **Break barrier** to punch through.
