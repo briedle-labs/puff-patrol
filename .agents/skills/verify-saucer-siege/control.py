@@ -232,7 +232,6 @@ def visibility(page: Page) -> None:
 
 
 def local_files(page: Page) -> str:
-    """Let the browser fetch checkout files over a test origin without a listening port."""
     root = args.root.resolve()
 
     def serve(route):

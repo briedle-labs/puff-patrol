@@ -65,10 +65,13 @@ git pull --ff-only origin main
 git log --oneline origin/main..HEAD
 ```
 
-Edit [presets.js](presets.js) and try Big bang in [index.html](index.html). If you have Node.js 22 or newer, run `node --test`. Review the staged edit and outgoing commits before pushing.
+Test your change in [index.html](index.html). If you have Node.js 22 or newer, run `node --test`.
+
+This example publishes a Big bang edit in [presets.js](presets.js). For a different change, replace `presets.js` with the files you edited and update the commit message. For example, use `git add -- rules.js` for a change to starting credits. Review the staged edit and outgoing commits before pushing.
 
 ```sh
-git diff -- presets.js
+git status --short
+git diff
 git add -- presets.js
 git diff --cached
 git commit -m "Tune the Big bang preset"

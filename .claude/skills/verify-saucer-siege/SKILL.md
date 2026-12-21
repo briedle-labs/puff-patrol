@@ -20,6 +20,8 @@ uv run --no-project --with playwright==1.61.0 playwright install chromium --only
 uv run --script .agents/skills/verify-saucer-siege/control.py launch --engine chromium
 ```
 
+If Chromium reports missing system libraries on Linux, add `--with-deps` to the install command. Installing system packages can require administrator access.
+
 Each command opens the checkout in a fresh headless profile, checks readiness, captures the initial screen and closes the browser on exit. Expect a painted map, four towers, ten sites, 150 credits, 20 shields and an enabled Start wave button on wave 1/30. A fresh checkout has no player data. Concurrent commands have separate evidence folders.
 
 ## Doctor
