@@ -87,6 +87,12 @@ Can you get **five ships in one shot** and finish the first wave with **all 20 s
 
 Swarm sends the same ships closer together. A perfect wave with a five-ship shot earns 20 extra credits. The challenge is optional on each wave. **Start wave** keeps the usual spacing.
 
+## A soldier for wave 5
+
+Open the [Hero drill](https://briedle-labs.github.io/saucer-siege/hero.html) from the Cannon lab. A level 2 Tesla holds wave 5 of Vega Rift on its own until one extra Blink warps past it. Tap the map to move your soldier. It fires at ships inside its gold ring, and a Tesla inside the ring fires 50% faster. Your soldier starts as a Private, and eight kills earn one promotion to Sergeant, with a wider ring and harder hits.
+
+Try one, two or three extra Blinks. In our tests, the plan that stops one count of Blinks lets some through at the next. The results card shows how many shields you saved. Choose **Tesla only** to compare, press **1×** to play at double speed and copy a link for a friend. Soldier and Blink choices are locked while a wave runs, so press **Retry** to change them. On a phone held sideways, the whole map stays next to the Pause button. The drill never touches your campaign save.
+
 ## Make a game for a friend
 
 Open **Make it yours** under the board. On a phone, look for **Remix**. The small map follows your sector choice. Try a preset or move any slider.
@@ -159,6 +165,7 @@ Ask the agent to show you the files it changed and how it checked its work. If y
 | [campaign.js](campaign.js) | Fleet tips, milestones and evolution choices |
 | [presets.js](presets.js) | The starter setups under Make it yours, including Big bang |
 | [build.html](build.html) and [build.js](build.js) | The first Cannon experiment and teammate prompts |
+| [hero.js](hero.js), [hero-ui.js](hero-ui.js) and [hero.html](hero.html) | The soldier, its ring and promotion, and the wave 5 Blink drill |
 | [invite.js](invite.js) | Share links, invitations and email drafts |
 | [remix.js](remix.js) and [workshop.js](workshop.js) | Which rules change with the sliders and how the share link works |
 | [blitz.js](blitz.js) and [blitz-ui.js](blitz-ui.js) | Challenge fleets, kits, points and score links |
@@ -176,7 +183,7 @@ Ask the agent to show you the files it changed and how it checked its work. If y
 
 The game runs entirely in your browser. It makes no requests to an AI service.
 
-If you have Node.js 22 or newer, run `node --test` in this folder. The [game tests](game.test.cjs), [campaign tests](campaign.test.cjs), [sector tests](sectors.test.cjs), [save tests](progress.test.cjs) and [remix tests](remix.test.cjs) check combat, campaign outcomes, recovery and sharing without opening a browser. Playing the game requires only a browser.
+If you have Node.js 22 or newer, run `node --test` in this folder. The [game tests](game.test.cjs), [campaign tests](campaign.test.cjs), [sector tests](sectors.test.cjs), [save tests](progress.test.cjs), [remix tests](remix.test.cjs) and [hero drill tests](hero.test.cjs) check combat, campaign outcomes, recovery and sharing without opening a browser. Playing the game requires only a browser.
 
 Agents can use the [Saucer Siege verification skill](.agents/skills/verify-saucer-siege/SKILL.md) to play the game in an isolated browser, check the layout and test offline edits. The verification tools are optional for players.
 
