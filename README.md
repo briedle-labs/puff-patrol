@@ -14,6 +14,8 @@ Charge **Orbital strike** with 12 tower kills. Drag from its button to slow time
 
 **Experimentation is a first-class feature of Saucer Siege.** Designing a challenge for a friend should be as much fun as beating it.
 
+Our [development philosophy](AGENTS.md) is to **move fast and break things**. We want people to try the whole idea early and tell us what to change.
+
 Can you hit all 12 ships with one shot? Open the [Cannon Lab](https://briedle-labs.github.io/saucer-siege/build.html#splash=237) and press **Fire Cannon**. Change the blast radius by one pixel and fire again. Choose **Copy a link to my Cannon** to share your setup.
 
 When you add a mechanic, give players a way to try it in isolation. Use the same combat rules as the game, make the outcome easy to compare, and keep experiments separate from campaign saves. The [Lab roadmap](https://github.com/briedle-labs/saucer-siege/issues/18) tracks planned tools for testing strategies and replaying battles.
