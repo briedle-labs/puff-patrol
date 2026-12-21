@@ -1,19 +1,28 @@
 ---
 name: verify-saucer-siege
-description: Use before reporting a change to Saucer Siege as done, or to check its layout, controls, combat and offline downloads in Chrome or WebKit.
+description: Use before reporting a change to Saucer Siege as done, or to check its layout, controls, combat and offline downloads in Chrome, Chromium or WebKit.
 ---
 
 # Verify Saucer Siege
 
 ## Launch
 
-Run from the project root with [uv](https://docs.astral.sh/uv/) and Chrome installed. No build, server, login or saved game is needed. The first run of uv installs the pinned Playwright library in its cache. This shortcut works in Bash and PowerShell.
+Run from the project root with [uv](https://docs.astral.sh/uv/getting-started/installation/). The first run installs the pinned Playwright library in the uv cache. If Chrome is installed, run this in Bash or PowerShell.
 
 ```sh
 uv run --script .agents/skills/verify-saucer-siege/control.py launch
 ```
 
-Each command owns a separate headless Chrome profile. It opens the checkout, checks readiness, captures the initial screen and closes Chrome on exit. Expect a painted map, four towers, ten sites, 150 credits, 20 shields and an enabled Start wave button on wave 1/30. A fresh checkout has no player data. Concurrent commands have separate evidence folders.
+Without Chrome, install Playwright’s headless Chromium once and append `--engine chromium` to each command. This keeps the browser in Playwright’s cache and supports the same checks as Chrome.
+
+```sh
+uv run --no-project --with playwright==1.61.0 playwright install chromium --only-shell
+uv run --script .agents/skills/verify-saucer-siege/control.py launch --engine chromium
+```
+
+If Chromium reports missing system libraries on Linux, add `--with-deps` to the install command. Installing system packages can require administrator access.
+
+Each command opens the checkout in a fresh headless profile, checks readiness, captures the initial screen and closes the browser on exit. Expect a painted map, four towers, ten sites, 150 credits, 20 shields and an enabled Start wave button on wave 1/30. A fresh checkout has no player data. Concurrent commands have separate evidence folders.
 
 ## Doctor
 
@@ -23,7 +32,7 @@ When anything looks wrong, run the read-only readiness check on the same target 
 uv run --script .agents/skills/verify-saucer-siege/control.py doctor
 ```
 
-Read the printed folder's `actions.jsonl` for the browser version, Chrome PIDs, page URL and counters. Compare `start.png` with the intended build. Append `--root ../other-checkout` to exercise another tree or `--live` for [the published game](https://briedle-labs.github.io/saucer-siege/). A ready page proves it loaded. To verify a particular release, also check its changed behavior on that target.
+Read the printed folder's `actions.jsonl` for the browser version, Chrome or Chromium process IDs, page URL and counters. Compare `start.png` with the intended build. Append `--root ../other-checkout` to exercise another tree or `--live` for [the published game](https://briedle-labs.github.io/saucer-siege/). A ready page proves it loaded. To verify a particular release, also check its changed behavior on that target.
 
 For a second browser engine, install Playwright WebKit once with `uv run --no-project --with playwright==1.61.0 playwright install webkit` and append `--engine webkit` to a drive. These checks simulate touch and viewport changes on the host computer. Record physical phone tests separately.
 

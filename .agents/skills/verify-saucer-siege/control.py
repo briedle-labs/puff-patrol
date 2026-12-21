@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["playwright==1.61.0"]
 # ///
-"""Exercise Saucer Siege through Chrome controls in a new disposable profile."""
+"""Exercise Saucer Siege through browser controls in a new disposable profile."""
 
 import argparse
 import datetime
@@ -109,8 +109,8 @@ def placement(page: Page) -> None:
     expect(page.locator("#wave")).to_have_text("2/30", timeout=15000)
     expect(page.locator("#gold")).to_have_text("128")
     capture(page, "rotated")
-    if args.engine == "chrome":
-        # Playwright's touchscreen exposes taps. Chrome also supports a held finger.
+    if args.engine != "webkit":
+        # Playwright's touchscreen exposes taps. Chromium also supports a held finger.
         finger = page.context.new_cdp_session(page)
         card, site = [page.locator(selector).bounding_box() for selector in ("#dart", "#pad6")]
         for event, box in (("touchStart", card), ("touchMove", site), ("touchEnd", None)):
@@ -232,7 +232,6 @@ def visibility(page: Page) -> None:
 
 
 def local_files(page: Page) -> str:
-    """Let Chrome fetch checkout files over a test origin without a listening port."""
     root = args.root.resolve()
 
     def serve(route):
@@ -249,7 +248,7 @@ def disconnect(page: Page) -> list[str]:
     page.unroute_all()
     requests = []
     # Playwright WebKit's offline setting also rejects local file navigation.
-    if args.engine == "chrome":
+    if args.engine != "webkit":
         page.context.set_offline(True)
     else:
         page.route(re.compile("^https?://"), lambda route: route.abort("internetdisconnected"))
@@ -296,7 +295,7 @@ def offline(page: Page) -> None:
     expect(page.locator("#gold")).to_have_text("160")
     capture(page, "edited")
     log("offline", web_requests=requests, bytes=len(downloads[0]),
-        network="offline" if args.engine == "chrome" else "http-blocked")
+        network="offline" if args.engine != "webkit" else "http-blocked")
     assert not requests, requests
 
 
@@ -440,6 +439,7 @@ def team(page: Page) -> None:
     expect(page.locator(".tag")).to_have_text("Cannon Lab")
     link_preview(page, "lab-preview.png", "Cannon Lab")
     expect(page.get_by_role("link", name="Play full game")).to_have_attribute("href", "index.html")
+    expect(page.get_by_role("link", name="the public game")).to_have_attribute("href", LIVE)
     expect(page.locator("#score")).to_have_text("5 / 12 in range")
     for width,height in ((1366,768),(568,320),(320,568),(390,844)):
         page.set_viewport_size(dict(width=width,height=height))
@@ -450,12 +450,13 @@ def team(page: Page) -> None:
             expect(page.locator("#fire")).to_be_in_viewport(ratio=.99)
     tap(page, "#preset")
     assert preset == LIVE + "#" + urlsplit(page.locator("#play").get_attribute("href")).fragment
+    radius = "241" if page.locator("#radius").input_value() == "240" else "240"
     tap(page, "#standard")
     tap(page, "#fire")
     expect(page.locator("#score")).to_have_text("5 down · 7 left")
-    page.locator("#radius").fill("240")
+    page.locator("#radius").fill(radius)
     expect(page.locator("#score")).to_have_text("12 / 12 in range")
-    expect(page.locator("#labLink")).to_have_value(LIVE + "build.html#splash=240")
+    expect(page.locator("#labLink")).to_have_value(LIVE + "build.html#splash=" + radius)
     tap(page, "#fire")
     expect(page.locator("#score")).to_have_text("12 / 12 · Perfect!")
     page.screenshot(path=out/"perfect.png")
@@ -464,7 +465,7 @@ def team(page: Page) -> None:
     copy = page.locator("#copyPrompt")
     expect(copy).to_be_enabled()
     request = prompt.input_value()
-    assert "to 240" in request and "presets.js" in request
+    assert f"to {radius}" in request and "presets.js" in request
     assert "Do not commit or push" in request and "Only if I reply “publish”" in request
     assert "noreply" in request and "push to main" in request
     page.locator("#project").select_option("trail")
@@ -485,22 +486,22 @@ def team(page: Page) -> None:
     expect(copy).to_be_disabled()
     tap(page,"#web")
     expect(page.locator("#webSteps")).to_be_hidden()
-    page.locator("#radius").fill("240")
+    page.locator("#radius").fill(radius)
     expect(page.locator("#webSteps")).to_be_visible()
     tap(page,"#agent")
-    assert "to 240" in prompt.input_value() and "friendly moon" not in prompt.input_value()
+    assert f"to {radius}" in prompt.input_value() and "friendly moon" not in prompt.input_value()
     tap(page,"#web")
-    expect(page.locator("#editValue")).to_have_text("240")
+    expect(page.locator("#editValue")).to_have_text(radius)
     expect(page.locator("#usingWeb a")).to_have_attribute("href","https://github.com/briedle-labs/saucer-siege/edit/main/presets.js")
     page.screenshot(path=out/"web-editor.png")
-    page.goto(url+"#splash=240")
-    expect(page.locator("#radius")).to_have_value("240")
-    assert "to 240" in prompt.input_value()
+    page.goto(url + "#splash=" + radius)
+    expect(page.locator("#radius")).to_have_value(radius)
+    assert f"to {radius}" in prompt.input_value()
     tap(page, "#play")
     doctor(page,500)
-    expect(page.locator("#tip")).to_contain_text("240 px")
+    expect(page.locator("#tip")).to_contain_text(f"{radius} px")
     tap(page,"#invite")
-    assert invite.input_value().endswith(LIVE + "#remix=vega.500.20.12.240")
+    assert invite.input_value().endswith(LIVE + "#remix=vega.500.20.12." + radius)
     tap(page,"#close")
     with page.expect_download(timeout=20000) as offline_copy:
         tap(page,"#download")
@@ -521,7 +522,7 @@ def team(page: Page) -> None:
         expect(page.locator("#tip")).to_contain_text("×12")
         capture(page,f"blast-{mode}")
     assert not requests,requests
-    log("shared-edit", preset=preset, radius=240, requests=requests)
+    log("shared-edit", preset=preset, radius=int(radius), requests=requests)
 
 
 def ready_blitz(page: Page, link: str) -> None:
@@ -564,7 +565,7 @@ def performance(page: Page) -> None:
 def measure_combat(page: Page, scenario: str) -> None:
     """Sample five seconds of real play without screenshots or input."""
     profiler = None
-    if args.engine == "chrome":
+    if args.engine != "webkit":
         profiler = page.context.new_cdp_session(page)
         profiler.send("Performance.enable")
         start = browser_metrics(profiler)
@@ -1197,10 +1198,13 @@ def defend(page: Page, team: list[tuple[int, str]]) -> None:
 def run() -> None:
     errors = []
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome") if args.engine == "chrome" else pw.webkit.launch()
+        if args.engine == "webkit":
+            browser = pw.webkit.launch()
+        else:
+            browser = pw.chromium.launch(channel="chrome" if args.engine == "chrome" else None)
         try:
             pids = []
-            if args.engine == "chrome":
+            if args.engine != "webkit":
                 session = browser.new_browser_cdp_session()
                 processes = session.send("SystemInfo.getProcessInfo")["processInfo"]
                 pids = [p["id"] for p in processes]
@@ -1244,7 +1248,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["launch", "doctor", "drive"])
     parser.add_argument("feature", choices=journeys, nargs="?")
-    parser.add_argument("--engine", choices=["chrome", "webkit"], default="chrome")
+    parser.add_argument("--engine", choices=["chrome", "chromium", "webkit"], default="chrome")
     target = parser.add_mutually_exclusive_group()
     target.add_argument("--root", type=Path, default=ROOT)
     target.add_argument("--live", action="store_true")
