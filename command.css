@@ -1,0 +1,114 @@
+.command #rank { gap: .35em }
+#badge { display: flex; width: 1.35em }
+#badge canvas { width: 100% }
+#rank .merit { width: 3.2em; height: 6px; border-radius: 3px; background: #2a2614; border: 1px solid #8a7440; overflow: hidden }
+#meritBar { display: block; height: 100%; width: 0; background: linear-gradient(90deg,#ffd35c,#fff1a8); transition: width .25s }
+#rank.promoted .merit { border-color: #6b4f00 }
+
+.ability {
+  position: absolute; right: 2.4%; bottom: 4%; width: clamp(64px,10.5vw,104px); aspect-ratio: 1;
+  flex-direction: column; gap: 0; padding: 0; border-radius: 50%; line-height: 1.05; text-align: center;
+  background: radial-gradient(circle at 50% 32%,#2c3d66,#111930); border: 2px solid #52658f;
+  box-shadow: 0 4px 0 #050a1a,0 0 0 4px #0a1129c0; --ring: #ffd35c
+}
+.ability .dial {
+  position: absolute; inset: -2px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(var(--ring) calc(var(--fill,0) * 360deg),#ffffff18 0);
+  -webkit-mask: radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));
+  mask: radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))
+}
+.ability b { font-size: clamp(11px,1.25vw,15px); padding-inline: 6px }
+.ability small { font-size: clamp(9.5px,1vw,12px); font-weight: 700; color: var(--muted); padding-inline: 4px }
+.ability.send { --ring: var(--sky) }
+.ability.send b { color: var(--sky) }
+.ability.locked { filter: saturate(.25) brightness(.85) }
+.ability.empty b, .ability.charge b { color: #ffe9a8 }
+.ability.ready { color: #2b1d00; background: radial-gradient(circle at 50% 32%,#fff0a8,#e2a12c); border-color: #fff4c2; animation: armed 1.1s ease-in-out infinite }
+.ability.ready small { color: #5a3d00 }
+.ability.air { background: radial-gradient(circle at 50% 32%,#fff7d6,#ff8a4d) }
+.ability.off { display: none }
+@keyframes armed {
+  50% { box-shadow: 0 4px 0 #050a1a,0 0 0 4px #ffd35c90,0 0 28px 8px #ffd35c90 }
+}
+
+.command #card { max-height: calc(100% - 16px); overflow: auto }
+#card[data-card^=pick] h2, #card[data-card=won] h2 { color: #ffd35c }
+.stage[data-status=lost] #card h2 { color: #ff8fae }
+.stage[data-status=battle] #card[data-card=pause] h2 { color: #f2f8ff }
+#card .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px }
+#card .picks:empty { display: none }
+.pick {
+  position: relative; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px;
+  padding: 12px 12px 14px; text-align: left; border-radius: 14px; border: 1.5px solid #6a5a2e;
+  background: linear-gradient(160deg,#2c2a1c,#151b33); --accent: #ffd35c
+}
+.pick.marksman { --accent: #ff9b6b; border-color: #8e4f33 }
+.pick.signals { --accent: #6dffb6; border-color: #2f7a57 }
+.pick.order { --accent: var(--sky); border-color: #3f6e8a }
+.pick b { color: var(--accent); font-size: 18px }
+.pick span { color: #f2f8ff; font-size: 14px; font-weight: 600; line-height: 1.35 }
+.pick small { color: var(--muted); font-size: 12.5px; line-height: 1.35; font-weight: 600 }
+.pick kbd { position: absolute; top: 8px; right: 10px; padding: 0 5px; border: 1px solid #52658f; border-radius: 5px; font: 700 11px/1.5 Oxanium,sans-serif; color: var(--muted) }
+.pick:hover { border-color: var(--accent) }
+#card .note { flex-basis: 100%; min-height: 0; color: var(--lime); font-size: 13px }
+#card .note:empty { display: none }
+#cardText { white-space: pre-line }
+.command #go:disabled { opacity: .5; cursor: default; filter: none }
+.command #score { max-width: calc(100% - 13vw - 6%) }
+#cardLink { flex-basis: 100%; padding: 8px; background: #080e22; border-radius: 8px; border: 1px solid var(--edge); color: var(--lime); font: 600 13px/1.4 ui-monospace,monospace }
+
+.career { list-style: none; padding: 0; margin: 14px 0 10px; display: grid; gap: 3px }
+.career li { display: grid; grid-template-columns: 28px minmax(0,1fr) auto; align-items: center; gap: 10px; margin: 0; padding: 5px 10px; border-radius: 10px; border: 1px solid transparent; line-height: 1.25 }
+.career i { display: flex; width: 26px }
+.career i canvas { width: 100% }
+.career b { display: block; color: #f2f8ff; font-size: 15px }
+.career small { display: block; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.career em { color: #ffd35c; font-style: normal; font-size: 12.5px; font-weight: 800 }
+.career .next { opacity: .5 }
+.career .next i { filter: grayscale(1) }
+.career .now { background: #29271c; border-color: #8a7440 }
+.career .now b { color: #ffd35c }
+.career .fork small { color: #d7c4ff }
+.career .done em { opacity: .5 }
+.legend .blast { background: radial-gradient(circle,#fff3c0 0 22%,#ffb15c 23% 46%,transparent 47%),radial-gradient(circle,transparent 56%,#ff7d4d 57% 66%,transparent 67%) }
+
+@media (max-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .drill.command #score { white-space: normal; overflow: visible; max-width: calc(100% - 10px); line-height: 1.3 }
+}
+@media (max-width: 900px) {
+  .command .controls { display: flex; flex-direction: column }
+  .command .controls>.buttons { order: -1; margin: 0 0 12px }
+}
+@media (max-width: 520px) {
+  .ability { width: 58px; right: 2%; bottom: 3% }
+  .ability b { font-size: 10.5px; padding-inline: 3px }
+  .ability small { font-size: 9px }
+  #rank .merit { width: 2.4em }
+  .command #card { max-height: none }
+  #card .picks { grid-template-columns: 1fr }
+  .pick { padding: 10px 12px }
+  .career li { padding: 4px 8px; gap: 8px }
+}
+@media (max-width: 359px) {
+  .ability { width: 52px }
+  .chips span { padding: .15em .4em }
+  #rank .merit { display: none }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .ability { width: 62px }
+  .ability b { font-size: 10.5px }
+  .ability small { font-size: 9px }
+  .career { margin: 8px 0 6px }
+  .career li { padding: 3px 8px }
+  .career b { font-size: 13.5px }
+  .career small { font-size: 11.5px }
+  #card .picks { gap: 6px; margin-top: 6px }
+  .pick { padding: 8px 10px; gap: 2px }
+  .pick b { font-size: 15px }
+  .pick span { font-size: 12.5px }
+  .pick small { font-size: 11px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ability.ready { animation: none }
+  #meritBar { transition: none }
+}

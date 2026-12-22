@@ -1,6 +1,6 @@
 # Saucer Siege
 
-[Play in your browser](https://briedle-labs.github.io/saucer-siege/) · [Saucer Siege Lab](https://briedle-labs.github.io/saucer-siege/lab.html) · [Build together](https://briedle-labs.github.io/saucer-siege/build.html) · [Download source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip)
+[Play in your browser](https://briedle-labs.github.io/saucer-siege/) · [Play the missions](https://briedle-labs.github.io/saucer-siege/missions.html) · [Saucer Siege Lab](https://briedle-labs.github.io/saucer-siege/lab.html) · [Build together](https://briedle-labs.github.io/saucer-siege/build.html) · [Download source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip)
 
 **Making this with a friend?** Open [the Cannon lab](https://briedle-labs.github.io/saucer-siege/build.html). Try hitting 12 aliens in one shot. **Share** opens with a link to play. Choose **Build together** to include the game first and the Cannon configuration page second. Pick your Cannon, comet trails or a new idea and copy one prompt for Claude Code or Codex. Play your change locally, refine it in the same chat and reply **publish** when you want it live. Invited teammates can [push straight to the game](CONTRIBUTING.md) with Claude Code or the GitHub editor.
 
@@ -10,7 +10,18 @@ Defend three maps from **30 waves each**. Try Vega Rift first. Pick a Cannon, ta
 
 Charge **Orbital strike** with 12 tower kills. Drag from its button to slow time and aim at a crowd. Release when the count looks good. A miss keeps your charge. A quick tap hits the lead group.
 
+## Try a mission
+
+Both [Lab missions](https://briedle-labs.github.io/saucer-siege/missions.html) use Vega Rift and leave your campaign save alone.
+
+- In [Bonus mothership](https://briedle-labs.github.io/saucer-siege/mothership.html), let the ship fly past for free or divert fire to bring it down and earn alien tech. Keep an eye on the lane while your towers are busy.
+- In [Field command](https://briedle-labs.github.io/saucer-siege/command.html), tap to move your Private. Choose how to support the defense as you earn promotions. Can you reach General with all 20 shields?
+
 ## Experiment with the game
+
+**Can a single Cannon hold wave eight?** Open [Target practice](https://briedle-labs.github.io/saucer-siege/lab.html#aim=8). Switch between **First** (closest to the exit), **Last** (farthest from it) and **Weakest** (least health left). Watch the shield count change, then replay the wave to see where each shell lands. Try the same idea on [wave six](https://briedle-labs.github.io/saucer-siege/lab.html#aim=6) and [wave nine](https://briedle-labs.github.io/saucer-siege/lab.html#aim=9).
+
+Use **Towers** and tap any tower on the Lab map to pick its target. Press **T** to cycle choices. Share and Pin keep the setting. Find defense keeps the chosen priority on each pad while it tries different towers.
 
 **Can you save two shields without spending a credit?** Open [Saucer Siege Lab](https://briedle-labs.github.io/saucer-siege/lab.html) and run wave five with the soldier standing still. A Blink slips past the Tesla. Try again and move the soldier so the gold ring covers both the Tesla and the bend. Watch what happens to that same Blink.
 
@@ -205,6 +216,6 @@ The game runs entirely in your browser. It makes no requests to an AI service.
 
 If you have Node.js 22 or newer, run `node --test` in this folder. The [game tests](game.test.cjs), [campaign tests](campaign.test.cjs), [sector tests](sectors.test.cjs), [save tests](progress.test.cjs), [remix tests](remix.test.cjs) and [hero drill tests](hero.test.cjs) check combat, campaign outcomes, recovery and sharing without opening a browser. Playing the game requires only a browser.
 
-Agents can use the [Saucer Siege verification skill](.agents/skills/verify-saucer-siege/SKILL.md) to play the game in an isolated browser, check the layout and test offline edits. The verification tools are optional for players.
+Agents can use the [game verification skill](.agents/skills/verify-saucer-siege/SKILL.md) to play in an isolated browser, check the layout and test offline edits. The [Lab verification skill](.agents/skills/verify-saucer-siege-lab/SKILL.md) checks tower sweeps, strike timings, pins, replays, shared links and search against the simulation. Both tools are optional for players.
 
 The [Oxanium font](https://github.com/google/fonts/tree/main/ofl/oxanium) uses a default weight of 700 in this game and ships under the [SIL Open Font License](fonts/OFL.txt).

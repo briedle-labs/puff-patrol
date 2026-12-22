@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#080e23">
+  <title>Bonus mothership · Saucer Siege</title>
+  <meta property="og:title" content="Saucer Siege · Bonus mothership">
+  <meta property="og:description" content="Can you bring down the flyover and keep all 20 shields?">
+  <meta property="og:image" content="https://briedle-labs.github.io/saucer-siege/preview.png">
+  <meta property="og:image:alt" content="Saucer Siege, an alien tower defense game">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="description" content="An optional bonus mothership crosses Vega Rift away from the lane. Ignore it safely, or divert fire to capture alien tech without letting lane ships slip past.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="build.css">
+  <link rel="stylesheet" href="mothership.css">
+  <script defer src="rules.js"></script>
+  <script defer src="blitz.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="sprites.js"></script>
+  <script defer src="armada.js"></script>
+  <script defer src="landscape.js"></script>
+  <script defer src="display.js"></script>
+  <script defer src="tech.js"></script>
+  <script defer src="invite.js"></script>
+  <script defer src="mothership.js"></script>
+  <script defer src="mothership-ui.js"></script>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <header class="msHeader">
+    <div class="brandWrap">
+      <a class="brand" href="missions.html" aria-label="Saucer Siege Missions">
+        <span id="logo" aria-hidden="true"></span>Saucer<span>Siege</span>
+      </a>
+      <span class="missionBadge">Bonus mothership</span>
+    </div>
+    <nav class="msNav" aria-label="Navigation">
+      <a class="button navMissions" href="missions.html">← Missions</a>
+      <a href="lab.html">Lab</a>
+      <a href="command.html">Command</a>
+      <a class="button fullGame navCampaign" href="index.html"><span aria-hidden="true">▶</span> Campaign</a>
+    </nav>
+  </header>
+
+  <div id="hashBanner" class="alertBanner" role="alert" hidden>
+    <div class="alertBody">
+      <strong>Replay link could not be loaded.</strong>
+      <span id="hashBannerText"></span>
+    </div>
+    <button id="hashBannerDismiss" type="button" class="miniBtn">Dismiss</button>
+  </div>
+
+  <main>
+    <article class="missionLayout" id="stage" data-status="ready" data-diverted="false">
+      <section class="stageCol" aria-label="Vega Rift battlefield">
+        <div class="hudBar" aria-label="Encounter status">
+          <span class="hudChip" title="Base shields">
+            <i data-art="heart"></i>
+            <b id="hudShields">20/20</b>
+          </span>
+          <span class="hudChip" title="Lane ships remaining">
+            <i data-art="yellow"></i>
+            <b id="hudShips">52</b>
+          </span>
+          <span class="hudChip ufoChip" id="hudUfoChip" title="Bonus mothership hull">
+            <span class="ufoDot" aria-hidden="true"></span>
+            <b id="hudUfo">Clear</b>
+          </span>
+          <span class="hudChip focusChip" id="hudFocus">Lane</span>
+        </div>
+
+        <div class="boardWrap">
+          <div class="scene" id="board">
+            <canvas id="scene" aria-label="Vega Rift wave 8 with optional bonus mothership in the upper sky. Tap the mothership to divert fire or tap the road to return to the lane."></canvas>
+          </div>
+
+          <div id="techModal" class="overlayCard techModal" role="dialog" aria-modal="true" aria-labelledby="techModalTitle" hidden>
+            <span class="cardEyebrow">Mothership salvaged</span>
+            <h2 id="techModalTitle">Choose captured tech</h2>
+            <p class="cardLead">Pick one upgrade for the rest of this wave.</p>
+            <div id="techChoices" class="techChoices"></div>
+          </div>
+
+          <div id="resultCard" class="overlayCard resultCard" role="dialog" aria-labelledby="cardTitle" hidden>
+            <span class="cardEyebrow" id="cardEyebrow">Encounter complete</span>
+            <h2 id="cardTitle"></h2>
+            <p class="cardTally" id="cardTally" hidden></p>
+            <p class="cardImpact" id="cardImpact" hidden></p>
+            <p class="cardText" id="cardText"></p>
+            <div class="buttons cardActions" id="cardActions"></div>
+            <input id="manualReplay" type="text" readonly hidden aria-label="Select and copy the replay link">
+            <span id="copyResult" role="status"></span>
+          </div>
+        </div>
+
+        <div class="statusStrip">
+          <output id="callout" class="callout" aria-live="polite">Wave 8 ready · Press Start</output>
+          <span class="techBadge" id="hudTechChip" hidden title="Captured alien tech">
+            <span id="hudTechIcon" aria-hidden="true"></span>
+            <b id="hudTechName"></b>
+          </span>
+          <code id="clock" class="clock">0.0s</code>
+        </div>
+      </section>
+
+      <div class="playDeck" aria-label="Mission controls">
+        <button id="focusBtn" class="focusBtn" type="button" aria-pressed="false" disabled title="Divert all towers to the bonus mothership or return to the lane (F)">
+          <span class="focusIndicator" aria-hidden="true"></span>
+          <span id="focusLabel">Intercept UFO</span>
+        </button>
+        <div class="transportRow">
+          <button id="goBtn" class="primary" type="button" title="Start or pause wave (Space)">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path class="play" d="M7 4v16l13-8z"/>
+              <path class="bars" d="M6 4h4v16H6zm8 0h4v16h-4z"/>
+            </svg>
+            <span id="goLabel">Start wave</span>
+          </button>
+          <button id="speedBtn" type="button" title="Toggle speed">1×</button>
+          <button id="retryBtn" type="button" title="Retry as self (R)">Retry</button>
+        </div>
+      </div>
+
+      <aside class="sideCol" aria-label="Briefing, tactics and replay link">
+        <div class="briefHead">
+          <h1>Bonus <em>mothership</em></h1>
+          <p class="briefSub">Tap the mothership to send all four towers after it. Tap the road to switch back. Can you bring it down and keep all 20 shields?</p>
+        </div>
+
+        <section id="replayPanel" class="cardBox replayBox" aria-label="Replay and share link">
+          <div class="boxHead">
+            <h2 id="replayHeading">Replay &amp; share</h2>
+            <span id="modePill" class="modePill">Live play</span>
+          </div>
+          <p id="replayDesc" class="boxText">Send a replay of your battle to a friend.</p>
+          <div class="replayBtns" id="replayBtns">
+            <button id="watchReplayBtn" class="miniBtn accentBtn" type="button" hidden>Watch replay</button>
+            <button id="selfPlayBtn" class="miniBtn" type="button" hidden>Retry as self</button>
+          </div>
+          <div id="shareWrap" class="shareWrap" hidden>
+            <a id="shareHref" class="shareHref" href="#mothership=v1.none.-" target="_blank" rel="noopener">Open replay link ↗</a>
+            <div class="shareRow">
+              <input id="shareInput" type="text" readonly aria-label="Shareable replay URL">
+              <button id="copyShareBtn" type="button" class="miniBtn">Copy</button>
+            </div>
+            <span id="shareFeedback" class="shareFeedback" role="status"></span>
+          </div>
+        </section>
+
+        <section class="cardBox tacticsBox" aria-label="Short tactics">
+          <h2>Tactics</h2>
+          <ul class="tacticsList">
+            <li><i class="cue cueSky" aria-hidden="true"></i><span><b>Let it pass.</b> The mothership can fly away harmlessly. Your towers will defend Vega Rift as usual on wave 8.</span></li>
+            <li><i class="cue cueFocus" aria-hidden="true"></i><span><b>Watch the road.</b> While the towers aim skyward, Speeders can slip through. Switch targets as often as you need.</span></li>
+            <li><i class="cue cueTech" aria-hidden="true"></i><span><b>Grab an upgrade.</b> Shoot it down and pick one of three pieces of alien tech for the rest of this wave.</span></li>
+          </ul>
+          <p class="keysHint">Keys: <kbd>Space</kbd> start/pause · <kbd>F</kbd> intercept/lane · <kbd>R</kbd> retry · <kbd>1–3</kbd> tech</p>
+        </section>
+      </aside>
+    </article>
+  </main>
+
+  <footer class="msFooter" aria-label="More pages">
+    <a href="missions.html">Missions</a>
+    <a href="lab.html">Saucer Siege Lab</a>
+    <a href="command.html">Command</a>
+    <a href="index.html">Campaign</a>
+  </footer>
+</body>
+</html>

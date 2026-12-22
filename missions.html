@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#080e23">
+  <title>Missions · Saucer Siege</title>
+  <meta name="description" content="Catch a bonus mothership, take your soldier from Private to General, or save a wave by changing one tower’s aim.">
+  <link rel="canonical" href="https://briedle-labs.github.io/saucer-siege/missions.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Saucer Siege">
+  <meta property="og:url" content="https://briedle-labs.github.io/saucer-siege/missions.html">
+  <meta property="og:title" content="Saucer Siege · Pick your mission">
+  <meta property="og:description" content="Raid a bonus mothership, rise from Private to General, or save all 20 shields with one cannon.">
+  <meta property="og:image" content="https://briedle-labs.github.io/saucer-siege/preview.png">
+  <meta property="og:image:alt" content="Saucer Siege. Play the alien tower defense game.">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="fonts/Oxanium.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="missions.css">
+  <script defer src="sprites.js"></script>
+  <script defer src="armada.js"></script>
+  <script defer src="landscape.js"></script>
+  <script defer src="missions.js"></script>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <header class="top">
+    <a class="brand" href="index.html" aria-label="Saucer Siege campaign"><span id="logo" aria-hidden="true"></span>Saucer<span>Siege</span></a>
+    <nav aria-label="Back to the game">
+      <a class="button" href="lab.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Lab</a>
+      <a class="button campaign" href="index.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>Campaign</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="intro">
+      <p class="kicker">New missions</p>
+      <h1>Pick your mission</h1>
+    </div>
+
+    <ul class="missions">
+      <li class="mission mothership">
+        <a class="pick" href="mothership.html" aria-labelledby="mothershipPlay mothershipName" aria-describedby="mothershipHook">
+          <span class="art">
+            <svg class="scene" viewBox="0 0 320 240" aria-hidden="true" focusable="false">
+              <defs>
+                <radialGradient id="msAura"><stop offset="0" stop-color="#da59ff" stop-opacity=".5"/><stop offset=".6" stop-color="#7b3bd6" stop-opacity=".16"/><stop offset="1" stop-color="#7b3bd6" stop-opacity="0"/></radialGradient>
+                <linearGradient id="msHull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2faff"/><stop offset=".4" stop-color="#91aacf"/><stop offset=".75" stop-color="#334973"/><stop offset="1" stop-color="#17203e"/></linearGradient>
+                <linearGradient id="msBelly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3fa8"/><stop offset="1" stop-color="#1a1040"/></linearGradient>
+                <linearGradient id="msDome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2ff"/><stop offset=".45" stop-color="#c77dff"/><stop offset="1" stop-color="#4a2291"/></linearGradient>
+                <radialGradient id="msCore"><stop offset="0" stop-color="#fffbe0"/><stop offset=".3" stop-color="#ffe066" stop-opacity=".9"/><stop offset=".65" stop-color="#ff9d45" stop-opacity=".4"/><stop offset="1" stop-color="#ff9d45" stop-opacity="0"/></radialGradient>
+                <linearGradient id="msGem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#7ff6ff"/><stop offset="1" stop-color="#2a7bd8"/></linearGradient>
+              </defs>
+              <ellipse cx="160" cy="104" rx="170" ry="84" fill="url(#msAura)"/>
+              <g fill="none" stroke-linecap="round">
+                <path d="M-200 222C0 206 160 238 520 212" stroke="#0b1229" stroke-width="24"/>
+                <path d="M-200 222C0 206 160 238 520 212" stroke="#26345a" stroke-width="17"/>
+                <path class="dash" d="M-200 222C0 206 160 238 520 212" stroke="#7d8fc0" stroke-width="2" stroke-dasharray="7 11" opacity=".7"/>
+              </g>
+              <image class="escort" data-sprite="yellow" x="40" y="34" width="36" height="36"/>
+              <image class="escort late" data-sprite="blue" x="244" y="40" width="34" height="34"/>
+              <g class="ship" stroke="#080e23" stroke-width="3" stroke-linejoin="round">
+                <path d="M66 100L12 78L28 108L74 114Z" fill="url(#msHull)"/>
+                <path d="M254 100L308 78L292 108L246 114Z" fill="url(#msHull)"/>
+                <path d="M22 84L62 100M298 84L258 100" stroke="#f48cff"/>
+                <ellipse cx="160" cy="118" rx="80" ry="22" fill="url(#msBelly)"/>
+                <rect x="107" y="123" width="18" height="5" rx="2.5" fill="#ff8fd8" stroke="none"/>
+                <rect x="195" y="123" width="18" height="5" rx="2.5" fill="#ff8fd8" stroke="none"/>
+                <path d="M132 64L124 44M188 64L196 44"/>
+                <circle class="tip" cx="124" cy="43" r="3.5" fill="#ff6b8b"/>
+                <circle class="tip late" cx="196" cy="43" r="3.5" fill="#ff6b8b"/>
+                <ellipse cx="160" cy="72" rx="42" ry="26" fill="url(#msDome)"/>
+                <ellipse cx="160" cy="71" rx="31" ry="16" fill="#2a1460" opacity=".55" stroke="none"/>
+                <ellipse cx="151" cy="64" rx="3.6" ry="2.3" fill="#a1ff52" stroke="none"/>
+                <ellipse cx="169" cy="64" rx="3.6" ry="2.3" fill="#a1ff52" stroke="none"/>
+                <path d="M134 64Q141 52 156 49" fill="none" stroke="#fff" opacity=".85"/>
+                <ellipse cx="160" cy="96" rx="112" ry="24" fill="url(#msHull)"/>
+                <ellipse cx="160" cy="92" rx="94" ry="13" fill="none" stroke="#da59ff" stroke-width="2.5" opacity=".85"/>
+                <path d="M84 88L90 104M236 88L230 104M120 84L122 108M200 84L198 108" stroke="#17203e" stroke-width="2" opacity=".6"/>
+                <g class="rim" stroke-width="1.6">
+                  <circle cx="63" cy="105" r="3.6" fill="#ffe066"/>
+                  <circle cx="83" cy="112" r="3.6" fill="#ff6bd8"/>
+                  <circle cx="118" cy="116" r="3.6" fill="#ffe066"/>
+                  <circle cx="160" cy="117" r="3.6" fill="#ff6bd8"/>
+                  <circle cx="202" cy="116" r="3.6" fill="#ffe066"/>
+                  <circle cx="237" cy="112" r="3.6" fill="#ff6bd8"/>
+                  <circle cx="257" cy="105" r="3.6" fill="#ffe066"/>
+                </g>
+                <circle class="glow" cx="160" cy="149" r="27" fill="url(#msCore)" stroke="none"/>
+                <path d="M148 134L146 146M172 134L174 146" fill="none"/>
+                <path d="M160 136L171 145L167 160H153L149 145Z" fill="url(#msGem)" stroke-width="2.5"/>
+                <path d="M160 136V160M149 145H171" fill="none" stroke="#fff" stroke-width="1.2" opacity=".7"/>
+              </g>
+              <path class="beam" d="M98 167L146 131" fill="none" stroke="#c1fb65" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 8"/>
+              <path class="spark" d="M146 122L149 128L155 131L149 134L146 140L143 134L137 131L143 128Z" fill="#f4ffd0"/>
+              <image data-sprite="dart" x="40" y="150" width="66" height="66"/>
+              <path class="trail" d="M196 216H214M190 224H210" fill="none" stroke="#fd6488" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+              <image class="leaker" data-sprite="red" x="222" y="193" width="44" height="44"/>
+            </svg>
+          </span>
+          <h2 id="mothershipName">Bonus mothership</h2>
+          <p id="mothershipHook">Risk your shields to steal alien tech.</p>
+          <span class="play" id="mothershipPlay"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>Play</span>
+        </a>
+        <button class="peek" type="button" data-tactics="mothership" aria-haspopup="dialog" aria-label="Tactics for Bonus mothership, spoilers"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>Tactics<small>Spoilers</small></button>
+      </li>
+
+      <li class="mission command">
+        <a class="pick" href="command.html" aria-labelledby="commandPlay commandName" aria-describedby="commandHook">
+          <span class="art">
+            <svg class="scene" viewBox="0 0 320 240" aria-hidden="true" focusable="false">
+              <defs>
+                <radialGradient id="fcAura"><stop offset="0" stop-color="#ffd35c" stop-opacity=".36"/><stop offset=".6" stop-color="#ff9d45" stop-opacity=".1"/><stop offset="1" stop-color="#ff9d45" stop-opacity="0"/></radialGradient>
+                <linearGradient id="fcSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2faff"/><stop offset=".45" stop-color="#91aacf"/><stop offset="1" stop-color="#334973"/></linearGradient>
+                <linearGradient id="fcPlate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d77ad"/><stop offset="1" stop-color="#1f2c52"/></linearGradient>
+                <linearGradient id="fcCape" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a9c"/><stop offset=".55" stop-color="#b0306a"/><stop offset="1" stop-color="#4b1640"/></linearGradient>
+                <linearGradient id="fcVisor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#effeff"/><stop offset="1" stop-color="#4cefff"/></linearGradient>
+                <linearGradient id="fcGun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8f4ff"/><stop offset=".5" stop-color="#5d7299"/><stop offset="1" stop-color="#1d2a4a"/></linearGradient>
+              </defs>
+              <ellipse cx="172" cy="140" rx="160" ry="100" fill="url(#fcAura)"/>
+              <path d="M-200 214Q-40 198 80 210T320 204T520 212V260H-200Z" fill="#111a36" stroke="#2c3b63" stroke-width="2"/>
+              <path class="rally" d="M92 168Q118 138 156 128" fill="none" stroke="#ffd35c" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 6"/>
+              <image data-sprite="storm" x="44" y="150" width="76" height="76"/>
+              <ellipse class="ring" cx="172" cy="220" rx="56" ry="14" fill="#ffd35c1f" stroke="#ffd35c" stroke-width="2.5" stroke-dasharray="7 5"/>
+              <g transform="translate(172 222)" stroke="#080e23" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M-20 -112C-40 -96 -52 -64 -60 -22L-46 -30L-40 -12L-30 -26C-26 -60 -18 -88 -4 -106Z" fill="url(#fcCape)"/>
+                <g fill="none">
+                  <path d="M-10 -62L-20 -34L-24 -10" stroke-width="17"/>
+                  <path d="M-10 -62L-20 -34L-24 -10" stroke="#4b6490" stroke-width="11"/>
+                  <path d="M8 -62L16 -34L22 -10" stroke-width="17"/>
+                  <path d="M8 -62L16 -34L22 -10" stroke="#5a74a6" stroke-width="11"/>
+                </g>
+                <rect x="-37" y="-14" width="25" height="14" rx="4" fill="#1a2440"/>
+                <rect x="11" y="-14" width="27" height="14" rx="4" fill="#1a2440"/>
+                <ellipse cx="-20" cy="-36" rx="7" ry="6" fill="url(#fcSteel)" stroke-width="2.5"/>
+                <ellipse cx="16" cy="-36" rx="7" ry="6" fill="url(#fcSteel)" stroke-width="2.5"/>
+                <g fill="none">
+                  <path d="M-24 -104Q-26 -84 -9 -74" stroke-width="14"/>
+                  <path d="M-24 -104Q-26 -84 -9 -74" stroke="#41598a" stroke-width="8"/>
+                </g>
+                <ellipse cx="-23" cy="-108" rx="12" ry="10" fill="url(#fcPlate)"/>
+                <path d="M-22 -114Q0 -124 22 -114L19 -74Q0 -64 -19 -74Z" fill="url(#fcSteel)"/>
+                <path d="M-14 -100H15" fill="none" stroke="#c1fb65"/>
+                <path d="M-12 -87Q0 -83 12 -87" fill="none" stroke-width="2.5"/>
+                <path d="M-19 -68L-22 -54L-6 -52L0 -62L6 -52L22 -54L19 -68Z" fill="#2c3d66" stroke-width="2.5"/>
+                <rect x="-20" y="-76" width="40" height="9" rx="3" fill="#1b2747" stroke-width="2.5"/>
+                <rect x="-5" y="-75" width="10" height="7" rx="1.5" fill="#ffd35c" stroke="none"/>
+                <g transform="translate(-20 -66) rotate(-34)">
+                  <path d="M2 -5L-14 -3L-16 7L2 6Z" fill="#1d2a4a" stroke-width="2.5"/>
+                  <rect x="0" y="-5.5" width="80" height="11" rx="3" fill="url(#fcGun)" stroke-width="2.5"/>
+                  <rect x="26" y="-12" width="20" height="6" rx="2" fill="#1d2a4a" stroke-width="2"/>
+                  <circle cx="46" cy="-9" r="2" fill="#4cefff" stroke="none"/>
+                  <path d="M22 5L20 15H29L31 5" fill="#1d2a4a" stroke-width="2"/>
+                  <path d="M6 0H70" fill="none" stroke="#c1fb65" stroke-width="2.4"/>
+                  <rect x="78" y="-4" width="10" height="8" rx="2" fill="#4d6287" stroke-width="2"/>
+                  <path class="flash" d="M90 0L102 -6L98 0L102 6Z" fill="#fff8c8" stroke="none"/>
+                </g>
+                <circle cx="-8" cy="-74" r="5" fill="#2c3d66" stroke-width="2.5"/>
+                <g fill="none">
+                  <path d="M25 -104L37 -90L22 -94" stroke-width="14"/>
+                  <path d="M25 -104L37 -90L22 -94" stroke="#5a74a6" stroke-width="8"/>
+                </g>
+                <circle cx="21" cy="-94" r="5" fill="#2c3d66" stroke-width="2.5"/>
+                <ellipse cx="23" cy="-111" rx="11" ry="8.5" fill="url(#fcPlate)"/>
+                <polygon points="23,-117 24.5,-113.1 28.7,-112.9 25.5,-110.2 26.5,-106.2 23,-108.4 19.5,-106.2 20.5,-110.2 17.3,-112.9 21.5,-113.1" fill="#ffd35c" stroke="none"/>
+                <rect x="-6" y="-124" width="12" height="11" fill="#1b2747" stroke-width="2.5"/>
+                <path d="M-10 -142L-16 -160" fill="none" stroke-width="2.5"/>
+                <circle class="tip" cx="-16" cy="-161" r="3" fill="#ff6b8b" stroke="none"/>
+                <path d="M-14 -132Q-14 -152 4 -152Q20 -152 20 -134L18 -122Q4 -116 -10 -122Z" fill="url(#fcSteel)"/>
+                <path d="M2 -140H19Q21 -133 17 -128H4Q0 -134 2 -140Z" fill="url(#fcVisor)" stroke-width="2"/>
+                <path d="M6 -137H14" fill="none" stroke="#fff" stroke-width="2"/>
+                <path d="M-8 -150Q2 -164 16 -152" fill="none" stroke="#ffd35c" stroke-width="4"/>
+              </g>
+              <image class="threat" data-sprite="blink" x="228" y="54" width="52" height="52"/>
+              <path class="tracer" d="M233 101L249 90" fill="none" stroke="#fff3a0" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <h2 id="commandName">Field command</h2>
+          <p id="commandHook">Tap to move. Rise from Private to General.</p>
+          <span class="play" id="commandPlay"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>Play</span>
+        </a>
+        <button class="peek" type="button" data-tactics="command" aria-haspopup="dialog" aria-label="Tactics for Field command, spoilers"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>Tactics<small>Spoilers</small></button>
+      </li>
+    </ul>
+    <section class="practice" aria-labelledby="practiceTitle">
+      <div class="practiceIntro">
+        <div class="rangeIcon" aria-hidden="true" id="rangeIcon"></div>
+        <div>
+          <h2 id="practiceTitle">Target practice</h2>
+          <p>One tower. Save all 20 shields by changing its aim.</p>
+        </div>
+      </div>
+      <div class="challenges">
+        <a href="lab.html#aim=8"><b>Wave 8</b> Cannon</a>
+        <a href="lab.html#aim=6"><b>Wave 6</b> Tesla</a>
+        <a href="lab.html#aim=9"><b>Wave 9</b> Tesla</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a href="index.html">Campaign</a>
+    <a href="lab.html">Lab</a>
+    <a href="hero.html">Hero drill</a>
+    <a href="build.html">Cannon lab</a>
+  </footer>
+
+  <dialog id="tactics" aria-labelledby="tacticsTitle" aria-describedby="tacticsNote">
+    <div class="sheet">
+      <div class="sheetHead">
+        <div>
+          <p class="kicker">Example tactics</p>
+          <h2 id="tacticsTitle"></h2>
+        </div>
+        <button id="tacticsClose" class="close" type="button" autofocus aria-label="Close">×</button>
+      </div>
+      <p id="tacticsNote" class="note">Each bar shows how many shields the tactic saved.</p>
+      <div id="tacticSlot"></div>
+    </div>
+  </dialog>
+</body>
+</html>

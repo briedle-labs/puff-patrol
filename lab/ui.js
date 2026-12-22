@@ -9,6 +9,11 @@ const LabUI = (() => {
     frost: 'Slows ships',
     storm: 'Chain lightning'
   }
+  const TARGETS = {
+    first: { name: 'First', desc: 'Closest to the exit' },
+    last: { name: 'Last', desc: 'Farthest from the exit' },
+    weakest: { name: 'Weakest', desc: 'Lowest health left' }
+  }
   const SHIP_NAMES = {
     red: 'Scout',
     blue: 'Fighter',
@@ -40,7 +45,7 @@ const LabUI = (() => {
       budget: sc.budget,
       hero: Boolean(sc.hero),
       groups: (sc.groups || []).map(g => ({ type: g.type, count: g.count, gap: g.gap })),
-      towers: (sc.towers || []).map(t => ({ pad: t.pad, type: t.type, level: t.level })),
+      towers: (sc.towers || []).map(({ pad, type, level, target }) => ({ pad, type, level, ...(target && target !== 'first' && { target }) })),
       actions: (sc.actions || []).map(a => ({ frame: a.frame, kind: a.kind, x: a.x, y: a.y }))
     }
   }
@@ -88,7 +93,7 @@ const LabUI = (() => {
     if (spent > next.budget) {
       return { ok: false, reason: 'Need ' + (spent - next.budget) + ' more credits.' }
     }
-    if (idx >= 0) next.towers[idx] = { pad, type, level: 1 }
+    if (idx >= 0) next.towers[idx] = { ...next.towers[idx], type, level: 1 }
     else next.towers.push({ pad, type, level: 1 })
     next.towers.sort((a, b) => a.pad - b.pad)
     return { ok: true, scenario: next }
@@ -123,6 +128,20 @@ const LabUI = (() => {
     if (idx < 0) return { ok: false, reason: 'No tower on pad.' }
     next.towers.splice(idx, 1)
     return { ok: true, scenario: next }
+  }
+
+  function setTowerTarget(scenario, pad, target) {
+    if (!Object.hasOwn(TARGETS, target)) return { ok: false, reason: 'Unknown target.' }
+    const next = cloneScenario(scenario)
+    const tower = next.towers.find(t => t.pad === pad)
+    if (!tower) return { ok: false, reason: 'No tower on pad.' }
+    if (target === 'first') delete tower.target
+    else tower.target = target
+    return { ok: true, scenario: next }
+  }
+
+  function aimSuffix(tower, separator) {
+    return tower.target ? separator + TARGETS[tower.target].name : ''
   }
 
   function trimTowersToBudget(scenario, rules) {
@@ -167,7 +186,7 @@ const LabUI = (() => {
     if (!towers || !towers.length) return 'No towers'
     return towers.map(t => {
       const name = rules.towers[t.type]?.name || t.type
-      return name + ' Lv' + t.level + ' (P' + (t.pad + 1) + ')'
+      return name + ' Lv' + t.level + ' (P' + (t.pad + 1) + aimSuffix(t, ', ') + ')'
     }).join(' + ')
   }
 
@@ -220,7 +239,7 @@ const LabUI = (() => {
       const target = scenario.towers.length === 1 ? 'your ' + rules.towers[scenario.towers[0].type].name : 'a tower'
       return leakText + 'Press Watch replay and tap near ' + target + ' to rally it, or try Find defense.'
     }
-    return leakText + 'Jump to the leak to take over, tweak towers, or run Find defense.'
+    return leakText + 'Jump to the leak to take over, tweak towers or what they aim at, or run Find defense.'
   }
 
   function createSearchRunner(labApi, searchApi, baseScenario) {
@@ -303,6 +322,7 @@ const LabUI = (() => {
     const field = battlefield(canvas, { emptyPads: true })
     const gold = '#ffd35c'
     const pink = '#f48cff'
+    const lime = '#b6ff5c'
     const smallestText = 12
     const shipTypes = Object.keys(SHIP_NAMES).filter(t => Object.hasOwn(RULES.enemies, t))
     const padCoords = RULES.sectors.vega.pads
@@ -578,7 +598,7 @@ const LabUI = (() => {
         buildSessionAtFrame(0, false)
       }
       app.playing = true
-      app.selectedPad = null
+      if (app.scenario.hero || !app.scenario.towers.some(t => t.pad === app.selectedPad)) app.selectedPad = null
       app.towerChoice = null
       if (app.scenario.hero && app.boardMode === 'build') app.boardMode = 'move'
       renderTransport()
@@ -668,6 +688,30 @@ const LabUI = (() => {
         return
       }
       takeOverAtCurrentFrame('strike', target.x, target.y)
+    }
+
+    function aimTower(pad, target) {
+      const out = setTowerTarget(app.scenario, pad, target)
+      if (!out.ok) return showToast(out.reason)
+      const before = app.instant
+      const wasPlaying = app.playing && !app.session.done
+      applyScenario(out.scenario, {
+        seekFrame: app.session?.frame || 0,
+        keepPlaying: wasPlaying,
+        keepVisuals: wasPlaying,
+        syncUrl: true
+      })
+      const tower = app.scenario.towers.find(t => t.pad === pad)
+      const change = compareResults(app.instant, before).filter(d => d.tone !== 'neutral').map(d => d.text)
+      showToast(RULES.towers[tower.type].name + ' on Pad ' + (pad + 1) + ' aims at ' + TARGETS[target].name +
+        (app.instant ? ' · ' + (change.join(' · ') || 'same result') : ''))
+    }
+
+    function cycleAim() {
+      const tower = app.selectedPad !== null && app.scenario.towers.find(t => t.pad === app.selectedPad)
+      if (!tower) return showToast('Select a placed tower, then press T to change what it aims at.')
+      const ids = Object.keys(TARGETS)
+      aimTower(tower.pad, ids[(ids.indexOf(tower.target || 'first') + 1) % ids.length])
     }
 
     function loadPresetHero() {
@@ -809,10 +853,16 @@ const LabUI = (() => {
         const decoded = Lab.decode(clean)
         Lab.create(decoded)
         app.hashError = null
-        app.selectedPad = null
+        const practice = clean.startsWith('#aim=')
+        app.selectedPad = practice ? decoded.towers[0].pad : null
         app.towerChoice = null
         app.boardMode = 'build'
+        if (practice) setActiveTab('defenses')
         applyScenario(decoded, { seekFrame: 0, syncUrl: true })
+        if (practice) {
+          showToast('Try all three targets. Can you save 20 shields?')
+          return
+        }
         const count = decoded.actions?.length || 0
         showToast(count ? 'Loaded shared link · ' + count + (count === 1 ? ' timed input' : ' timed inputs') : 'Loaded shared challenge')
       } catch (err) {
@@ -1048,8 +1098,10 @@ const LabUI = (() => {
         if (!btn) continue
         const tower = sc.towers.find(t => t.pad === i)
         btn.dataset.built = String(Boolean(tower))
+        if (tower?.target) btn.dataset.aim = TARGETS[tower.target].name
+        else delete btn.dataset.aim
         btn.setAttribute('aria-label', tower
-          ? 'Pad ' + (i + 1) + ' · ' + RULES.towers[tower.type].name + ' level ' + tower.level
+          ? 'Pad ' + (i + 1) + ' · ' + RULES.towers[tower.type].name + ' level ' + tower.level + ' · aims at ' + TARGETS[tower.target || 'first'].name
           : 'Pad ' + (i + 1) + ' · Empty')
       }
 
@@ -1167,7 +1219,7 @@ const LabUI = (() => {
           chip.type = 'button'
           chip.className = 'placedChip'
           chip.setAttribute('aria-pressed', String(app.selectedPad === t.pad))
-          chip.append(icon(t.type), document.createTextNode('P' + (t.pad + 1) + ' · ' + RULES.towers[t.type].name + ' Lv' + t.level))
+          chip.append(icon(t.type), document.createTextNode('P' + (t.pad + 1) + ' · ' + RULES.towers[t.type].name + ' Lv' + t.level + aimSuffix(t, ' · ')))
           chip.onclick = () => {
             app.boardMode = 'build'
             app.towerChoice = null
@@ -1178,6 +1230,22 @@ const LabUI = (() => {
           placed.append(chip)
         }
       }
+      renderAimDock()
+    }
+
+    function renderAimDock() {
+      const pad = app.boardMode === 'build' ? app.selectedPad : null
+      const tower = pad !== null && app.scenario.towers.find(t => t.pad === pad)
+      byId('aimDock').hidden = !tower
+      if (!tower) return
+      const stats = Game.stats(tower, app.session?.game)
+      writeText(byId('aimTitle'), stats.name + ' on Pad ' + (pad + 1) + ' aims at')
+      for (const id of Object.keys(TARGETS)) {
+        byId('aim_' + id).setAttribute('aria-pressed', String((tower.target || 'first') === id))
+      }
+      const spread = stats.splash ? 'Splash lands around that ship.' : stats.chain ? 'Lightning jumps on from that ship.'
+        : stats.slow ? 'That ship gets slowed.' : ''
+      writeText(byId('aimNote'), ('Picks among ships in range. ' + spread).trim())
     }
 
     function renderSetupPanel() {
@@ -1327,7 +1395,7 @@ const LabUI = (() => {
         for (const t of s.bestScenario.towers) {
           const chip = document.createElement('span')
           chip.className = 'winnerTowerChip'
-          chip.append(icon(t.type), document.createTextNode('Pad ' + (t.pad + 1) + ' · ' + RULES.towers[t.type].name + ' Lv' + t.level))
+          chip.append(icon(t.type), document.createTextNode('Pad ' + (t.pad + 1) + ' · ' + RULES.towers[t.type].name + ' Lv' + t.level + aimSuffix(t, ' · ')))
           towersEl.append(chip)
         }
       }
@@ -1527,6 +1595,23 @@ const LabUI = (() => {
       c.setLineDash([])
       drawLabel('STRIKE QUEUED', pending.x, Math.max(26, pending.y - r - 8), '#ffd0ff', 13)
       c.restore()
+    }
+
+    function drawAim() {
+      const pad = app.boardMode === 'build' ? app.selectedPad : null
+      const g = app.session?.game
+      const tower = pad !== null && g?.towers[pad]
+      if (!tower) return
+      const [x, y] = padCoords[pad]
+      const c = pen
+      Game.aimedAt(g, pad).forEach((ship, i) => {
+        c.setLineDash([5 * zoom, 6 * zoom])
+        c.lineDashOffset = -sway * 24
+        shape(c, 'M' + x + ' ' + (y - 12) + 'L' + ship.x + ' ' + ship.y, null, '#b6ff5c99', 2 * zoom)
+        c.setLineDash([])
+        oval(c, ship.x, ship.y, 27, 27, '#b6ff5c1c', lime, 2.5 * zoom)
+        if (!i) drawLabel(TARGETS[tower.target || 'first'].name.toUpperCase(), ship.x, ship.y - 42, lime, 13)
+      })
     }
 
     function drawSoldier(hero) {
@@ -1730,6 +1815,7 @@ const LabUI = (() => {
         field.draw(app.session.game, buildFocus, buildChoice, liveDt, aimingStrike, app.aimPoint)
         if (hasBlinkThreat(app.scenario, app.session.game)) drawWarp()
         drawPendingStrike()
+        drawAim()
         if (app.session.hero) {
           drawRallyCue()
           drawRing(app.session.hero)
@@ -1787,6 +1873,19 @@ const LabUI = (() => {
         btn.onblur = () => { if (app.hoverPad === i) app.hoverPad = null }
         padsEl.append(btn)
       })
+
+      for (const [id, { name, desc }] of Object.entries(TARGETS)) {
+        const option = document.createElement('button')
+        option.type = 'button'
+        option.id = 'aim_' + id
+        const label = document.createElement('b')
+        label.textContent = name
+        const hint = document.createElement('small')
+        hint.textContent = desc
+        option.append(label, hint)
+        option.onclick = () => aimTower(app.selectedPad, id)
+        byId('aimPicker').append(option)
+      }
 
       const shopEl = byId('towerShop')
       TOWER_TYPES.forEach((type, i) => {
@@ -2038,6 +2137,8 @@ const LabUI = (() => {
       } else if (e.code === 'KeyQ' && isStrikeReady()) {
         if (app.boardMode === 'strike') fireStrikeAtLeader()
         else setBoardMode('strike')
+      } else if (e.code === 'KeyT') {
+        cycleAim()
       } else if (/^[1-4]$/.test(e.key)) {
         selectTowerChoice(TOWER_TYPES[Number(e.key) - 1])
       } else if (e.key === 'Escape') {
@@ -2079,6 +2180,7 @@ const LabUI = (() => {
   return {
     FPS,
     TOWER_TYPES,
+    TARGETS,
     SHIP_NAMES,
     cloneScenario,
     towerCost,
@@ -2090,6 +2192,7 @@ const LabUI = (() => {
     upgradeTower,
     downgradeTower,
     removeTower,
+    setTowerTarget,
     trimTowersToBudget,
     recordTakeoverAction,
     removeActionAt,

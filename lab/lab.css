@@ -892,6 +892,84 @@ select, input[type="number"], input[type="text"] {
   gap: 6px;
 }
 
+.aimDock {
+  padding: 8px 12px;
+  border-radius: 16px;
+  border: 1px solid #5f8a3a;
+  background: #101932eb;
+  box-shadow: 0 4px 0 #070c1c;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 1.5fr);
+  align-items: center;
+  gap: 2px 12px;
+}
+
+.aimDock .aimPicker { grid-column: 2; grid-row: 1 / span 2 }
+
+.aimHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.aimHead kbd {
+  font: 700 10.5px/1.3 Oxanium, sans-serif;
+  padding: 0 4px;
+  border-radius: 4px;
+  border: 1px solid #495d85;
+  background: #0a1228;
+  color: #a9bce0;
+}
+
+.aimPicker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.aimPicker button {
+  flex-direction: column;
+  gap: 1px;
+  min-height: 46px;
+  padding: 5px 4px;
+  border-radius: 10px;
+  line-height: 1.15;
+}
+
+.aimPicker b { font-size: 13.5px }
+.aimPicker small { font: 500 11px/1.2 system-ui, sans-serif; color: var(--muted); text-align: center }
+
+.aimPicker button[aria-pressed="true"] {
+  border-color: var(--lime);
+  box-shadow: inset 0 0 0 1px var(--lime);
+  color: var(--lime);
+}
+
+.aimNote {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+#pads button[data-aim]::after {
+  content: attr(data-aim);
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  translate: -50% 2px;
+  padding: 0 5px;
+  border-radius: 6px;
+  border: 1px solid var(--lime);
+  background: #0a1129e6;
+  color: var(--lime);
+  font: 800 clamp(9px, 1.1vw, 11px)/1.45 Oxanium, sans-serif;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .sectionHead h2, .sectionHead h3, .setupCard h2, .resultHead h3 {
   font-size: 15px;
   font-weight: 800;
@@ -1368,7 +1446,9 @@ dialog h2 { font-size: 23px; margin-bottom: 10px }
   .brand { font-size: 19px }
   #logo { width: 1.45em; margin-right: .18em }
   .labPill { font-size: 10.5px; padding: .18em .5em }
-  .verdictBar, .replayDeck { padding: 8px 10px }
+  .verdictBar, .replayDeck, .aimDock { padding: 8px 10px }
+  .aimDock { grid-template-columns: minmax(0, 1fr); gap: 6px }
+  .aimDock .aimPicker { grid-column: auto; grid-row: auto }
   .verdictMain { gap: 6px }
   .verdictStats { gap: 5px }
   .statChip { font-size: 12.5px; padding: .18em .48em }
@@ -1429,7 +1509,8 @@ dialog h2 { font-size: 23px; margin-bottom: 10px }
     gap: 8px;
   }
   .stageCol { gap: 6px }
-  .verdictBar, .replayDeck { padding: 6px 9px; gap: 4px; border-radius: 13px }
+  .verdictBar, .replayDeck, .aimDock { padding: 6px 9px; gap: 4px; border-radius: 13px }
+  .aimPicker button { min-height: 40px }
   .verdictMain { gap: 4px 6px }
   .verdictBadge { font-size: 11.5px; padding: .18em .55em }
   .verdictStats { gap: 4px }
@@ -1470,4 +1551,53 @@ dialog h2 { font-size: 23px; margin-bottom: 10px }
 @media (prefers-reduced-motion: reduce) {
   .rankChip.promoted { animation: none }
   .meterFill { transition: none }
+}
+
+.topNav .missionsLink {
+  min-height: 36px;
+  padding: .3em .7em;
+  border-color: #9b62c9;
+  background: linear-gradient(165deg, #3a1f66, #1f1440);
+  color: #f9d2ff;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.missionsLink svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round }
+
+@media (max-width: 1120px) {
+  .topNav .missionsLink { min-width: 34px; padding: 0 7px }
+  .missionsLink span { display: none }
+}
+
+@media (max-width: 640px) {
+  .topNav { gap: 6px }
+  .topNav .missionsLink { min-height: 34px; font-size: 13px }
+}
+
+@media (min-width: 441px) and (max-width: 640px) {
+  .topNav .missionsLink { padding: .3em .62em }
+  .missionsLink span { display: inline }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .topNav .missionsLink { min-width: 32px; min-height: 32px; padding: 0 6px }
+  .missionsLink span { display: none }
+}
+
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 540px) {
+  .workspace:has(.aimDock:not([hidden])) { grid-template-columns: minmax(0, 1fr) }
+  .stageCol:has(.aimDock:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, min(58%, calc(153svh - 86px))) minmax(286px, 1fr);
+    align-items: start;
+    gap: 6px 10px;
+  }
+  .stageCol:has(.aimDock:not([hidden])) .boardFrame { grid-area: 1 / 1 / 4 / 2 }
+  .stageCol:has(.aimDock:not([hidden])) .nextStep { display: none }
+  .aimDock { grid-template-columns: minmax(0, 1fr) }
+  .aimDock .aimPicker { grid-column: auto; grid-row: auto }
+  .aimPicker small { font-size: 10.5px }
+  .stageCol:has(.aimDock:not([hidden])) .scrubberRow { grid-template-columns: auto minmax(0, 1fr) auto }
+  .stageCol:has(.aimDock:not([hidden])) .timeReadout { grid-column: 1 / -1 }
 }

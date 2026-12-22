@@ -19,7 +19,20 @@ node lab/cli.cjs tesla
 
 For a single-wave sandbox, open [Saucer Siege Lab](https://briedle-labs.github.io/saucer-siege/lab.html). Try the extra Blink with the soldier idle, then move to the bend beside the Tesla. The starting credits and installed towers belong to that setup. A win there says nothing about affording those towers in earlier waves.
 
-## Compare and share
+## Test a tower's aim
+
+Start with [one Cannon on wave 8](https://briedle-labs.github.io/saucer-siege/lab.html#aim=8) or run `node lab/cli.cjs run "#aim=8"`. Tap a placed tower in **Towers** mode. Compare First (nearest the exit), Last (farthest from the exit) and Weakest (lowest remaining health, with First breaking ties). Each choice only considers ships in range. The corresponding tower field is `target` with values `first` (omitted by default), `last` or `weakest`.
+
+Hold the wave, defense and timed orders fixed while changing aim. Use `find` to change the towers instead. It holds aim fixed per pad and gives new pads First. Try `#aim=6` and `#aim=9` before calling a priority best across waves.
+
+## Compare mission tactics
+
+Open [Missions](https://briedle-labs.github.io/saucer-siege/missions.html) to play or watch examples. Run `node lab/cli.cjs missions` to compare the recorded tactics. For a player's own mission replay, pass their complete quoted link to `node lab/cli.cjs run`. Compare choices on the same mission.
+
+- For the bonus mothership, report both the shields left and whether the player salvaged alien tech. A safe pass and a successful intercept answer different questions.
+- For Field command, report the rank reached and the effect of the chosen abilities. Keep movement and ability timing fixed when isolating a single choice.
+
+## Compare and share a custom wave
 
 Start with one run. Use a quoted link fragment to reproduce a player's setup. Check the rules revision before comparing. If an old link is incompatible, keep it intact and describe the nearest experiment the current game can run.
 

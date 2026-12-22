@@ -88,11 +88,20 @@ test('a replay that disagrees with the instant run fails', () => {
   assert.match(verdict.report, /### Broken\n\n- Challenges: replay mismatch/)
 })
 
-test('a base from before the Lab existed still compares', () => {
-  const verdict = compare(measure(tree(null, '', '', { lab: false }), repo), head)
+test('the original engine without Lab or target priorities still compares every challenge', () => {
+  const original = tree(null, '', '', { lab: false })
+  fs.appendFileSync(path.join(original, 'game.js'), '\ndelete module.exports.aim\ndelete module.exports.priorities\n')
+  const verdict = compare(measure(original, repo), head)
   assert.equal(verdict.code, 0)
   assert.deepEqual(verdict.changed, [])
   assert.doesNotMatch(verdict.report, /base could not run/)
+})
+
+test('an incomplete comparison cannot claim that all outcomes stayed the same', () => {
+  const partial = { ...base, rows: new Map(), errors: ['engine unavailable'] }
+  const verdict = compare(partial, head)
+  assert.match(verdict.report, /no comparison/)
+  assert.doesNotMatch(verdict.report, /No outcome changed/)
 })
 
 test('the command fails an unexplained change and passes one explained in the pull request', () => {

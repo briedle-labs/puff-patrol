@@ -63,23 +63,24 @@ const Lab = (() => {
       t && whole(t.pad, 0, pads.length - 1) && known(rules.towers, t.type) && whole(t.level, 1, limits.level)),
       `Place known towers of level 1 to ${limits.level} on pads 0 to ${pads.length - 1}`)
     check(new Set(towers.map(t => t.pad)).size === towers.length, 'Place at most one tower on each pad')
+    check(towers.every(t => t.target === undefined || Engine.priorities.includes(t.target)), 'Aim each tower at the first, last or weakest ship')
     check(typeof hero === 'boolean', 'Choose whether the hero joins')
     check(Array.isArray(actions) && actions.length <= limits.actions && actions.every(a => legal(a, hero)),
       `Use at most ${limits.actions} moves or strikes on the board before frame ${limits.frames}. Moves need the hero.`)
     const clean = {
       v: 1, revision: current, wave, budget,
       groups: groups.map(({ type, count, gap }) => ({ type, count, gap })),
-      towers: towers.map(({ pad, type, level }) => ({ pad, type, level })),
+      towers: towers.map(({ pad, type, level, target }) => target && target !== 'first' ? { pad, type, level, target } : { pad, type, level }),
       hero,
       actions: actions.map(({ frame, kind, x, y }) => ({ frame, kind, x, y })).sort((a, b) => a.frame - b.frame)
     }
     const game = Engine.newGame(sector)
     game.wave = wave - 1
     game.gold = budget
-    for (const { pad, type, level } of clean.towers) {
+    for (const { pad, type, level, target } of clean.towers) {
       let bought = Engine.build(game, pad, type)
       for (let l = 1; bought && l < level; l++) bought = Engine.upgrade(game, pad)
-      if (bought) continue
+      if (bought && (!target || Engine.aim(game, pad, target))) continue
       const cost = clean.towers.reduce((sum, t) => sum + rules.towers[t.type].cost * t.level, 0)
       throw new Error(`These towers cost ${cost} credits but the budget is ${budget}`)
     }
@@ -167,8 +168,20 @@ const Lab = (() => {
     return '#lab=' + btoa(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   }
 
+  const practice = {
+    6: { pad: 4, type: 'storm', level: 3 },
+    8: { pad: 8, type: 'cannon', level: 2 },
+    9: { pad: 1, type: 'storm', level: 3, target: 'last' }
+  }
+
   function decode(hash) {
     check(typeof hash === 'string' && hash.length <= limits.hash, 'This is not a Lab link or it is too long')
+    const aim = /^#?aim=(\d+)$/.exec(hash)
+    if (aim && practice[aim[1]]) {
+      const tower = { ...practice[aim[1]] }
+      const budget = rules.towers[tower.type].cost * tower.level
+      return { ...scenario(Number(aim[1])), towers: [tower], budget }
+    }
     const match = /^#?lab=([\w-]+)$/.exec(hash)
     check(match, 'This link has no Lab setup')
     let data

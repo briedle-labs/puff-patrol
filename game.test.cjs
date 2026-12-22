@@ -68,6 +68,7 @@ test('a ship destroyed by the first tower cannot draw a second shot', () => {
   const shots = Game.tick(s, 1 / 60)
   assert.equal(s.pops, 2)
   assert.deepEqual(shots.filter(e => e.kind === 'shot').map(e => e.pad), [0])
+  assert.deepEqual(shots.filter(e => e.kind === 'pop').map(e => e.pad), [0, 0])
 })
 
 test('one cannon blast takes out a group after it comes into view', () => {
