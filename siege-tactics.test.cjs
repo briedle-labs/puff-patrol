@@ -21,13 +21,15 @@ const formations = {
   ]
 }
 
-const enlist = (mode, name) => ({ run: Siege.create(mode), shopping: [...formations[name]], kills: [] })
+const enlist = (mode, name) => ({ run: Siege.create(mode), shopping: [...formations[name]], kills: [], spent: 0 })
 
 // `react` is a player who looks up once a second and may give orders. Without it the wave plays hands-off.
 function fight(side, react = () => {}) {
   const { run, shopping, kills } = side
   for (const id of ['signals', 'point']) Siege.order(run, { kind: 'skill', id })
+  const before = run.game.gold
   while (shopping.length && Siege.order(run, shopping[0])) shopping.shift()
+  side.spent += before - run.game.gold
   assert.ok(Siege.order(run, { kind: 'start' }))
   while (run.game.phase === 'running') {
     if (run.frame % 60 === 0) react(run)
@@ -75,6 +77,24 @@ for (const name of Object.keys(formations)) {
     assert.ok(handsOff.run.game.lives < timed.run.game.lives, 'timing the barrage saves shields')
   })
 }
+
+test('two timed air strikes save a 495-credit defense without any alien tech', () => {
+  const side = enlist('standard', 'Railgun and Cryo')
+  side.shopping = side.shopping.slice(0, 8)
+  play(side, 9)
+  const { game } = side.run
+  assert.equal(side.shopping.length, 0)
+  assert.equal(side.spent, 495)
+  assert.equal(game.lives, 20)
+  assert.deepEqual(game.tech, [])
+  assert.equal(game.strikes, 0)
+  const idle = fight(structuredClone(side))
+  assert.equal(idle.run.game.phase, 'lost')
+  fight(side, breakBarrier)
+  assert.equal(game.strikes, 2)
+  assert.equal(game.phase, 'won')
+  assert.equal(game.lives, 20)
+})
 
 test('the wave-seven ship trades shields for salvage unless someone watches the Blinks', () => {
   const before = play(enlist('veteran', 'Mortar and Tesla'), 6)
