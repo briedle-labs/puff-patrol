@@ -110,12 +110,9 @@ const Siege = (() => {
       return true
     },
     tech(run, { id }) {
-      const { game } = run
-      if (!run.salvage || !Object.keys(forces.salvage).includes(id)) return false
+      const { mode, game } = run
+      if (!run.salvage || !Object.keys(forces.salvage).includes(id) || !engine(mode).grant(game, id)) return false
       run.salvage = false
-      game.tech.push(id)
-      // The engine remembers each tower's shot. Fresh copies use the new technology at once.
-      game.towers = game.towers.map(tower => tower && { ...tower })
       return true
     },
     start(run) {

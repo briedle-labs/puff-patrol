@@ -63,13 +63,14 @@ const Game = (function withRules(rules) {
   }
 
   function discover(s, id) {
-    if (!offer(s)?.choices.includes(id)) return false
-    grant(s,id)
-    return true
+    return !!offer(s)?.choices.includes(id) && grant(s, id)
   }
 
-  function grant(s,id) {
+  function grant(s, id) {
+    if (!(s?.phase === 'ready' || s?.phase === 'running') || typeof id !== 'string' ||
+        !Object.hasOwn(tech, id) || s.tech.includes(id)) return false
     s.tech.push(id)
+    for (const tower of s.towers) if (tower) shots.delete(tower)
     if (id === 'repair') repair(s)
     if (id === 'battery') {
       s.weapon.charge = s.blitz ? tech.battery.charge : batteryCharge()
@@ -79,6 +80,7 @@ const Game = (function withRules(rules) {
       s.weapon.radius += tech.nova.extraRadius
       s.weapon.damage += tech.nova.extraDamage
     }
+    return true
   }
 
   function continueEndless(s) {
@@ -102,7 +104,7 @@ const Game = (function withRules(rules) {
     return s.blitz?.fleet || wavePlan(number, s.sector)
   }
 
-  // A tower's shot changes on upgrade or when a new wave starts with new tech.
+  // A tower's shot changes on upgrade, tech grant or wave start.
   const shots = new WeakMap()
 
   function start(s, swarm = false) {
@@ -264,7 +266,10 @@ const Game = (function withRules(rules) {
       }
     }
     enemy.chill = Math.max(0, enemy.chill - dt)
-    if (enemy.brittle && !enemy.chill) enemy.brittle = 0
+    if (enemy.brittle) {
+      if (enemy.brittleTime) enemy.brittleTime = Math.max(0, enemy.brittleTime - dt)
+      if (!(enemy.brittleTime ?? enemy.chill)) enemy.brittle = 0
+    }
     let left = enemy.distanceAlongPath
     enemy.remaining = route.length - left
     for (const { x, y, dx, dy, length } of route.segments) {
@@ -288,8 +293,11 @@ const Game = (function withRules(rules) {
   }
 
   function chill(enemy, shot) {
-    if (shot.brittle) enemy.brittle = shot.brittle
-    if (enemy.chill > 0 && enemy.slow > shot.slow) return
+    if (shot.brittle) {
+      enemy.brittle = shot.brittle
+      if (shot.unit) enemy.brittleTime = shot.duration
+    }
+    if (!shot.slow || (enemy.chill > 0 && enemy.slow > shot.slow)) return
     enemy.chill = shot.duration
     enemy.slow = shot.slow
   }
@@ -370,7 +378,7 @@ const Game = (function withRules(rules) {
       events.push({ kind:'barrier', x:enemy.x, y:enemy.y })
       if (spec.escort) launchEscorts(s,enemy,spec.escort,spec.count)
     }
-    if (shot.slow) chill(enemy, shot)
+    if (shot.slow || shot.brittle) chill(enemy, shot)
     if (shot.burn) ignite(enemy, shot, pad)
     if (enemy.hp > 0) return
     const { type, x, y } = enemy
@@ -590,7 +598,7 @@ const Game = (function withRules(rules) {
   }
 
   return { withRules, newGame, blitz, kit, sector, fleet, start, continueEndless, wavePlan, build, upgrade, evolve, aim, aimedAt, priorities: Object.keys(priorities), unlocked, sell, stats,
-    offer, discover, batteryCharge, strikePower, strikeTarget, strikeCount, strikeTargets, strike, swarmBonus, attack, tick }
+    offer, discover, grant, batteryCharge, strikePower, strikeTarget, strikeCount, strikeTargets, strike, swarmBonus, attack, tick }
 })(typeof module === 'undefined' ? RULES : require('./rules.js'))
 
 if (typeof module !== 'undefined') module.exports = Game

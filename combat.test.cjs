@@ -2,6 +2,8 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const Game = require('./game.js')
 const RULES = require('./rules.js')
+const Forces = require('./forces.js')
+const Siege = require('./siege.js')
 
 // Slow ships that every site can reach from the first frame keep each test about one weapon.
 function battle({ units, ships = ['green'], enemies = {}, team, ...rules }) {
@@ -202,4 +204,219 @@ test('declining every diversion leaves a battle exactly as it was', () => {
   const plain = battle(setup), offered = battle(setup)
   assert.deepEqual(run(offered, 900, () => false), run(plain, 900))
   assert.deepEqual(offered.s, plain.s)
+})
+
+function probe(fight, unit, pad = 0) {
+  const { engine, s } = fight
+  const [ship] = s.enemies
+  const before = ship.hp
+  s.towers[pad] = { unit, type: Forces.units[unit].type, level: Forces.units[unit].level, cooldown: 0 }
+  run(fight, 1)
+  assert.ok(engine.sell(s, pad))
+  return before - ship.hp
+}
+
+test('Acid vulnerability outlives a shorter Cryo or Science slow while preserving the stronger slow', () => {
+  const boosted = Math.round(Forces.units.railgun.damage * (1 + Forces.units.acid.brittle))
+  const plain = Forces.units.railgun.damage
+  const enemies = { green: { ...RULES.enemies.green, hp: 5000 } }
+
+  const afterCryo = battle({ units: Forces.units, unitStats: Forces.stats, enemies, team: [] })
+  run(afterCryo, 90)
+  probe(afterCryo, 'cryo')
+  run(afterCryo, 120)
+  probe(afterCryo, 'acid')
+  const [ship] = afterCryo.s.enemies
+  const start = ship.distanceAlongPath
+  run(afterCryo, 18)
+  assert.ok(Math.abs(ship.distanceAlongPath - start - 20 * (1 - Forces.units.cryo.slow) * (18 / 60)) < 1e-6)
+  run(afterCryo, 27)
+  const beforeFull = ship.distanceAlongPath
+  run(afterCryo, 1)
+  assert.ok(Math.abs(ship.distanceAlongPath - beforeFull - 20 / 60) < 1e-6)
+  assert.equal(probe(afterCryo, 'railgun'), boosted)
+  run(afterCryo, 118)
+  assert.equal(probe(afterCryo, 'railgun'), boosted)
+  run(afterCryo, 29)
+  assert.equal(probe(afterCryo, 'railgun'), plain)
+
+  const beforeScience = battle({ units: Forces.units, unitStats: Forces.stats, enemies, team: [] })
+  run(beforeScience, 90)
+  probe(beforeScience, 'acid')
+  run(beforeScience, 6)
+  probe(beforeScience, 'science')
+  run(beforeScience, 127)
+  assert.equal(probe(beforeScience, 'railgun'), boosted)
+  run(beforeScience, 60)
+  assert.equal(probe(beforeScience, 'railgun'), plain)
+
+  const refreshed = battle({ units: Forces.units, unitStats: Forces.stats, enemies, team: [] })
+  run(refreshed, 90)
+  probe(refreshed, 'acid')
+  run(refreshed, 60)
+  probe(refreshed, 'cryo')
+  run(refreshed, 60)
+  probe(refreshed, 'acid')
+  run(refreshed, 125)
+  assert.equal(probe(refreshed, 'railgun'), boosted)
+  run(refreshed, 70)
+  assert.equal(probe(refreshed, 'railgun'), plain)
+})
+
+test('continuous Cryo chill does not extend Acid vulnerability past three seconds', () => {
+  const boosted = Math.round(Forces.units.sniper.damage * (1 + Forces.units.acid.brittle))
+  const plain = Forces.units.sniper.damage
+  const fight = battle({
+    units: Forces.units,
+    unitStats: Forces.stats,
+    enemies: { green: { ...RULES.enemies.green, hp: 5000 } },
+    team: []
+  })
+  run(fight, 90)
+  probe(fight, 'acid')
+  run(fight, 120)
+  fight.s.towers[0] = { unit: 'cryo', type: 'frost', level: 3, cooldown: 0 }
+  run(fight, 34)
+  assert.equal(probe(fight, 'sniper', 1), boosted)
+  run(fight, 59)
+  const [ship] = fight.s.enemies
+  const before = ship.distanceAlongPath
+  run(fight, 1)
+  assert.ok(Math.abs(ship.distanceAlongPath - before - 20 * (1 - Forces.units.cryo.slow) / 60) < 1e-6)
+  assert.equal(probe(fight, 'sniper', 1), plain)
+})
+
+test('Classic Prism keeps its chill and brittle window and stronger slows remain intact', () => {
+  const s = Game.newGame('vega')
+  s.wave = 12
+  s.gold = 2000
+  assert.ok(Game.start(s))
+  for (let i = 0; i < 120; i++) Game.tick(s, 1 / 60)
+  const [ship] = s.enemies
+  assert.equal(ship.type, 'green')
+  assert.ok(Game.build(s, 0, 'frost') && Game.upgrade(s, 0) && Game.upgrade(s, 0) && Game.evolve(s, 0, 'prism'))
+  Game.tick(s, 1 / 60)
+  assert.ok(Game.sell(s, 0))
+
+  for (let i = 0; i < 30; i++) Game.tick(s, 1 / 60)
+  const slowedAt = ship.distanceAlongPath
+  Game.tick(s, 1 / 60)
+  assert.ok(Math.abs(ship.distanceAlongPath - slowedAt - RULES.enemies.green.speed * (1 - RULES.towers.frost.slow) / 60) < 1e-6)
+  assert.ok(Game.build(s, 0, 'dart') && Game.upgrade(s, 0) && Game.upgrade(s, 0))
+  const hpBoosted = ship.hp
+  Game.tick(s, 1 / 60)
+  assert.equal(hpBoosted - ship.hp, Math.round(RULES.towers.dart.damage[2] * (1 + RULES.evolutions.frost.prism.brittle)))
+  assert.ok(Game.sell(s, 0))
+
+  for (let i = 0; i < 65; i++) Game.tick(s, 1 / 60)
+  const normalAt = ship.distanceAlongPath
+  Game.tick(s, 1 / 60)
+  assert.ok(Math.abs(ship.distanceAlongPath - normalAt - RULES.enemies.green.speed / 60) < 1e-6)
+  assert.ok(Game.build(s, 0, 'dart') && Game.upgrade(s, 0) && Game.upgrade(s, 0))
+  const hpPlain = ship.hp
+  Game.tick(s, 1 / 60)
+  assert.equal(hpPlain - ship.hp, RULES.towers.dart.damage[2])
+
+  const cold = Game.newGame('vega')
+  cold.wave = 12
+  cold.gold = 2000
+  assert.ok(Game.discover(cold, 'winter'))
+  assert.ok(Game.start(cold))
+  for (let i = 0; i < 120; i++) Game.tick(cold, 1 / 60)
+  const [target] = cold.enemies
+  assert.ok(Game.build(cold, 0, 'frost') && Game.upgrade(cold, 0) && Game.upgrade(cold, 0) && Game.evolve(cold, 0, 'glacier'))
+  Game.tick(cold, 1 / 60)
+  assert.ok(Game.sell(cold, 0))
+  assert.ok(Game.build(cold, 0, 'cannon'))
+  Game.tick(cold, 1 / 60)
+  const d0 = target.distanceAlongPath
+  Game.tick(cold, 1 / 60)
+  assert.ok(Math.abs(target.distanceAlongPath - d0 - RULES.enemies.green.speed * (1 - RULES.evolutions.frost.glacier.slow) / 60) < 1e-6)
+})
+
+test('Classic Glacier keeps a ship vulnerable after the Prism tower is sold', () => {
+  const s = Game.newGame('vega')
+  s.wave = 12
+  s.gold = 2000
+  assert.ok(Game.start(s))
+  const fight = { engine:Game, s }
+  run(fight, 120)
+  const [ship] = s.enemies
+  for (const path of ['prism', 'glacier']) {
+    assert.ok(Game.build(s, 0, 'frost') && Game.upgrade(s, 0) && Game.upgrade(s, 0) && Game.evolve(s, 0, path))
+    run(fight, 1)
+    assert.ok(Game.sell(s, 0))
+  }
+  run(fight, 95)
+  assert.ok(Game.build(s, 0, 'dart'))
+  const hp = ship.hp
+  run(fight, 1)
+  assert.equal(hp - ship.hp, Math.round(RULES.towers.dart.damage[0] * (1 + RULES.evolutions.frost.prism.brittle)))
+})
+
+test('mid-wave tech grant updates cached shots in place and preserves phase, cooldown and priority', () => {
+  const campaign = Siege.create('standard')
+  const engine = Siege.engine('standard')
+  const { pads } = engine.sector(campaign.game)
+  Object.assign(campaign.game, { wave: 7, gold: 1000, lives: 20 })
+  assert.ok(Siege.order(campaign, { kind: 'build', pad: 2 }))
+  assert.ok(Siege.order(campaign, { kind: 'aim', pad: 2, id: 'last' }))
+  assert.ok(Siege.order(campaign, { kind: 'start' }))
+  while (campaign.game.phase === 'running' && campaign.game.towers[2].cooldown <= 0) Siege.step(campaign)
+  assert.ok(campaign.game.towers[2].cooldown > 0)
+
+  const list = campaign.game.towers
+  const squad = campaign.game.towers[2]
+  const { cooldown, target } = squad
+  const { range } = engine.stats(squad, campaign.game)
+  const [ship] = campaign.game.enemies
+  Object.assign(ship, { hp: 500, maxHp: 500, x: pads[2][0] + range + 10, y: pads[2][1] })
+  campaign.game.enemies = [ship]
+  assert.deepEqual(engine.aimedAt(campaign.game, 2), [])
+
+  campaign.salvage = true
+  assert.ok(Siege.order(campaign, { kind: 'pause' }))
+  assert.ok(Siege.order(campaign, { kind: 'tech', id: 'scope' }))
+  assert.equal(campaign.game.phase, 'running')
+  assert.equal(campaign.paused, true)
+  assert.equal(campaign.game.towers, list)
+  assert.equal(campaign.game.towers[2], squad)
+  assert.equal(squad.cooldown, cooldown)
+  assert.equal(squad.target, target)
+  assert.deepEqual(engine.aimedAt(campaign.game, 2), [ship])
+
+  assert.ok(Siege.order(campaign, { kind: 'pause' }))
+  let fired = false
+  for (let i = 0; i < 60 && !fired; i++) {
+    Object.assign(ship, { x: pads[2][0] + range + 10, y: pads[2][1] })
+    fired = Siege.step(campaign).some(e => e.kind === 'shot' && e.pad === 2)
+  }
+  assert.ok(fired)
+  assert.ok(ship.hp < 500)
+
+  const splitBattle = battle({
+    units: Forces.units,
+    unitStats: Forces.stats,
+    ships: ['green', 'green'],
+    enemies: { green: { ...RULES.enemies.green, hp: 500 } },
+    team: []
+  })
+  run(splitBattle, 90)
+  splitBattle.s.towers[0] = { unit: 'infantry', type: 'dart', level: 1, cooldown: 0 }
+  const tower = splitBattle.s.towers[0]
+  assert.equal(run(splitBattle, 1).filter(e => e.kind === 'shot').length, 1)
+  assert.equal(splitBattle.engine.grant(splitBattle.s, 'split'), true)
+  assert.equal(splitBattle.s.towers[0], tower)
+  const beforeInvalid = structuredClone(splitBattle.s)
+  for (const bad of ['split', 'missing', '__proto__', null, ['scope']]) {
+    assert.equal(splitBattle.engine.grant(splitBattle.s, bad), false)
+  }
+  assert.deepEqual(splitBattle.s, beforeInvalid)
+  let nextShots = []
+  for (let i = 0; i < 40 && !nextShots.length; i++) {
+    nextShots = run(splitBattle, 1).filter(e => e.kind === 'shot')
+  }
+  assert.equal(nextShots.length, 2)
+  splitBattle.s.phase = 'won'
+  assert.equal(splitBattle.engine.grant(splitBattle.s, 'scope'), false)
 })
