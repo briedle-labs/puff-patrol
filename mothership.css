@@ -1,0 +1,1212 @@
+:root {
+  --ufo-cyan: #67f3ff;
+  --ufo-pink: #f472ff;
+  --ufo-gold: #ffd35c;
+  --danger: #ff7a98;
+  --panel: #101936ec;
+  --panel-border: #3a4e78;
+}
+
+body {
+  width: min(1280px, 95%);
+  padding-bottom: 18px;
+}
+
+.msHeader {
+  padding-block: clamp(10px, 1.8vw, 20px);
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+
+.brandWrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.missionBadge {
+  padding: .22em .65em;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2b1d4d, #192f57);
+  border: 1px solid #9b7dff;
+  color: #e9d9ff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.msNav {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.msNav a {
+  font-size: 14.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.navMissions {
+  padding: .42em .8em;
+  font-size: 14px;
+  border-color: #6b84b8;
+  background: linear-gradient(#24375c, #172544);
+  color: #eef6ff;
+}
+
+.navCampaign {
+  padding: .42em .8em;
+  font-size: 14px;
+}
+
+.alertBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #2f152be8;
+  border: 1px solid #d45b8f;
+  color: #ffe3ee;
+  font-size: 14px;
+}
+
+.alertBody {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.missionLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.82fr) minmax(290px, 1fr);
+  grid-template-areas:
+    "stage side"
+    "deck  side";
+  gap: 10px clamp(14px, 2.2vw, 28px);
+  align-items: start;
+}
+
+.stageCol {
+  grid-area: stage;
+  position: relative;
+  min-width: 0;
+}
+
+.playDeck {
+  grid-area: deck;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.35fr);
+  gap: 8px;
+}
+
+.sideCol {
+  grid-area: side;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.boardWrap {
+  position: relative;
+}
+
+.hudBar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  min-height: 30px;
+}
+
+.hudChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 10px;
+  background: #0c1430e8;
+  border: 1px solid #435782;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #eef6ff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.hudChip i,
+#hudTechIcon {
+  display: inline-flex;
+  width: 17px;
+  height: 17px;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.hudChip canvas,
+#hudTechIcon canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.ufoDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ufo-cyan);
+  box-shadow: 0 0 8px var(--ufo-cyan);
+  flex: none;
+}
+
+.ufoChip[data-state=telegraph] {
+  border-color: #e8b34a;
+  color: #ffe8a6;
+}
+
+.ufoChip[data-state=telegraph] .ufoDot {
+  background: var(--ufo-gold);
+  box-shadow: 0 0 10px var(--ufo-gold);
+}
+
+.ufoChip[data-state=active] {
+  border-color: #d96eff;
+  background: #23143ce8;
+  color: #ffdbff;
+}
+
+.ufoChip[data-state=active] .ufoDot {
+  background: var(--ufo-pink);
+  box-shadow: 0 0 10px var(--ufo-pink);
+}
+
+.ufoChip[data-state=killed] {
+  border-color: #82e354;
+  background: #173026e8;
+  color: var(--lime);
+}
+
+.ufoChip[data-state=killed] .ufoDot {
+  background: var(--lime);
+  box-shadow: 0 0 8px var(--lime);
+}
+
+.ufoChip[data-state=escaped] {
+  border-color: #4f6187;
+  color: var(--muted);
+}
+
+.ufoChip[data-state=escaped] .ufoDot {
+  background: #6c7ea6;
+  box-shadow: none;
+}
+
+.focusChip {
+  margin-left: auto;
+  border-color: #4c739c;
+  color: var(--sky);
+  min-width: 78px;
+  justify-content: center;
+}
+
+#stage[data-diverted=true] .focusChip {
+  background: linear-gradient(135deg, #4b1d4a, #4d3018);
+  border-color: #ff9a52;
+  color: #fff0b8;
+  box-shadow: 0 0 16px #ff8a3d55;
+  animation: pulseAlert 1.1s ease-in-out infinite;
+}
+
+@keyframes pulseAlert {
+  0%, 100% { filter: brightness(1) }
+  50% { filter: brightness(1.22) }
+}
+
+.missionLayout .scene {
+  aspect-ratio: 900 / 576;
+  border-radius: 18px;
+  touch-action: manipulation;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+#stage[data-diverted=true] .scene {
+  border-color: #ff9f54;
+  box-shadow: 0 0 0 5px #2e1535, 0 0 0 7px #ff8b52, 0 22px 54px #02071488;
+}
+
+#scene {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+
+.statusStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #0a122ad8;
+  border: 1px solid #304167;
+  min-height: 32px;
+}
+
+.callout {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #e6f2ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#stage[data-diverted=true] .callout {
+  color: #ffe39d;
+}
+
+.techBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  border: 1px solid var(--tech-tint, var(--lime));
+  background: #14223ce8;
+  color: #f4faff;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex: none;
+}
+
+.clock {
+  color: var(--sky);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: none;
+}
+
+.focusBtn {
+  min-height: 50px;
+  padding: 8px 14px;
+  font-size: 16px;
+  border-color: #9e6bff;
+  background: linear-gradient(180deg, #32245e, #201742);
+  color: #f4e6ff;
+  box-shadow: 0 4px #110b29;
+}
+
+.focusBtn:disabled {
+  opacity: .48;
+  cursor: default;
+  filter: none;
+  box-shadow: none;
+}
+
+.focusBtn[aria-pressed=true] {
+  border-color: #ffd080;
+  background: linear-gradient(180deg, #ff9b47, #d64c7d);
+  color: #1c0916;
+  box-shadow: 0 4px #6b1d3d, 0 0 18px #ff815266;
+}
+
+.focusIndicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ufo-pink);
+  box-shadow: 0 0 8px var(--ufo-pink);
+  flex: none;
+}
+
+.focusBtn[aria-pressed=true] .focusIndicator {
+  background: #fff7c2;
+  box-shadow: 0 0 10px #fff;
+}
+
+.transportRow {
+  display: flex;
+  gap: 8px;
+}
+
+.transportRow > * {
+  min-height: 50px;
+}
+
+#goBtn {
+  flex: 1.8;
+  font-size: 16px;
+}
+
+#goBtn svg {
+  fill: currentColor;
+  stroke: none;
+  width: 1.05em;
+}
+
+#goBtn .bars,
+#goBtn.pausing .play {
+  display: none;
+}
+
+#goBtn.pausing .bars {
+  display: inline;
+}
+
+#speedBtn {
+  flex: 0 0 58px;
+  padding-inline: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+#retryBtn {
+  flex: 0 0 auto;
+  padding-inline: 14px;
+}
+
+.overlayCard {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(94%, 460px);
+  max-height: calc(100% - 14px);
+  overflow-y: auto;
+  padding: clamp(14px, 2vw, 22px);
+  border-radius: 18px;
+  background: #0a122ef8;
+  border: 1px solid #6078ab;
+  box-shadow: 0 18px 54px #020512d0;
+  text-align: center;
+  z-index: 20;
+}
+
+.cardEyebrow {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: .15em .6em;
+  border-radius: 999px;
+  background: #231948;
+  border: 1px solid #a97dff;
+  color: #ebd9ff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.overlayCard h2 {
+  font-size: clamp(20px, 2.6vw, 28px);
+  color: var(--lime);
+}
+
+#stage[data-status=lost] .resultCard h2 {
+  color: var(--danger);
+}
+
+#stage[data-status=running] .resultCard h2 {
+  color: #f2f8ff;
+}
+
+.cardLead {
+  margin: 4px 0 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.cardTally {
+  margin: 8px 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ufo-gold);
+}
+
+.cardImpact {
+  margin: 4px 0 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #142246;
+  border: 1px solid #415c90;
+  color: #d8f4ff;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.cardText {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.cardActions {
+  flex-wrap: wrap;
+  margin: 12px 0 0;
+  gap: 8px;
+}
+
+.cardActions > * {
+  min-height: 44px;
+  flex: 1 1 8.5em;
+  font-size: 14.5px;
+}
+
+.techChoices {
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+
+.techOption {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 13px;
+  border: 1px solid var(--tint, #6c88bd);
+  background: linear-gradient(145deg, #162344, #0f1833);
+  text-align: left;
+  color: #f4f9ff;
+}
+
+.techOption:hover {
+  background: linear-gradient(145deg, #1e2f59, #152144);
+}
+
+.techOption canvas {
+  width: 44px;
+  height: 44px;
+}
+
+.techOptionText {
+  display: grid;
+  gap: 2px;
+}
+
+.techOptionHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.techOptionHead b {
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.techTag {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #0a1228;
+  border: 1px solid var(--tint, #7fa3db);
+  color: var(--tint, var(--sky));
+}
+
+.techOptionDetail {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.32;
+  color: var(--muted);
+}
+
+.techKey {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #0a1026;
+  border: 1px solid #485d87;
+  color: var(--sky);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.briefHead h1 {
+  font-size: clamp(28px, 3.2vw, 42px);
+  line-height: 1.04;
+}
+
+.briefSub {
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.cardBox {
+  min-width: 0;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+}
+
+.cardBox h2 {
+  font-size: 17px;
+  letter-spacing: -.02em;
+  color: #f4f9ff;
+}
+
+.boxHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.modePill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #172a49;
+  border: 1px solid #4c73a8;
+  color: var(--sky);
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.modePill[data-mode=replay] {
+  background: #2f1d4d;
+  border-color: #b785ff;
+  color: #f0dbff;
+}
+
+.boxText {
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.replayBtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.miniBtn {
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 13.5px;
+  border-radius: 10px;
+}
+
+.accentBtn {
+  color: #162e0c;
+  background: linear-gradient(#e0ff9a, #b4ec55);
+  border-color: #e9ffbe;
+}
+
+.shareWrap {
+  min-width: 0;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #2b3c61;
+  display: grid;
+  gap: 6px;
+}
+
+.shareHref {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--lime);
+  word-break: break-all;
+}
+
+.shareRow {
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+}
+
+#manualReplay { width: 100%; margin-top: 8px }
+#copyResult { font-size: 13px; color: var(--lime) }
+#manualReplay, #shareInput {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: #080e22;
+  border: 1px solid #35476e;
+  color: var(--sky);
+  font: 600 12.5px/1.3 ui-monospace, monospace;
+}
+
+.shareFeedback {
+  min-height: 1.2em;
+  font-size: 12.5px;
+  color: var(--lime);
+}
+
+.tacticsList {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 9px;
+}
+
+.tacticsList li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.tacticsList b {
+  color: #f4f9ff;
+}
+
+.cue {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  border-radius: 50%;
+}
+
+.cueSky {
+  border: 2px dashed var(--ufo-cyan);
+  background: #67f3ff1f;
+}
+
+.cueFocus {
+  border: 2px solid #ff9a52;
+  background: #ff814733;
+}
+
+.cueTech {
+  border: 2px solid var(--lime);
+  background: #c1fb6529;
+}
+
+.keysHint {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #28375a;
+  font-size: 12px;
+  color: #9cb0d4;
+}
+
+kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #091026;
+  border: 1px solid #41557e;
+  color: #e4f2ff;
+  font: 700 11px/1.3 ui-monospace, monospace;
+}
+
+.msFooter {
+  padding: 22px 0 18px;
+  gap: 16px;
+}
+
+@media (min-width: 960px) {
+  .stageCol,
+  .playDeck {
+    max-width: calc((100svh - 176px) * 1.5625);
+  }
+}
+
+@media (max-width: 959px) {
+  body {
+    width: min(680px, 95%);
+  }
+
+  .missionLayout {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "stage"
+      "deck"
+      "side";
+    gap: 10px;
+  }
+}
+
+@media (max-width: 560px) {
+  body {
+    width: calc(100% - 16px);
+  }
+
+  .msHeader {
+    padding-block: 8px;
+    gap: 6px 8px;
+  }
+
+  .brand {
+    font-size: 18px;
+  }
+
+  #logo {
+    width: 1.45em;
+  }
+
+  .missionBadge {
+    font-size: 10.5px;
+    padding: .18em .5em;
+  }
+
+  .msNav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .msNav a {
+    font-size: 12.5px;
+  }
+
+  .navMissions,
+  .navCampaign {
+    padding: .34em .62em;
+    font-size: 12px;
+  }
+
+  .hudBar {
+    gap: 4px;
+    margin-bottom: 6px;
+    min-height: 26px;
+  }
+
+  .hudChip {
+    padding: 3px 7px;
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .hudChip i {
+    width: 14px;
+    height: 14px;
+  }
+
+  .focusChip {
+    min-width: 72px;
+  }
+
+  .missionLayout .scene {
+    border-radius: 14px;
+    box-shadow: 0 0 0 3px #121c37, 0 0 0 4px #45567c;
+  }
+
+  .statusStrip {
+    margin-top: 6px;
+    padding: 4px 8px;
+    min-height: 28px;
+  }
+
+  .callout {
+    font-size: 12px;
+  }
+
+  .techBadge {
+    padding: 1px 6px;
+    font-size: 11px;
+  }
+
+  #hudTechIcon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .playDeck {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .focusBtn {
+    min-height: 46px;
+    font-size: 15px;
+  }
+
+  .transportRow > * {
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .overlayCard {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: min(calc(100vw - 20px), 420px);
+    max-height: calc(100svh - 24px);
+    overflow-y: auto;
+    padding: 14px;
+    z-index: 40;
+    box-shadow: 0 0 0 100vmax #040819b8, 0 18px 50px #020512e8;
+  }
+
+  .techOption {
+    grid-template-columns: 38px minmax(0, 1fr);
+    padding: 9px;
+    gap: 9px;
+  }
+
+  .techOption canvas {
+    width: 38px;
+    height: 38px;
+  }
+
+  .techKey {
+    display: none;
+  }
+
+  .briefHead h1 {
+    font-size: 26px;
+  }
+
+  .keysHint {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  body {
+    width: calc(100% - 12px);
+  }
+
+  #logo {
+    display: none;
+  }
+
+  .brand {
+    font-size: 16px;
+  }
+
+  .missionBadge {
+    font-size: 9.5px;
+  }
+
+  .msNav a {
+    font-size: 11.5px;
+  }
+
+  .navCampaign span {
+    display: none;
+  }
+
+  .hudChip {
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+
+  .focusChip {
+    min-width: 64px;
+  }
+
+  .techBadge b {
+    display: none;
+  }
+
+  #speedBtn {
+    flex-basis: 48px;
+  }
+
+  #retryBtn {
+    padding-inline: 10px;
+  }
+
+  .overlayCard {
+    width: calc(100vw - 16px);
+    padding: 12px;
+  }
+
+  .overlayCard h2 {
+    font-size: 19px;
+  }
+
+  .cardActions > * {
+    min-height: 42px;
+    font-size: 13.5px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  body {
+    width: calc(100% - 18px);
+    padding-bottom: 10px;
+  }
+
+  .msHeader {
+    padding-block: 4px;
+    gap: 6px 10px;
+  }
+
+  .brand {
+    font-size: 16px;
+  }
+
+  #logo {
+    width: 1.35em;
+  }
+
+  .missionBadge {
+    font-size: 9.5px;
+    padding: .15em .45em;
+  }
+
+  .msNav {
+    width: auto;
+    gap: 8px;
+  }
+
+  .msNav a {
+    font-size: 12px;
+  }
+
+  .navMissions,
+  .navCampaign {
+    padding: .24em .56em;
+    font-size: 11.5px;
+  }
+
+  .missionLayout {
+    display: grid;
+    grid-template-columns: min(calc((100svh - 102px) * 1.5625), calc(100% - 210px)) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "stage deck"
+      "stage side";
+    gap: 8px 12px;
+    align-items: start;
+  }
+
+  .stageCol,
+  .playDeck {
+    max-width: none;
+  }
+
+  .hudBar {
+    margin-bottom: 4px;
+    gap: 4px;
+    min-height: 24px;
+  }
+
+  .hudChip {
+    padding: 2px 6px;
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .hudChip i {
+    width: 13px;
+    height: 13px;
+  }
+
+  .focusChip {
+    min-width: 62px;
+  }
+
+  .missionLayout .scene {
+    border-radius: 12px;
+    box-shadow: 0 0 0 3px #121c37, 0 0 0 4px #45567c;
+  }
+
+  .statusStrip {
+    margin-top: 4px;
+    padding: 2px 8px;
+    min-height: 24px;
+  }
+
+  .callout,
+  .clock {
+    font-size: 11px;
+  }
+
+  .techBadge {
+    padding: 1px 5px;
+    font-size: 10.5px;
+  }
+
+  #hudTechIcon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .playDeck {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .focusBtn {
+    min-height: 40px;
+    font-size: 13.5px;
+    padding: 6px 10px;
+  }
+
+  .transportRow {
+    gap: 5px;
+  }
+
+  .transportRow > * {
+    min-height: 38px;
+    font-size: 12.5px;
+    padding: 4px 8px;
+  }
+
+  #goBtn {
+    font-size: 13px;
+  }
+
+  #speedBtn {
+    flex-basis: 40px;
+    padding-inline: 4px;
+  }
+
+  #retryBtn {
+    padding-inline: 8px;
+  }
+
+  .overlayCard {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: min(calc(100vw - 24px), 470px);
+    max-height: calc(100svh - 14px);
+    overflow-y: auto;
+    padding: 10px 14px;
+    border-radius: 14px;
+    z-index: 40;
+    box-shadow: 0 0 0 100vmax #040819b8, 0 18px 50px #020512e8;
+  }
+
+  .cardEyebrow {
+    margin-bottom: 2px;
+    font-size: 10px;
+  }
+
+  .overlayCard h2 {
+    font-size: 18px;
+  }
+
+  .cardLead,
+  .cardTally,
+  .cardImpact,
+  .cardText {
+    font-size: 12px;
+    margin: 3px 0;
+  }
+
+  .cardLead {
+    margin-bottom: 6px;
+  }
+
+  .cardActions {
+    margin-top: 8px;
+    gap: 6px;
+  }
+
+  .cardActions > * {
+    min-height: 36px;
+    font-size: 12.5px;
+  }
+
+  .techChoices {
+    gap: 5px;
+  }
+
+  .techOption {
+    grid-template-columns: 30px minmax(0, 1fr);
+    padding: 5px 8px;
+    gap: 7px;
+  }
+
+  .techOption canvas {
+    width: 30px;
+    height: 30px;
+  }
+
+  .techOptionHead b {
+    font-size: 13px;
+  }
+
+  .techOptionDetail {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .techKey {
+    display: none;
+  }
+
+  .sideCol {
+    gap: 6px;
+  }
+
+  .briefHead h1 {
+    font-size: 18px;
+  }
+
+  .briefSub {
+    margin-top: 2px;
+    font-size: 11.5px;
+    line-height: 1.28;
+  }
+
+  .cardBox {
+    padding: 8px 10px;
+    border-radius: 11px;
+  }
+
+  .cardBox h2 {
+    font-size: 13.5px;
+  }
+
+  .boxText,
+  .tacticsList li {
+    font-size: 11.5px;
+    line-height: 1.28;
+  }
+
+  .tacticsList {
+    gap: 5px;
+    margin-top: 5px;
+  }
+
+  .cue {
+    width: 14px;
+    height: 14px;
+  }
+
+  .keysHint {
+    display: none;
+  }
+
+  .msFooter {
+    padding: 10px 0 8px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #stage[data-diverted=true] .focusChip {
+    animation: none;
+  }
+
+  .missionLayout .scene {
+    transition: none;
+  }
+}

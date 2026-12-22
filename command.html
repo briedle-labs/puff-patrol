@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#080e23">
+  <title>Field Command · Saucer Siege</title>
+  <meta name="description" content="Lead one soldier through five waves of Vega Rift, from Private to General. Earn promotions, pick lasting skills and call in fire.">
+  <meta property="og:title" content="Saucer Siege · Field Command">
+  <meta property="og:description" content="From Private to General in five waves. Move your soldier, rally towers, call barrages and break the Mothership.">
+  <meta property="og:image" content="https://briedle-labs.github.io/saucer-siege/preview.png">
+  <meta property="og:image:alt" content="Saucer Siege. Play the alien tower defense game.">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="build.css">
+  <link rel="stylesheet" href="hero.css">
+  <link rel="stylesheet" href="command.css">
+  <script defer src="rules.js"></script>
+  <script defer src="blitz.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="sprites.js"></script>
+  <script defer src="armada.js"></script>
+  <script defer src="landscape.js"></script>
+  <script defer src="display.js"></script>
+  <script defer src="invite.js"></script>
+  <script defer src="hero.js"></script>
+  <script defer src="command.js"></script>
+  <script defer src="command-ui.js"></script>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <header>
+    <a class="brand" href="index.html" aria-label="Saucer Siege"><span id="logo"></span>Saucer<span>Siege</span></a>
+    <nav><a class="button fullGame" href="missions.html"><span aria-hidden="true">‹</span> Missions</a><a href="lab.html">Lab</a></nav>
+  </header>
+  <main>
+    <article class="drill command">
+      <div class="stage" id="stage">
+        <div class="scene" id="board">
+          <canvas id="scene" aria-label="Vega Rift. Tap to move your soldier."></canvas>
+          <div class="chips">
+            <span title="Base shields"><i data-art="heart"></i><b id="lives"></b></span>
+            <span title="Wave"><b id="wave"></b></span>
+            <span id="rank" title="Rank and merit"><i id="badge"></i><b id="rankName"></b><span class="merit" aria-hidden="true"><i id="meritBar"></i></span></span>
+          </div>
+          <div class="tag" id="tag">Field command</div>
+          <button id="ability" class="ability" type="button" title="Call fire on your ring (B)" disabled>
+            <span class="dial" aria-hidden="true"></span><b id="abilityName">Barrage</b><small id="abilityState">Corporal</small>
+          </button>
+        </div>
+        <output id="score" aria-live="polite"></output>
+        <div id="card" role="dialog" aria-labelledby="cardTitle" hidden>
+          <h2 id="cardTitle"></h2>
+          <p class="tally" id="cardTally" hidden></p>
+          <p id="cardText"></p>
+          <div class="picks" id="cardPicks"></div>
+          <div class="buttons" id="cardActions"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <h1>Field command.<br><em>Private to General.</em></h1>
+        <p>Five waves on Vega Rift. Tap the map to move. Ships your squad downs earn merit, and merit earns rank.</p>
+        <div class="buttons">
+          <button class="primary" id="go"><svg aria-hidden="true" viewBox="0 0 24 24"><path class="play" d="M7 4v16l13-8z"/><path class="bars" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg><span>Start mission</span></button>
+          <button id="retry" title="Retry this wave (R)">Retry</button>
+          <button id="speed" title="Game speed">1×</button>
+        </div>
+        <ol class="career" id="career" aria-label="Career"></ol>
+        <ul class="legend">
+          <li><i class="ring"></i><span><b>Gold ring.</b> Your soldier shoots ships inside it. Towers inside fire faster.</span></li>
+          <li><i class="star"></i><span><b>Merit.</b> Ships downed by your rifle, your fire support or rallied towers.</span></li>
+          <li><i class="blast"></i><span><b>Fire support.</b> Kills charge it. Call it when ships bunch in your ring.</span></li>
+        </ul>
+        <button id="share">Copy a link to your orders</button>
+        <input type="text" id="shareLink" readonly hidden aria-label="Link to your orders">
+        <span id="feedback" role="status"></span>
+      </div>
+    </article>
+  </main>
+  <footer>
+    <a href="missions.html">Missions</a>
+    <a href="mothership.html">Mothership</a>
+    <a href="hero.html">Hero drill</a>
+    <a href="lab.html">Lab</a>
+    <a href="index.html">Campaign</a>
+  </footer>
+</body>
+</html>
