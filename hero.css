@@ -78,12 +78,18 @@ article.drill { grid-template-columns: minmax(0,1.75fr) minmax(300px,1fr); align
   }
 }
 @media (max-width: 520px) {
+  header { padding-block: 10px 12px; gap: 6px 10px }
+  header nav { gap: 8px 12px; font-size: 13px }
+  header nav .fullGame { padding: .3em .62em }
   .drill h1 { font-size: 30px }
   .drill .tag { display: none }
   .chips { gap: 4px }
   #card { position: static; translate: none; width: 100%; margin-top: 14px }
   #card .buttons>* { font-size: 14px }
   .stepper button { width: 44px; height: 44px }
+}
+@media (max-width: 420px) {
+  header nav { flex: 1 0 100%; justify-content: space-between; font-size: 12.5px }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   body { width: calc(100% - 32px) }
@@ -114,3 +120,4 @@ article.drill { grid-template-columns: minmax(0,1.75fr) minmax(300px,1fr); align
 @media (prefers-reduced-motion: reduce) {
   #rank.promoted { animation: none }
 }
+.navMissions { color: #ffd35c; font-weight: 800; white-space: nowrap }

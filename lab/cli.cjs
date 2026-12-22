@@ -4,20 +4,30 @@ const Lab = require('./runner.js')
 const LabSearch = require('./search.js')
 const LabStrikes = require('./strikes.js')
 
-const page = 'https://briedle-labs.github.io/saucer-siege/lab.html'
-const usage = 'Usage: node lab/cli.cjs tesla | strikes | run [file or hash] | find [file or hash] [limit]'
+const site = 'https://briedle-labs.github.io/saucer-siege/'
+const page = site + 'lab.html'
+const usage = 'Usage: node lab/cli.cjs tesla | strikes | missions | run [file, hash or mission link] | find [file or hash] [limit]'
 const seconds = frames => (frames / 60).toFixed(1) + 's'
+const missions = {
+  mothership: { title: 'Mothership', load: () => require('../mothership.js') },
+  command: { title: 'Command', load: () => require('../command.js') }
+}
+const missionLink = /^https:\/\/briedle-labs\.github\.io\/saucer-siege\/(mothership|command)\.html(#.*)?$/
 
 function load(arg) {
   if (arg === undefined) return Lab.preset()
-  const at = arg.search(/(^|#)lab=/)
+  const at = arg.search(/(^|#)(lab|aim)=/)
   if (at >= 0) return Lab.decode(arg.slice(at).replace(/^#/, ''))
   const data = JSON.parse(fs.readFileSync(arg, 'utf8'))
   return Lab.decode(Lab.encode(data.best?.scenario ?? data.scenario ?? data))
 }
 
 function towers(list) {
-  return list.length ? list.map(t => `${rules.towers[t.type].name} L${t.level} on pad ${t.pad}`).join(' + ') : 'no towers'
+  if (!list.length) return 'no towers'
+  return list.map(t => {
+    const priority = t.target === 'last' ? ' (Last)' : t.target === 'weakest' ? ' (Weakest)' : ''
+    return `${rules.towers[t.type].name} L${t.level} on pad ${t.pad}${priority}`
+  }).join(' + ')
 }
 
 function outcome(result) {
@@ -32,7 +42,55 @@ function entry(scenario, result) {
   return { defense: towers(scenario.towers), outcome: outcome(result), spent: result.spent, scenario, result, hash, link: page + hash }
 }
 
+function played(name, sim, plan) {
+  const hash = sim.encode(plan)
+  return { plan, result: sim.simulate(plan), hash, link: site + name + '.html' + hash }
+}
+
+function decodeMission(arg) {
+  const [, name, hash = ''] = missionLink.exec(arg) ??
+    fail(`Paste a whole mission link starting ${site}mothership.html# or ${site}command.html#`)
+  const { title, load } = missions[name]
+  if (hash.length < 2) fail(`This ${title} link has no plan. Paste the whole link, including everything after #`)
+  const sim = load()
+  let plan, back
+  try {
+    plan = sim.decode(hash)
+    back = plan !== null && typeof plan === 'object' ? sim.encode(plan) : null
+  } catch (error) {
+    back = error
+  }
+  if (back !== hash) fail(`This ${title} link is damaged or incomplete${back instanceof Error ? ` (${back.message})` : ''}. Paste the whole link again`)
+  return { name, title, sim, plan }
+}
+
+function runMission(arg) {
+  const { name, title, sim, plan } = decodeMission(arg)
+  const shown = played(name, sim, plan)
+  const example = Object.entries(sim.examples()).find(([, p]) => sim.encode(p) === shown.hash)?.[0] ?? null
+  return {
+    summary: `${title} link${example ? `, the ${example} example,` : ''} ends with ${shown.result.shields} shields.`,
+    mission: name, example, ...shown
+  }
+}
+
+function listMissions() {
+  const shown = {}
+  const lines = Object.entries(missions).map(([name, { title, load }]) => {
+    const sim = load()
+    const examples = Object.fromEntries(Object.entries(sim.examples()).map(([key, plan]) => [key, played(name, sim, plan)]))
+    shown[name] = { page: site + name + '.html', examples }
+    return `${title}: ` + Object.entries(examples).map(([key, e]) => `${key} ends with ${e.result.shields} shields`).join(', ')
+  })
+  return { summary: lines.join('. ') + '.', missions: shown }
+}
+
+function fail(message) {
+  throw new Error(message)
+}
+
 function run(args) {
+  if (/(mothership|command)\.html/.test(args[0] ?? '')) return runMission(args[0])
   const scenario = load(args[0])
   const shown = entry(scenario, Lab.run(scenario))
   const ships = scenario.groups.reduce((sum, g) => sum + g.count, 0)
@@ -56,7 +114,7 @@ function find(args) {
   const verdict = !gain ? `No better defense found than yours, ${yours.defense} (${yours.spent} credits): ${yours.outcome}.` :
     `Found ${best.defense} for ${best.spent} credits: ${best.outcome}. Yours, ${yours.defense} for ${yours.spent} credits: ${yours.outcome}.`
   const scope = `Checked ${found.tested} runs over ${found.total} plans: yours, every one-tower change to it, and every one- and ` +
-    `two-tower defense on any pad at levels 1 to 3 within ${scenario.budget} credits, with the same fleet, hero and inputs.`
+    `two-tower defense on any pad at levels 1 to 3 within ${scenario.budget} credits, keeping the fleet, hero, inputs and target priority on each pad fixed.`
   const reach = found.exhaustive ? 'No plan left unrun can beat this result.' :
     `Stopped at the limit of ${limit} runs. Rerun with a higher limit to cover the rest.`
   return { summary: `${verdict} ${scope} ${reach}`, tested: found.tested, total: found.total, exhaustive: found.exhaustive, limit, yours, best }
@@ -102,7 +160,7 @@ function show(value) {
     .replace(/\[\n\s+([^{}[\]]*?)\n\s*\]/g, (_, body) => '[' + body.replace(/\n\s+/g, ' ') + ']')
 }
 
-const commands = { tesla, strikes, run, find }
+const commands = { tesla, strikes, missions: listMissions, run, find }
 const [name, ...args] = process.argv.slice(2)
 if (!Object.hasOwn(commands, name ?? '')) {
   console.error(usage)
