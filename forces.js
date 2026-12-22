@@ -175,7 +175,7 @@ const Forces = (() => {
     { name: 'Brood and Medics', text: 'Carriers split into fast drones while Menders patch nearby hulls. Target priorities matter here.' },
     { name: 'Shield Captain', text: 'A single-barrier flagship leads the assault. Clearing wave 5 awards an advanced training grant and unlocks tier-3 capstones.' },
     { name: 'Warp Skirmish', text: 'Blinks jump forward along the rift behind armored escorts. Guard the rear bends and promote a capstone.' },
-    { name: 'Research Flyover', text: 'An optional alien research vessel crosses overhead. Divert fire for permanent salvage, or ignore it safely.' },
+    { name: 'Research Flyover', text: 'The research ship is optional. Divert fire for alien tech, but watch for Blinks between the Carriers.' },
     { name: 'Iron Phalanx', text: 'Reavers sprint at half health beside armored ships and Menders. Keep watch on wounded chargers.' },
     { name: 'Twin Blitz', text: 'Warping flankers, charging Reavers, and drone carriers test your full line before the flagship.' },
     { name: 'Rift Titan', text: 'The Rift Titan raises two barriers, launches escorts, and ends the run if it breaches.' }
@@ -183,7 +183,7 @@ const Forces = (() => {
 
   const flyover = freeze({
     wave: 7,
-    hp: 1200,
+    hp: 1700,
     enterAt: 4,
     duration: 20
   })
@@ -224,7 +224,8 @@ const Forces = (() => {
     [{ type: 'carrier', count: 3, gap: 1.95 }, { type: 'mender', count: 2, gap: 1.55 }, { type: 'blue', count: 6, gap: 0.9 }, { type: 'carrier', count: 2, gap: 1.75 }],
     [{ type: 'green', count: 2, gap: 1.2 }, { type: 'blue', count: 3, gap: 0.85 }, { type: 'boss', count: 1, gap: 1.2 }, { type: 'green', count: 1, gap: 1.2 }, { type: 'yellow', count: 8, gap: 0.75 }],
     [{ type: 'bulwark', count: 4, gap: 1.35 }, { type: 'blink', count: 6, gap: 1.05 }, { type: 'mender', count: 2, gap: 1.25 }, { type: 'blink', count: 3, gap: 0.95 }],
-    [{ type: 'green', count: 4, gap: 1.2 }, { type: 'yellow', count: 10, gap: 0.52 }, { type: 'carrier', count: 4, gap: 1.55 }, { type: 'bulwark', count: 3, gap: 1.3 }],
+    [{ type: 'green', count: 4, gap: 1.2 }, { type: 'yellow', count: 10, gap: 0.52 }, { type: 'carrier', count: 2, gap: 1.55 },
+      { type: 'reaver', count: 1, gap: 0.5 }, { type: 'blink', count: 2, gap: 0.5 }, { type: 'carrier', count: 2, gap: 1.55 }, { type: 'bulwark', count: 3, gap: 1.3 }],
     [{ type: 'bulwark', count: 5, gap: 1.2 }, { type: 'mender', count: 3, gap: 1.15 }, { type: 'reaver', count: 4, gap: 1.4 }, { type: 'green', count: 4, gap: 1.05 }],
     [{ type: 'blink', count: 7, gap: 0.92 }, { type: 'reaver', count: 5, gap: 1.2 }, { type: 'carrier', count: 3, gap: 1.35 }, { type: 'mender', count: 3, gap: 1.1 }],
     [{ type: 'bulwark', count: 4, gap: 0.95 }, { type: 'titan', count: 1, gap: 1.25 }, { type: 'mender', count: 3, gap: 1.1 }, { type: 'blink', count: 7, gap: 0.82 }, { type: 'yellow', count: 6, gap: 0.65 }]
@@ -237,7 +238,8 @@ const Forces = (() => {
     [{ type: 'carrier', count: 4, gap: 1.7 }, { type: 'mender', count: 2, gap: 1.35 }, { type: 'yellow', count: 6, gap: 0.75 }, { type: 'carrier', count: 2, gap: 1.55 }],
     [{ type: 'green', count: 2, gap: 1.1 }, { type: 'blue', count: 3, gap: 0.8 }, { type: 'boss', count: 1, gap: 1.1 }, { type: 'mender', count: 2, gap: 1.0 }, { type: 'green', count: 2, gap: 1.1 }, { type: 'yellow', count: 8, gap: 0.65 }],
     [{ type: 'bulwark', count: 5, gap: 1.2 }, { type: 'blink', count: 7, gap: 0.95 }, { type: 'mender', count: 3, gap: 1.1 }, { type: 'blink', count: 3, gap: 0.85 }],
-    [{ type: 'green', count: 4, gap: 1.1 }, { type: 'yellow', count: 12, gap: 0.45 }, { type: 'carrier', count: 5, gap: 1.4 }, { type: 'bulwark', count: 3, gap: 1.2 }],
+    [{ type: 'green', count: 4, gap: 1.1 }, { type: 'yellow', count: 12, gap: 0.45 }, { type: 'carrier', count: 2, gap: 1.4 },
+      { type: 'reaver', count: 1, gap: 0.5 }, { type: 'blink', count: 2, gap: 0.5 }, { type: 'carrier', count: 3, gap: 1.4 }, { type: 'bulwark', count: 3, gap: 1.2 }],
     [{ type: 'bulwark', count: 6, gap: 1.1 }, { type: 'mender', count: 3, gap: 1.05 }, { type: 'reaver', count: 5, gap: 1.25 }, { type: 'green', count: 5, gap: 0.95 }],
     [{ type: 'blink', count: 8, gap: 0.82 }, { type: 'reaver', count: 6, gap: 1.1 }, { type: 'carrier', count: 4, gap: 1.2 }, { type: 'mender', count: 3, gap: 1.0 }],
     [{ type: 'bulwark', count: 5, gap: 0.85 }, { type: 'titan', count: 1, gap: 1.15 }, { type: 'mender', count: 3, gap: 1.0 }, { type: 'blink', count: 8, gap: 0.72 }, { type: 'reaver', count: 2, gap: 1.0 }]
