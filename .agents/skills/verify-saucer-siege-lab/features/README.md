@@ -6,6 +6,7 @@ Each drive starts from an unmodified checkout and a clean browser context. Run c
 | --- | --- |
 | [Order the soldier to hold the wave 5 bend](takeover.md) | `hero` |
 | [Pin the same defense twice and compare one move](compare.md) | `compare` |
+| [Compare Classic and Experimental defenders on one site](compare.md#compare-defenders) | `arsenal` |
 | [Choose a mission or change a tower's target](missions.md) | `missions`, `aim` |
 | [Send the challenge to a friend, who retakes it by touch and watches the replay](share.md) | `share` |
 | [Find the best defense, adopt it and watch it](search.md) | `search` |

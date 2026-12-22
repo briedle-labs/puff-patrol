@@ -361,6 +361,7 @@ const LabUI = (() => {
         baseResult: null,
         error: null
       },
+      arsenal: { trial: null, wave: null, site: null },
       lastHash: '',
       hashError: null,
       preserveBadHash: false
@@ -1481,6 +1482,77 @@ const LabUI = (() => {
       }
     }
 
+    const waveKey = sc => JSON.stringify([sc.wave, sc.budget, sc.groups])
+
+    function renderArsenal() {
+      const { trial, wave, site } = app.arsenal
+      if (wave && wave !== waveKey(app.scenario)) {
+        endArsenal('Your wave or budget changed. Compare again.')
+        return
+      }
+      byId('arsenalPad').value = site ?? app.scenario.towers[0]?.pad ?? Drill.tesla.pad
+      const testing = Boolean(trial) && trial.rows.length < trial.total
+      writeText(byId('arsenalRunBtn'), testing ? 'Stop ' + trial.rows.length + '/' + trial.total : 'Compare my wave')
+      byId('arsenalResult').hidden = !trial || testing
+      const { budget, groups, wave: number } = trial?.scenario || app.scenario
+      const ships = groups.reduce((sum, g) => sum + g.count, 0)
+      writeText(byId('arsenalScope'), (trial && !wave ? 'Armor example' : 'Wave ' + number) + ' · ' + ships + (ships === 1 ? ' ship' : ' ships') + ' · ' + budget + ' cr cap')
+    }
+
+    function endArsenal(message) {
+      app.arsenal = { trial: null, wave: null, site: app.arsenal.site }
+      writeText(byId('arsenalVerdict'), message)
+      renderArsenal()
+    }
+
+    function startArsenal(scenario, wave) {
+      const site = Number(byId('arsenalPad').value)
+      let trial
+      try {
+        trial = LabArsenal.create(scenario, site)
+      } catch (err) {
+        endArsenal(err.message)
+        return
+      }
+      app.arsenal = { trial, wave, site }
+      writeText(byId('arsenalVerdict'), '')
+      function test() {
+        if (app.arsenal.trial !== trial) return
+        if (trial.advance(12)) showArsenal(trial)
+        else requestAnimationFrame(test)
+        renderArsenal()
+      }
+      test()
+    }
+
+    function showArsenal(trial) {
+      const { ranked, classic, experimental, text } = LabArsenal.verdict(trial.rows)
+      const shields = r => r.shields + '/' + RULES.lives + (r.shields ? '' : ' · ' + r.kills + (r.kills === 1 ? ' kill' : ' kills'))
+      const leak = r => r.firstLeak === null ? 'No leaks' : formatSeconds(r.firstLeak) + ' ' + SHIP_NAMES[r.leaker]
+      const make = (tag, text, className = '') => Object.assign(document.createElement(tag), { textContent: text, className })
+      const route = r => r.path.length > 1 ? [make('small', r.path.join(' › '))] : []
+
+      writeText(byId('arsenalVerdict'), text)
+      byId('arsenalBest').replaceChildren(...[['Classic', classic], ['Experimental', experimental]].map(([side, r]) => {
+        const card = make('div', '', 'arsenalCard' + (r?.perfect ? ' perfect' : ''))
+        card.append(make('small', 'Best ' + side), make('strong', r ? r.name : 'Nothing fits'))
+        if (r) card.append(...route(r), make('span', shields(r)), make('span', r.spent + ' cr spent'), make('span', leak(r)))
+        return card
+      }))
+      const [next] = trial.over
+      writeText(byId('arsenalOver'), (next ? trial.over.length + ' more cost over ' + trial.scenario.budget + ' cr. The cheapest is ' + (next.side === 'classic' ? 'Classic' : 'Experimental') + '\'s ' + next.name + ' at ' + next.spent + ' cr. ' : '') +
+        'Experimental has its own ships, and the last step of each path unlocks after wave 5.')
+      writeText(byId('arsenalCount'), 'See all ' + ranked.length + ' results')
+      byId('arsenalCount').parentElement.hidden = !ranked.length
+      byId('arsenalRows').replaceChildren(...ranked.map(r => {
+        const row = make('tr', '', r.side)
+        const name = make('td', r.name)
+        name.append(make('small', r.path.length > 1 ? r.path.join(' › ') : r.side === 'classic' ? 'Classic' : 'Experimental'))
+        row.append(name, make('td', r.spent + ' cr'), make('td', shields(r)), make('td', leak(r)))
+        return row
+      }))
+    }
+
     function renderAll() {
       renderHashBanner()
       renderVerdictBar()
@@ -1492,6 +1564,7 @@ const LabUI = (() => {
       renderSetupPanel()
       renderSearchPanel()
       renderPinsPanel()
+      renderArsenal()
     }
 
 
@@ -2108,6 +2181,22 @@ const LabUI = (() => {
       app.pins = []
       renderPinsPanel()
     }
+
+    padCoords.forEach((_, i) => byId('arsenalPad').append(new Option('Pad ' + (i + 1), i)))
+    byId('arsenalPad').onfocus = e => { app.hoverPad = Number(e.target.value) }
+    byId('arsenalPad').onblur = () => { app.hoverPad = null }
+    byId('arsenalPad').onchange = e => {
+      const { trial, wave } = app.arsenal
+      app.hoverPad = app.arsenal.site = Number(e.target.value)
+      if (trial) startArsenal(trial.scenario, wave)
+    }
+    byId('arsenalRunBtn').onclick = () => {
+      const { trial } = app.arsenal
+      if (trial && trial.rows.length < trial.total) endArsenal('Stopped.')
+      else startArsenal(app.scenario, waveKey(app.scenario))
+    }
+    byId('arsenalExampleBtn').onclick = () => startArsenal(LabArsenal.example(), null)
+    byId('arsenalEditBtn').onclick = () => setActiveTab('setup')
 
     const shareDialog = byId('shareDialog')
     byId('shareCloseBtn').onclick = () => shareDialog.close()
