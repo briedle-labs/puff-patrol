@@ -60,7 +60,7 @@ function howToPlay() {
   const steps = [
     [landscape(state.sector,.18),'Choose a map','Maps beside Wave opens three sectors. Try Vega Rift first. Blitz is a separate one-wave challenge.'],
     [icon('cannon'),'Pick a tower, then tap a +','Drag to preview its range. A Cannon near a bend can hit several ships at once.'],
-    [icon('coin'),'Start wave','Towers fire on their own. Tap a built tower to spend credits on upgrades.'],
+    [icon('coin'),'Start wave','Towers fire on their own. Tap one to upgrade or aim at First, Last or Weakest.'],
     [icon('boss'),'Use your orbital strike','After ' + state.weapon.charge + ' kills, tap for the leader or drag onto a group to aim.']
   ]
   for (const [picture,title,tip] of steps) {

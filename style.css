@@ -850,3 +850,58 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   #inviteChoices:has(button + [aria-pressed=true]) + #inviteText { height: min(14.8em,38svh) }
   .inviting #content #shareNote { font-size: 13px }
 }
+
+#upgrade .stats { display: contents }
+#upgrade .aims { display: flex; width: 95% }
+#upgrade .aims button {
+  flex: 1; flex-direction: column; gap: .1em; width: auto; min-width: 0; min-height: 44px; padding: .3em .2em;
+  color: #d5deef; background: #111b34; border-radius: 0; font-size: .9em; font-weight: 700;
+}
+#upgrade .aims button + button { margin-left: -1px }
+#upgrade .aims button:first-child { border-radius: 11px 0 0 11px }
+#upgrade .aims button:last-child { border-radius: 0 11px 11px 0 }
+#upgrade .aims button[aria-pressed=true] { position: relative; z-index: 1; color: #e8ffc2; border-color: #b6f774; background: #243834 }
+#upgrade .aims button:focus-visible { position: relative; z-index: 2 }
+.aims b { font-weight: inherit; white-space: nowrap }
+.aims small { font: 500 max(10.5px,.72em)/1.2 system-ui,sans-serif; opacity: .85 }
+@media (min-width: 600px) and (min-aspect-ratio: 4/5) {
+@container (max-width: 1160px) {
+  #upgrade .aims button { flex: auto }
+  .aims small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+}
+}
+@media (min-width: 600px) and (max-aspect-ratio: 5/4) {
+  #upgrade { display: grid; grid-template-columns: auto auto 1fr .7fr .5fr; gap: 0 1.5cqw }
+  #upgrade .stats { display: block; white-space: nowrap }
+  #upgrade .aims,#upgrade > button { width: 100% }
+  #upgrade > button { flex-wrap: wrap; gap: 0 .45em }
+@container (max-width: 620px) {
+  #upgrade { grid-template-columns: auto 1fr .7fr .5fr }
+  #upgrade .portrait { display: none }
+}
+}
+@media (min-width: 600px) and (max-aspect-ratio: 4/5) {
+  #upgrade { grid-template-columns: 1fr 1fr; gap: 1.2cqw 2cqw; height: auto; min-height: 22cqw }
+  #upgrade .stats { display: contents }
+  #upgrade .aims { grid-column: 1 / -1 }
+}
+@media (max-width: 599px) {
+  #upgrade .aims { grid-column: 1 / -1; width: 100% }
+}
+@media (max-width: 599px) and (max-height: 750px) {
+  #upgrade { grid-template-columns: auto 1fr calc(50% - 1cqw); align-items: stretch; gap: 1cqw 2cqw }
+  #upgrade .stats { display: block; align-self: center; text-align: left; font-size: .87em; white-space: nowrap }
+  #upgrade .aims,#upgrade > .primary { grid-column: span 2 }
+  #upgrade .aims button { flex: auto; min-height: 36px }
+  #upgrade > button { padding-block: .55em }
+  .aims small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+}
+@media (min-aspect-ratio: 5/4) and (max-height: 555px),
+       (min-aspect-ratio: 5/4) and (max-width: 760px) {
+  #upgrade { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; align-content: center; gap: .65cqw; min-height: auto }
+  #upgrade .stats { display: block; grid-column: 1 / -1; font-size: 1em; text-align: center }
+  #upgrade .aims { grid-column: 1 / -1; width: 100% }
+  #upgrade .aims button { min-height: 40px; font-size: 1em }
+  #upgrade > button { width: 100%; flex-wrap: wrap; gap: 0 .35em; padding: .35em }
+  #upgrade > .primary { grid-column: auto }
+}
