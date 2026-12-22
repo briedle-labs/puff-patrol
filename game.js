@@ -1,5 +1,4 @@
-const Game = (() => {
-  const rules = typeof module === 'undefined' ? RULES : require('./rules.js')
+const Game = (function withRules(rules) {
   const blitzRules = typeof module === 'undefined' ? Blitz : require('./blitz.js')
   const tech = rules.tech
   const routes = new Map()
@@ -142,6 +141,7 @@ const Game = (() => {
   }
 
   function stats(tower, s) {
+    if (tower.unit) return rules.unitStats(tower, s)
     const { type, level } = tower
     const base = rules.towers[type]
     const path = evolution(tower)
@@ -187,7 +187,7 @@ const Game = (() => {
   }
 
   function upgrade(s, pad) {
-    if (!canEdit(s, pad) || !s.towers[pad]) return false
+    if (!canEdit(s, pad) || !s.towers[pad] || s.towers[pad].unit) return false
     const cost = stats(s.towers[pad],s).upgrade
     if (cost === null || s.gold < cost) return false
     s.gold -= cost
@@ -200,7 +200,7 @@ const Game = (() => {
     const { evolveAfter, evolveCost } = rules.upgrades
     if (!canEdit(s,pad) || !unlocked(s,evolveAfter) || s.gold < evolveCost) return false
     const tower = s.towers[pad]
-    if (tower?.level !== 3 || typeof path !== 'string' ||
+    if (tower?.level !== 3 || tower.unit || typeof path !== 'string' ||
         !Object.hasOwn(rules.evolutions[tower.type],path)) return false
     s.gold -= evolveCost
     tower.path = path
@@ -225,7 +225,7 @@ const Game = (() => {
 
   function sell(s, pad) {
     if (!canEdit(s, pad) || !s.towers[pad]) return false
-    s.gold += stats(s.towers[pad]).sell
+    s.gold += stats(s.towers[pad], s).sell
     s.towers[pad] = null
     return true
   }
@@ -294,6 +294,25 @@ const Game = (() => {
     enemy.slow = shot.slow
   }
 
+  const burnInterval = 0.5
+
+  // A refresh keeps the pulse already running, or rapid fire would hold the damage off.
+  function ignite(enemy, { burn, ticks, pierces }, pad) {
+    const lit = enemy.heat ? enemy.burn : null
+    if (lit && (lit.damage > burn || (lit.damage === burn && lit.ticks > ticks))) return
+    enemy.heat = burn
+    enemy.burn = { damage: burn, ticks, pierces, pad, wait: lit ? lit.wait : burnInterval }
+  }
+
+  function smolder(s, enemy, dt, events) {
+    const { burn } = enemy
+    burn.wait -= dt
+    if (burn.wait > 0) return
+    burn.wait += burnInterval
+    if (!--burn.ticks) enemy.heat = 0
+    hit(s, enemy, burn, events, burn.pad)
+  }
+
   function repairFleet(s, healer, events) {
     const spec = rules.enemies[healer.type]
     healer.nextPulse += spec.interval
@@ -352,6 +371,7 @@ const Game = (() => {
       if (spec.escort) launchEscorts(s,enemy,spec.escort,spec.count)
     }
     if (shot.slow) chill(enemy, shot)
+    if (shot.burn) ignite(enemy, shot, pad)
     if (enemy.hp > 0) return
     const { type, x, y } = enemy
     if (shot !== s.weapon) s.charge = Math.min(s.weapon.charge, s.charge + 1)
@@ -441,11 +461,15 @@ const Game = (() => {
     return tower && sight(s, pad, shots.get(tower) || stats(tower, s)) || []
   }
 
-  function fire(s, pad, tower, events) {
+  function fire(s, pad, tower, events, divert) {
     let shot = shots.get(tower)
     if (!shot) {
       shot = stats(tower, s)
       shots.set(tower, shot)
+    }
+    if (divert?.(pad, shot, events)) {
+      tower.cooldown += shot.interval
+      return
     }
     let targets = sight(s, pad, shot)
     if (!targets) return
@@ -494,7 +518,8 @@ const Game = (() => {
     return a.remaining - b.remaining
   }
 
-  function tick(s, dt) {
+  // divert(pad, shot, events) may claim a loaded tower's shot by returning true.
+  function tick(s, dt, divert) {
     const events = []
     if (s.phase !== 'running' || !Number.isFinite(dt) || dt <= 0) return events
 
@@ -531,18 +556,21 @@ const Game = (() => {
       return events
     }
 
+    let burning
     for (const ship of s.enemies) {
       if (ship.nextPulse !== undefined && (ship.nextPulse -= dt) <= 0) repairFleet(s,ship,events)
+      if (ship.heat) (burning ??= []).push(ship)
     }
     if (!sorted) enemies.sort(closestToBaseFirst)
     const before = s.pops
+    if (burning) for (const ship of burning) smolder(s, ship, dt, events)
     const reload = dt * (s.boost > 0 ? tech.drive.speed : 1)
     s.boost = Math.max(0, s.boost - dt)
     for (let pad = 0; pad < s.towers.length; pad++) {
       const tower = s.towers[pad]
       if (!tower) continue
       if (tower.cooldown > 0) tower.cooldown -= reload
-      if (tower.cooldown <= 0) fire(s, pad, tower, events)
+      if (tower.cooldown <= 0) fire(s, pad, tower, events, divert)
     }
     if (s.pops !== before) s.enemies = s.enemies.filter(enemy => enemy.hp > 0)
     if (s.queue.length === 0 && s.enemies.length === 0) {
@@ -561,8 +589,8 @@ const Game = (() => {
     return events
   }
 
-  return { newGame, blitz, kit, sector, fleet, start, continueEndless, wavePlan, build, upgrade, evolve, aim, aimedAt, priorities: Object.keys(priorities), unlocked, sell, stats,
+  return { withRules, newGame, blitz, kit, sector, fleet, start, continueEndless, wavePlan, build, upgrade, evolve, aim, aimedAt, priorities: Object.keys(priorities), unlocked, sell, stats,
     offer, discover, batteryCharge, strikePower, strikeTarget, strikeCount, strikeTargets, strike, swarmBonus, attack, tick }
-})()
+})(typeof module === 'undefined' ? RULES : require('./rules.js'))
 
 if (typeof module !== 'undefined') module.exports = Game
