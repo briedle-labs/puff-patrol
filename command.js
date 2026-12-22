@@ -116,8 +116,7 @@ const Command = (() => {
     return outfit(run.rank, chosen(run))
   }
 
-  function armBarrage(run) {
-    const k = kit(run)
+  function arm(run, k = kit(run)) {
     const { charge, damage, radius } = k.strike || { ...ranks[1].strike, radius: k.ring }
     Object.assign(run.game.weapon, { charge, damage, radius })
     run.game.charge = Math.min(run.game.charge, charge)
@@ -130,7 +129,7 @@ const Command = (() => {
 
   function rallied(run, k = kit(run)) {
     const pads = Engine.sector(run.game).pads
-    return towers.filter(t => inRing(run, k, ...pads[t.pad])).map(t => t.pad)
+    return run.game.towers.flatMap((tower, pad) => tower && inRing(run, k, ...pads[pad]) ? [pad] : [])
   }
 
   function boost(run, k, pad) {
@@ -139,12 +138,12 @@ const Command = (() => {
   }
 
   function ready(run) {
-    const k = armBarrage(run)
+    const k = arm(run)
     return run.phase === 'battle' && !!k.strike && run.game.charge >= run.game.weapon.charge
   }
 
   function reach(run) {
-    armBarrage(run)
+    arm(run)
     return Engine.strikeCount(run.game, { x: run.hero.x, y: run.hero.y })
   }
 
@@ -161,20 +160,16 @@ const Command = (() => {
     const squad = new Set(rallied(run, k))
     for (const e of list) {
       if (e.kind !== 'pop') continue
-      const personal = e.pad === undefined
-      if (!(personal || k.battalion || squad.has(e.pad))) continue
+      if (!(e.pad === undefined || k.battalion || squad.has(e.pad))) continue
       e.merit = true
       run.merit++
-      if (personal) run.kills++
     }
     return list
   }
 
-  function barrage(run, k) {
-    if (!ready(run)) return []
-    const list = Engine.strike(run.game, { x: run.hero.x, y: run.hero.y })
+  function barrage(run, k, engine = Engine) {
+    const list = engine.strike(run.game, { x: run.hero.x, y: run.hero.y })
     if (!list.length) return list
-    run.barrages++
     list[0] = { ...list[0], kind: 'barrage', air: !!k.strike.air }
     return credit(run, k, list)
   }
@@ -182,7 +177,7 @@ const Command = (() => {
   function apply(run, order, k, events) {
     if (order.kind === 'move') Hero.command(run, order.x, order.y)
     else if (order.kind === 'send' && run.phase === 'deploy') launch(run, events)
-    else if (order.kind === 'barrage') events.push(...barrage(run, k))
+    else if (order.kind === 'barrage' && ready(run)) events.push(...barrage(run, k))
   }
 
   function walk(hero, speed) {
@@ -200,11 +195,11 @@ const Command = (() => {
     }
   }
 
-  function shoot(run, k) {
+  function shoot(run, k, engine) {
     const { hero, game } = run
     if (hero.cooldown > 0) hero.cooldown -= dt
     if (hero.cooldown > 0) return []
-    const list = Engine.attack(game, hero.x, hero.y, k.ring, { damage: k.damage, pierces: k.pierces })
+    const list = engine.attack(game, hero.x, hero.y, k.ring, { damage: k.damage, pierces: k.pierces })
     if (list.length) hero.cooldown += k.interval
     return list
   }
@@ -217,16 +212,21 @@ const Command = (() => {
     }
   }
 
+  // One frame of rallied combat. Siege brings its own rulebook and can divert shots.
+  function battle(run, k, engine = Engine, divert) {
+    const { game } = run
+    for (const [pad, tower] of game.towers.entries()) {
+      if (tower?.cooldown > 0) tower.cooldown -= dt * (boost(run, k, pad) - 1)
+    }
+    const events = credit(run, k, engine.tick(game, dt, divert))
+    events.push(...credit(run, k, shoot(run, k, engine)))
+    promote(run, events)
+    return events
+  }
+
   function fight(run, k, events) {
     const { game } = run
-    for (const { pad } of towers) {
-      const tower = game.towers[pad]
-      if (tower.cooldown > 0) tower.cooldown -= dt * (boost(run, k, pad) - 1)
-    }
-    const ticked = Engine.tick(game, dt)
-    run.leaks += ticked.filter(e => e.kind === 'leak').length
-    events.push(...credit(run, k, ticked), ...credit(run, k, shoot(run, k)))
-    promote(run, events)
+    events.push(...battle(run, k))
     if (game.phase === 'lost') {
       run.phase = 'lost'
       events.push({ kind: 'lost', wave: run.wave })
@@ -247,7 +247,7 @@ const Command = (() => {
   function step(run) {
     if (over(run)) return []
     const events = []
-    const k = armBarrage(run)
+    const k = arm(run)
     const wave = run.wave
     const { orders } = run.plan
     while (run.next < orders.length && (orders[run.next].wave < run.wave ||
@@ -256,6 +256,11 @@ const Command = (() => {
     if (run.phase === 'deploy' && run.at >= deploy) launch(run, events)
     walk(run.hero, k.speed)
     if (run.phase === 'battle') fight(run, k, events)
+    for (const { kind, pad } of events) {
+      if (kind === 'barrage') run.barrages++
+      else if (kind === 'leak') run.leaks++
+      else if (kind === 'pop' && pad === undefined) run.kills++
+    }
     run.at = run.wave === wave ? run.at + 1 : 0
     run.frame++
     return events
@@ -364,6 +369,7 @@ const Command = (() => {
   return {
     board, deploy, limits, towers, waves, ranks, skills, tiers,
     create, step, order, canRecord, choose, retry, takeOver, pending, chosen, outfit, kit, rallied, boost, ready, reach, over, result,
+    unlocked, arm, walk, barrage, battle,
     simulate, encode, decode, examples
   }
 })()
