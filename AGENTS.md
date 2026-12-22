@@ -4,6 +4,8 @@
 
 Build independent parts in parallel. Use small commits to check progress and keep going through integration without waiting for feedback between stages. Try the complete experience, share a playable link and iterate on what people actually do.
 
-Experimentation is a first-class feature. For [Saucer Siege Lab](https://github.com/briedle-labs/saucer-siege/issues/18), prove a player can design a challenge, run it, find a defense, replay it and send it to a friend.
+Ship new gameplay in a campaign reachable from the main game by default. Play it alongside existing mechanics in one run. Keep a mechanic exclusive to the Lab only while it is highly experimental. Explain the risk and what would make it ready.
+
+Use [Saucer Siege Lab](https://github.com/briedle-labs/saucer-siege/issues/18) to design challenges, compare defenses and share replays.
 
 Every project skill follows [Skill improvement](CONTRIBUTING.md#skill-improvement).
