@@ -1,6 +1,6 @@
 ---
 name: verify-saucer-siege-lab
-description: Use before reporting a change to Saucer Siege Lab as done, or to drive the Lab's CLI sweeps, defense search, soldier takeover, share links and replays in headless Chrome.
+description: Verify Saucer Siege Lab changes, including mission examples, per-tower aim, CLI sweeps, defense search, soldier takeover, sharing and replays in headless Chrome.
 ---
 
 # Verify Saucer Siege Lab
@@ -35,6 +35,7 @@ Read the [feature map](features/README.md) and drive every journey your change t
 ```sh
 node --test "lab/*.test.cjs"
 uv run --script .agents/skills/verify-saucer-siege-lab/control.py drive tesla strikes
+uv run --script .agents/skills/verify-saucer-siege-lab/control.py drive missions aim
 uv run --script .agents/skills/verify-saucer-siege-lab/control.py drive hero compare share search
 uv run --script .agents/skills/verify-saucer-siege-lab/control.py drive hero compare share search --live
 ```
@@ -43,6 +44,7 @@ uv run --script .agents/skills/verify-saucer-siege-lab/control.py drive hero com
 | --- | --- | --- | --- |
 | `node --test` | Runner, search and balance numbers against the engine | Input, rendering, the CLI's printed output | Any change to `lab/*.js` or the game scripts it loads |
 | `drive tesla strikes` | The CLI's printed sweeps agree with `game.js` ticked directly and with fresh replays of their links | The page | `runner.js`, `strikes.js`, `cli.cjs`, rules |
+| `drive missions aim` | Both sets of example scores and links agree with the CLI. A fresh phone loads the same aim and shield count. | Playing whole missions and testing the timing of player actions | Missions menu, examples, targeting |
 | `drive hero compare share search` | Clicks and touch taps in clean Chrome contexts, pinned differences, restored links, and verdicts checked against `node lab/cli.cjs run <link>` | Hosting, caching, a physical phone, the clipboard | `lab.html`, `lab/ui.js`, `lab/lab.css`, `search.js` |
 | `--live` | The published page with the same journeys | The CLI, which runs from `--root` | After each publication, with `--root` set to the published commit |
 

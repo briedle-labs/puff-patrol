@@ -22,11 +22,10 @@ from playwright.sync_api import Browser, Page, expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[3]
 LIVE = "https://briedle-labs.github.io/saucer-siege/lab.html"
 LOCAL = "https://lab.test/lab.html"
-BEND = (252, 350)  # The road bend where the soldier stops the wave 5 Blink.
+BEND = (252, 350)
 BOARD = (900, 576)
 FILES = ["lab.html", "lab/runner.js", "lab/search.js", "lab/ui.js", "lab/cli.cjs", "lab/strikes.js"]
 
-# The same legal single-Tesla campaign as Lab.tesla(), written against game.js alone.
 DIRECT_TESLA = """
 const rules = require('./rules.js'), Game = require('./game.js')
 console.log(JSON.stringify(rules.sectors.vega.pads.map((_, pad) => {
@@ -55,7 +54,6 @@ def log(action: str, **observations) -> None:
 
 
 def node(name: str, *argv: str, script: str | None = None) -> dict | list:
-    """Run `node lab/cli.cjs <argv>` (or an inline script) in the checkout and keep its stdout as <name>.json."""
     command = ["node", "-e", script, *argv] if script else ["node", "lab/cli.cjs", *argv]
     done = subprocess.run(command, cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=120, check=False)
     (out / f"{name}.json").write_text(done.stdout, encoding="utf-8")
@@ -67,7 +65,6 @@ def node(name: str, *argv: str, script: str | None = None) -> dict | list:
 
 
 def decode(hash: str) -> dict:
-    """Read a #lab= link without the page's code."""
     data = hash.split("lab=", 1)[1]
     return json.loads(base64.urlsafe_b64decode(data + "=" * (-len(data) % 4)))
 
@@ -82,12 +79,12 @@ def verdict(page: Page, badge: str, shields: str) -> None:
     expect(page.locator("#verdictShields")).to_have_text(shields)
 
 
-def board_tap(page: Page, x: int, y: int, touch: bool = False) -> tuple[int, int]:
-    """Tap the battlefield at board point (x, y) the way a player aims, and return the point the page should record.
+def js_round(number: float) -> int:
+    return math.floor(number + 0.5)
 
-    Chrome reports taps in whole CSS pixels, so aim at the whole pixel that lands closest to the target.
-    On a phone one pixel spans about 2.5 board units, so the recorded point can differ from the target by one unit.
-    """
+
+def board_tap(page: Page, x: int, y: int, touch: bool = False) -> tuple[int, int]:
+    """Chrome reports taps in whole CSS pixels. Aim at the pixel closest to the target."""
     scene = page.locator("#scene")
     scene.scroll_into_view_if_needed()
     box = scene.bounding_box()
@@ -96,7 +93,7 @@ def board_tap(page: Page, x: int, y: int, touch: bool = False) -> tuple[int, int
         to_board = lambda pixel: (pixel - origin) / size * units
         ideal = origin + target / units * size
         pixel = min((math.floor(ideal), math.ceil(ideal)), key=lambda c: abs(to_board(c) - target))
-        return pixel, math.floor(to_board(pixel) + 0.5)  # The page rounds like Math.round.
+        return pixel, js_round(to_board(pixel))
 
     (px, bx), (py, by) = aim(x, box["x"], box["width"], BOARD[0]), aim(y, box["y"], box["height"], BOARD[1])
     log("board-tap", target=[x, y], client=[px, py], expect=[bx, by], units_per_pixel=BOARD[0] / box["width"], touch=touch)
@@ -117,7 +114,6 @@ def press(page: Page, selector: str, touch: bool = False) -> None:
 
 
 def cross_check(page: Page, name: str = "run-page") -> dict:
-    """The page's verdict must equal the CLI replaying the page's own link."""
     hash = page.evaluate("location.hash")
     run = node(name, "run", hash)
     result, budget = run["result"], decode(hash)["budget"]
@@ -142,7 +138,6 @@ def ready(page: Page) -> None:
 
 
 def open_page(browser: Browser, url: str, phone: bool = False) -> Page:
-    """A new browser context is a clean profile: no storage, cookies or cache from earlier pages."""
     size = {"width": 390, "height": 844} if phone else {"width": 1366, "height": 900}
     ctx = browser.new_context(viewport=size, has_touch=phone, is_mobile=phone)
     contexts.append(ctx)
@@ -158,7 +153,6 @@ def open_page(browser: Browser, url: str, phone: bool = False) -> Page:
 
 
 def serve(route) -> None:
-    """Serve the checkout at a test origin (or pass the live site through) and refuse every other request."""
     url = route.request.url
     if url.startswith(LIVE.rsplit("/", 1)[0] + "/") and args.live:
         return route.continue_()
@@ -170,7 +164,6 @@ def serve(route) -> None:
 
 
 def hero(page: Page) -> None:
-    """Wave 5 Hero Drill: idle loses 2 shields to the Blink; ordering the soldier to the bend at frame 0 holds all 20."""
     verdict(page, "Leaked", "18/20")
     capture(page, "hero-idle")
     press(page, "#modeMove")
@@ -186,7 +179,6 @@ def hero(page: Page) -> None:
 
 
 def compare(page: Page) -> None:
-    """Pin two equal-cost tactics, then restore each one and check its replay link."""
     idle = cross_check(page, "compare-idle")
     press(page, "#pinBtn")
     hero(page)
@@ -215,7 +207,6 @@ def compare(page: Page) -> None:
 
 
 def share(page: Page) -> None:
-    """Send the held drill to a friend: a clean phone profile loads it, retakes it by touch and watches it to the end."""
     hero(page)
     sent = page.evaluate("location.hash")
     press(page, "#shareBtn")
@@ -260,8 +251,57 @@ def share(page: Page) -> None:
     assert not stored, f"The shared link wrote local storage: {stored}"
 
 
+def missions(page: Page) -> None:
+    examples = node("missions", "missions")["missions"]
+    press(page, ".missionsLink")
+    page.wait_for_url("**/missions.html")
+    expect(page.locator("#tactics")).to_be_hidden()
+    page.screenshot(path=out / "missions.png")
+    for name in ("mothership", "command"):
+        expect(page.locator(f'a.pick[href="{name}.html"]')).to_be_visible()
+        press(page, f'[data-tactics="{name}"]', touch=True)
+        plans = examples[name]["examples"]
+        assert plans, f"No tactics for {name}"
+        rows = page.locator("#tactics .rows li.done")
+        expect(rows).to_have_count(len(plans))
+        seen = set()
+        for row in rows.all():
+            link = row.locator(".watch").get_attribute("href")
+            key = next(k for k, trial in plans.items() if link == name + ".html" + trial["hash"])
+            shields = plans[key]["result"]["shields"]
+            expect(row.locator(".shields")).to_have_text(f"{shields}/20")
+            log("example", mission=name, key=key, shields=shields, link=link)
+            seen.add(key)
+        assert seen == set(plans)
+        page.screenshot(path=out / f"{name}-examples.png")
+        press(page, "#tacticsClose", touch=True)
+    assert not page.evaluate("localStorage.length")
+
+
+def aim(page: Page) -> None:
+    press(page, ".missionsLink", touch=True)
+    press(page, 'a[href="lab.html#aim=8"]', touch=True)
+    ready(page)
+    expect(page.locator("#aimTitle")).to_contain_text("Cannon on Pad 9")
+    for target, shields in (("first", 0), ("weakest", 10), ("last", 20)):
+        button = "#aim_" + target
+        press(page, button, touch=True)
+        expect(page.locator(button)).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("#verdictShields")).to_have_text(f"{shields}/20")
+        result = cross_check(page, "aim-" + target)
+        tower, = decode(result["hash"])["towers"]
+        assert tower.get("target", "first") == target and result["spent"] == 180
+        capture(page, "aim-" + target)
+    press(page, "#shareBtn", touch=True)
+    link = page.locator("#shareUrl").input_value()
+    friend = open_page(browser, link, phone=True)
+    verdict(friend, "Perfect defense", "20/20")
+    press(friend, "#labPad8", touch=True)
+    expect(friend.locator("#aim_last")).to_have_attribute("aria-pressed", "true")
+    capture(friend, "aim-loaded")
+
+
 def search(page: Page) -> None:
-    """Find defense on the Hero Drill must report full coverage and the CLI's winner, then adopt and play it."""
     verdict(page, "Leaked", "18/20")
     found = node("find-page", "find", page.evaluate("location.hash"), "1000000")
     assert found["tested"] > 0 and found["total"] > 0 and found["exhaustive"], "Empty or partial CLI search"
@@ -287,7 +327,6 @@ def search(page: Page) -> None:
 
 
 def tesla() -> None:
-    """The CLI's 10-pad single-Tesla sweep must cover every Vega pad and match game.js ticked directly."""
     rows = node("tesla", "tesla")["rows"]
     direct = node("tesla-direct", script=DIRECT_TESLA)
     assert len(direct) == 10 and all(r["waves"] for r in direct), "Direct engine sweep is empty"
@@ -302,7 +341,6 @@ def tesla() -> None:
 
 
 def strikes() -> None:
-    """100 strike timings branched from one boss-barrier snapshot must each match a replay from frame 0."""
     sweep = node("strikes", "strikes")
     timings = sweep["timings"]
     assert len(timings) == 100 and all(t["matches"] for t in timings), "Snapshot branches disagree with replays"
@@ -320,7 +358,6 @@ def strikes() -> None:
 
 
 def doctor() -> str:
-    """Read-only: tools, files, CLI entry and the rules revision the page will run."""
     version = subprocess.run(["node", "--version"], capture_output=True, text=True, check=False).stdout.strip()
     missing = [f for f in FILES if not (root / f).is_file()]
     usage = subprocess.run(["node", "lab/cli.cjs"], cwd=root, capture_output=True, text=True, check=False)
@@ -351,7 +388,7 @@ def main() -> None:
             log("launch", browser=browser.version, pids=pids)
             try:
                 for feature in pages or ["start"]:
-                    page = open_page(browser, LIVE if args.live else LOCAL)
+                    page = open_page(browser, LIVE if args.live else LOCAL, phone=feature in ("aim", "missions"))
                     capture(page, "start" if feature == "start" else f"{feature}-start")
                     if revision:
                         page_revision = page.evaluate("Lab.revision")
@@ -377,10 +414,10 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    journeys = {"hero": hero, "compare": compare, "share": share, "search": search}
+    journeys = {"hero": hero, "compare": compare, "share": share, "search": search, "missions": missions, "aim": aim}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["doctor", "launch", "drive"])
-    parser.add_argument("features", nargs="*", metavar="feature", help="tesla, strikes, hero, compare, share or search")
+    parser.add_argument("features", nargs="*", metavar="feature", help=", ".join(["tesla", "strikes", *journeys]))
     parser.add_argument("--root", type=Path, default=ROOT, help="Checkout whose CLI runs and whose files lab.test serves (default: this one)")
     parser.add_argument("--live", action="store_true", help=f"Open {LIVE} instead of lab.test; the CLI still runs from --root")
     args = parser.parse_args()
