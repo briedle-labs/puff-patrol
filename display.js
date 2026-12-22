@@ -57,8 +57,9 @@ const sparkDirs = Array.from({ length: 10 }, (_, i) => {
   return [Math.cos(a) * s, Math.sin(a) * s]
 })
 
-function battlefield(canvas, { emptyPads = true } = {}) {
+function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, beforePads, afterEnemies } = {}) {
   const c = canvas.getContext('2d',{alpha:false})
+  const enemySpec = type => (typeof rules === 'function' ? rules() : rules || RULES).enemies[type] || RULES.enemies[type]
   let ground, backdrop, sectorKey
   let sx = 1, sy = 1
   const pad = buildPad(false), litPad = buildPad(true)
@@ -241,14 +242,17 @@ function battlefield(canvas, { emptyPads = true } = {}) {
     for (const event of events) {
       const {kind,x,y} = event
       if (kind === 'shot') {
-        const type = s.towers[event.pad].type
+        const tower = s.towers[event.pad]
+        if (!tower) continue
+        const type = tower.type
         const [px,py] = pads[event.pad]
         const angle = Math.atan2(y-py+6,x-px)
-        const length = guns[type] ? towerSize * towerScale[s.sector] * .4 : 0
+        const length = drawTower ? 24 * towerScale[s.sector] : guns[type] ? towerSize * towerScale[s.sector] * .4 : 0
         const start = event.from || {x:px+Math.cos(angle)*length, y:py-6+Math.sin(angle)*length}
         aim[event.pad] = {angle, time}
-        batch('shots',type,.18).push({start,x,y,radius:event.radius})
-      } else if (kind === 'pop' && RULES.enemies[event.type].barrier && !reducedMotion.matches) {
+        const tint = beamColor && beamColor(tower)
+        batch('shots',tint ? type + '|' + tint : type,.18).push({start,x,y,radius:event.radius})
+      } else if (kind === 'pop' && enemySpec(event.type).barrier && !reducedMotion.matches) {
         effects.push({...event, age:0, duration:1.35})
       } else if (kind === 'pop' || kind === 'leak' || kind === 'build') {
         batch('bursts',kind,.51).push(event)
@@ -258,7 +262,10 @@ function battlefield(canvas, { emptyPads = true } = {}) {
     }
   }
 
-  function shots(type,items,t) {
+  function shots(key,items,t) {
+    const sep = key.indexOf('|')
+    const type = sep < 0 ? key : key.slice(0,sep)
+    const color = sep < 0 ? beams[type] : key.slice(sep+1)
     c.beginPath()
     for (const {start,x,y} of items) {
       c.moveTo(start.x,start.y)
@@ -270,22 +277,22 @@ function battlefield(canvas, { emptyPads = true } = {}) {
       }
       c.lineTo(x,y)
     }
-    c.strokeStyle = beams[type]+'75'
+    c.strokeStyle = color+'75'
     c.lineWidth = 8*(1-t)+2
     c.stroke()
-    c.strokeStyle = beams[type]
+    c.strokeStyle = color
     c.lineWidth = 4*(1-t)+1
     c.stroke()
     c.strokeStyle = '#fff'
     c.lineWidth = 1.4
     c.stroke()
     for (const {start,x,y,radius} of items) {
-      softGlow(c,start.x,start.y,16,beams[type]+'b0')
-      if (type === 'cannon' || type === 'frost') {
+      softGlow(c,start.x,start.y,16,color+'b0')
+      if (radius || type === 'cannon' || type === 'frost') {
         const r = (radius || 30)*t
-        oval(c,x,y,r,r,beams[type]+'33',beams[type],2)
+        oval(c,x,y,r,r,color+'33',color,2)
       }
-      softGlow(c,x,y,21,beams[type])
+      softGlow(c,x,y,21,color)
     }
   }
 
@@ -309,7 +316,8 @@ function battlefield(canvas, { emptyPads = true } = {}) {
     }
     if (kind === 'build') return
     for (const {x,y,type} of items) {
-      const label = kind === 'pop' ? '+'+RULES.enemies[type].gold : '−'+RULES.enemies[type].lives
+      const spec = enemySpec(type)
+      const label = kind === 'pop' ? '+'+spec.gold : '−'+spec.lives
       c.drawImage(labelSprite(label,color),x-38,y-42-31*t,76,34)
     }
   }
@@ -408,14 +416,15 @@ function battlefield(canvas, { emptyPads = true } = {}) {
         oval(c,6,y,20+Math.sin(time*8)*4,47,null,'#ffaeed',3)
       }
     }
-    const selected = s.towers[focus] || (choice && {type:choice,level:1})
+    const scale = towerScale[s.sector]
+    if (beforePads) beforePads(c, { state: s, focus, time, scale, sx, sy, stamp })
+    const selected = !drawTower && (s.towers[focus] || (choice && {type:choice,level:1}))
     if (focus != null && selected) {
       const [x,y] = map.pads[focus]
       const r = Game.stats(selected,s).range
       const color = beams[selected.type]
       oval(c,x,y,r,r,color+'20',color,2)
     }
-    const scale = towerScale[s.sector]
     const pads = map.pads
     for (let i=0; i<pads.length; i++) {
       const [x,y] = pads[i]
@@ -428,6 +437,10 @@ function battlefield(canvas, { emptyPads = true } = {}) {
           stamp(Art[choice],x,y-8,towerSize*scale)
           c.globalAlpha=1
         }
+        continue
+      }
+      if (drawTower) {
+        drawTower(c, { tower, pad: i, x, y, scale, aim: aim[i], time, focus: i === focus, stamp })
         continue
       }
       if (s.boost > 0) stamp(boostHalo,x,y,152*scale)
@@ -466,7 +479,7 @@ function battlefield(canvas, { emptyPads = true } = {}) {
     }
     for (const enemy of enemies) {
       const {type,x,y,hp,maxHp,chill} = enemy
-      const spec = RULES.enemies[type]
+      const spec = enemySpec(type)
       const boss = spec.barrier
       const size = shipSizes[type] ?? 49
       if (enemy.warp > 0) {
@@ -489,7 +502,7 @@ function battlefield(canvas, { emptyPads = true } = {}) {
     }
     for (const enemy of enemies) {
       const {type,x,y,hp,maxHp,chill} = enemy
-      const boss = RULES.enemies[type].barrier
+      const boss = enemySpec(type).barrier
       if (hp < maxHp || boss) {
         const w=boss ? 72 : 32, top=y-(boss ? shipSizes[type]*.56+10 : (shipSizes[type] || 49)*.5+11)
         c.fillStyle=ink
@@ -498,6 +511,7 @@ function battlefield(canvas, { emptyPads = true } = {}) {
         c.fillRect(x-w/2,top,w*hp/maxHp,4)
       }
     }
+    if (afterEnemies) afterEnemies(c, { state: s, focus, time, scale, sx, sy, stamp })
     let keep = 0
     for (const e of effects) {
       e.age += dt

@@ -5,7 +5,7 @@ description: Use to answer Saucer Siege strategy questions, design a challenge, 
 
 # Saucer Siege Lab
 
-Turn the player's question into a starting position, one change and a measure of success. State assumptions that matter. For “beat it”, try to keep all 20 shields and then spend less. Ask only if a missing decision changes the experiment. Leave the campaign and its saves alone.
+Turn the player's question into a starting position, one change and a measure of success. State assumptions that matter. For “beat it”, try to keep all 20 shields and then spend less. Ask only if a missing decision changes the experiment. Protect campaign saves during playtests. When implementing gameplay, follow the [campaign guidance](../../../AGENTS.md).
 
 ## Play one example
 
@@ -24,6 +24,10 @@ For a single-wave sandbox, open [Saucer Siege Lab](https://briedle-labs.github.i
 Start with [one Cannon on wave 8](https://briedle-labs.github.io/saucer-siege/lab.html#aim=8) or run `node lab/cli.cjs run "#aim=8"`. Tap a placed tower in **Towers** mode. Compare First (nearest the exit), Last (farthest from the exit) and Weakest (lowest remaining health, with First breaking ties). Each choice only considers ships in range. The corresponding tower field is `target` with values `first` (omitted by default), `last` or `weakest`.
 
 Hold the wave, defense and timed orders fixed while changing aim. Use `find` to change the towers instead. It holds aim fixed per pad and gives new pads First. Try `#aim=6` and `#aim=9` before calling a priority best across waves.
+
+## Compare Classic and Experimental
+
+In **Compare**, choose a site and **Compare my wave**. The Lab spends up to your credit cap for each defender, one at a time. It includes the full cost of earlier upgrades. Compare actual spend as well as shields and first leak. Everyone aims at First with no hero, tech or timed orders. This tests weapons against the Lab fleet. It skips campaign unlocks and changes in enemy strength.
 
 ## Compare mission tactics
 

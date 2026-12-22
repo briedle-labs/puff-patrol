@@ -1316,6 +1316,67 @@ select, input[type="number"], input[type="text"] {
 
 .pinBtns .delPin { flex: 0 0 auto }
 
+.arsenalPick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.arsenalPick label { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px }
+.arsenalPick button { flex: 1 0 auto; font-size: 13.5px }
+
+.arsenalScope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+  font-size: 13.5px;
+  color: var(--gold);
+}
+
+#arsenalResult { display: grid; gap: 8px }
+
+.arsenalBest {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.arsenalCard {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid #344770;
+  background: #0d162e;
+  font-size: 12.5px;
+}
+
+.arsenalCard.perfect { border-color: #5b8f3b }
+.arsenalCard strong { font-size: 14px }
+.arsenal small { display: block; font-size: 12px; color: var(--muted) }
+.arsenal summary { cursor: pointer; color: var(--sky); font-size: 13.5px; padding: 6px 0 }
+
+.arsenalTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.arsenalTable th, .arsenalTable td {
+  padding: 6px 4px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #263559;
+}
+
+.arsenalTable th { font-size: 12px; color: var(--muted) }
+.arsenalTable .experimental td:first-child { color: var(--lime) }
+
 dialog {
   width: min(490px, 92vw);
   padding: 22px;

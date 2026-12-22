@@ -24,7 +24,7 @@ LIVE = "https://briedle-labs.github.io/saucer-siege/lab.html"
 LOCAL = "https://lab.test/lab.html"
 BEND = (252, 350)
 BOARD = (900, 576)
-FILES = ["lab.html", "lab/runner.js", "lab/search.js", "lab/ui.js", "lab/cli.cjs", "lab/strikes.js"]
+FILES = ["lab.html", "forces.js", "lab/arsenal.js", "lab/runner.js", "lab/search.js", "lab/ui.js", "lab/cli.cjs", "lab/strikes.js"]
 
 DIRECT_TESLA = """
 const rules = require('./rules.js'), Game = require('./game.js')
@@ -204,6 +204,40 @@ def compare(page: Page) -> None:
     expect(cards).to_have_count(0)
     expect(page.locator("#pinsEmpty")).to_be_visible()
     capture(page, "compare-cleared")
+
+
+def arsenal(page: Page) -> None:
+    original = page.url
+    press(page, "#pinBtn", touch=True)
+    press(page, "#tabPins", touch=True)
+    press(page, "#arsenalRunBtn", touch=True)
+    result = page.locator("#arsenalResult")
+    expect(result).to_be_visible()
+    expect(page.locator("#arsenalBest")).to_contain_text("MG Nest")
+    expect(page.locator("#arsenalBest")).to_contain_text("18/20")
+    expect(page.locator("#arsenalBest")).to_contain_text("20/20")
+    page.locator("#arsenalBest").scroll_into_view_if_needed()
+    capture(page, "arsenal-best")
+    press(page, "#arsenalCount", touch=True)
+    expect(page.locator("#arsenalRows tr.classic")).to_have_count(12)
+    expect(page.locator("#arsenalRows tr.experimental")).to_have_count(16)
+    press(page, "#arsenalExampleBtn", touch=True)
+    expect(page.locator("#arsenalScope")).to_contain_text("Armor example")
+    expect(result).to_be_visible()
+    assert page.url == original
+    press(page, "#arsenalRunBtn", touch=True)
+    expect(page.locator("#arsenalScope")).to_contain_text("Wave 5")
+    expect(result).to_be_visible()
+    press(page, "#arsenalEditBtn", touch=True)
+    press(page, '[data-budget="200"]', touch=True)
+    press(page, "#tabPins", touch=True)
+    expect(result).to_be_hidden()
+    press(page, "#arsenalRunBtn", touch=True)
+    expect(result).to_be_visible()
+    prices = page.locator("#arsenalRows td:nth-child(2)").all_text_contents()
+    assert 0 < len(prices) < 28 and all(int(p.split()[0]) <= 200 for p in prices), prices
+    expect(page.locator("#pinCount")).to_have_text("1")
+    capture(page, "arsenal-budget")
 
 
 def share(page: Page) -> None:
@@ -388,7 +422,7 @@ def main() -> None:
             log("launch", browser=browser.version, pids=pids)
             try:
                 for feature in pages or ["start"]:
-                    page = open_page(browser, LIVE if args.live else LOCAL, phone=feature in ("aim", "missions"))
+                    page = open_page(browser, LIVE if args.live else LOCAL, phone=feature in ("aim", "missions", "arsenal"))
                     capture(page, "start" if feature == "start" else f"{feature}-start")
                     if revision:
                         page_revision = page.evaluate("Lab.revision")
@@ -414,7 +448,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    journeys = {"hero": hero, "compare": compare, "share": share, "search": search, "missions": missions, "aim": aim}
+    journeys = {"hero": hero, "compare": compare, "arsenal": arsenal, "share": share, "search": search, "missions": missions, "aim": aim}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["doctor", "launch", "drive"])
     parser.add_argument("features", nargs="*", metavar="feature", help=", ".join(["tesla", "strikes", *journeys]))

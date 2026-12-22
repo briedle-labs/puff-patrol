@@ -32,7 +32,7 @@ function changeGame(fresh = false,kit) {
   if (saved) toast('Defense restored · Wave ' + (state.wave+1))
   else toast((Remix.read(location.hash) ? 'Remix · ' : '') + Game.sector(state).name)
 }
-window.addEventListener('hashchange', () => changeGame())
+if (!experimentalMode) window.addEventListener('hashchange', () => changeGame())
 
 function sourceLesson(settings) {
   const prompt = 'Add a tech upgrade that makes Pulse shots freeze aliens. Let me change the freeze duration in RULES.'

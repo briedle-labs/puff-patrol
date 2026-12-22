@@ -12,6 +12,7 @@
   <script defer src="rules.js"></script>
   <script defer src="blitz.js"></script>
   <script defer src="game.js"></script>
+  <script defer src="forces.js"></script>
   <script defer src="sprites.js"></script>
   <script defer src="armada.js"></script>
   <script defer src="landscape.js"></script>
@@ -20,6 +21,7 @@
   <script defer src="hero.js"></script>
   <script defer src="lab/runner.js"></script>
   <script defer src="lab/search.js"></script>
+  <script defer src="lab/arsenal.js"></script>
   <script defer src="lab/ui.js"></script>
 </head>
 <body>
@@ -301,6 +303,37 @@
           Pin this setup before editing towers, waves or timed inputs to compare results side by side.
         </p>
         <div id="pinsList" class="pinsList"></div>
+
+        <div class="setupCard arsenal">
+          <div class="sectionHead">
+            <h2>Classic or Experimental?</h2>
+            <a class="button miniBtn" href="index.html?campaign=standard">Play Experimental</a>
+          </div>
+          <p class="scopeNote">
+            Each defender fights alone on the same site, with the same wave and budget. All aim at First. No hero or special abilities.
+          </p>
+          <div class="arsenalPick">
+            <label>Site <select id="arsenalPad"></select></label>
+            <button id="arsenalRunBtn" class="accentBtn" type="button">Compare my wave</button>
+            <button id="arsenalExampleBtn" type="button" title="Try 4 Bulwarks and 10 Scouts. Your wave stays as it is.">Armor example</button>
+          </div>
+          <p class="arsenalScope">
+            <span id="arsenalScope"></span>
+            <button id="arsenalEditBtn" class="textBtn" type="button">Change wave or budget</button>
+          </p>
+          <p id="arsenalVerdict" class="winnerSummary" role="status"></p>
+          <div id="arsenalResult" hidden>
+            <div id="arsenalBest" class="arsenalBest"></div>
+            <p id="arsenalOver" class="scopeNote"></p>
+            <details>
+              <summary id="arsenalCount"></summary>
+              <table class="arsenalTable">
+                <thead><tr><th scope="col">Defender</th><th scope="col">Spent</th><th scope="col">Shields</th><th scope="col">First leak</th></tr></thead>
+                <tbody id="arsenalRows"></tbody>
+              </table>
+            </details>
+          </div>
+        </div>
       </section>
     </aside>
   </main>

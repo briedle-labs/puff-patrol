@@ -136,6 +136,16 @@ test('the soldier walks to a tapped point at its own speed and stays inside the 
   assert.equal(Drill.command(Drill.create({ hero: false, blinks: 1 }), 300, 300), false)
 })
 
+test('the destination shown for an order is where the soldier stops, even past the edge', () => {
+  for (const [tap, stop] of [[[0, 0], [18, 30]], [[900, 576], [882, 556]], [[-500, 300], [18, 300]], [[400, 200], [400, 200]]]) {
+    assert.deepEqual(Drill.destination(...tap), stop)
+    const drill = Drill.create()
+    assert.ok(Drill.command(drill, ...tap))
+    for (let tick = 0; tick < 10 * 60 && drill.hero.target; tick++) Drill.step(drill, 1 / 60)
+    assert.deepEqual([drill.hero.x, drill.hero.y], stop)
+  }
+})
+
 test('soldier kills pay like tower kills and earn exactly one promotion that widens the ring', () => {
   const drill = Drill.create({ hero: true, blinks: 0 })
   walkTo(drill, entrance)

@@ -4,11 +4,22 @@
 
 **Making this with a friend?** Open [the Cannon lab](https://briedle-labs.github.io/saucer-siege/build.html). Try hitting 12 aliens in one shot. **Share** opens with a link to play. Choose **Build together** to include the game first and the Cannon configuration page second. Pick your Cannon, comet trails or a new idea and copy one prompt for Claude Code or Codex. Play your change locally, refine it in the same chat and reply **publish** when you want it live. Invited teammates can [push straight to the game](CONTRIBUTING.md) with Claude Code or the GitHub editor.
 
-Defend three maps from **30 waves each**. Try Vega Rift first. Pick a Cannon, tap a **+** near a bend, then press **Start wave**. The tower fires on its own. Tap it again to upgrade it. The number below it shows its level.
+## Play a campaign
+
+[Saucer Siege Experimental · Standard](https://briedle-labs.github.io/saucer-siege/?campaign=standard) and [Veteran](https://briedle-labs.github.io/saucer-siege/?campaign=veteran) bring the hero, branching squads and alien salvage together in **ten waves** on Vega Rift. Each difficulty keeps its own save. Standard gives you more room to try a new formation. Veteran sends tougher fleets on a tighter budget. You can pause and give orders on either one.
+
+1. Tap **Recruit Infantry** to build at the glowing site, or tap any **+** to pick a spot. Tap the squad or its portrait to train it as Gunner, Demolition, Marksman, Chemical or Science. Each path has two advanced weapons.
+2. Tap the ground to move the Private. Cover a squad and a bend in the lane with the gold ring. Troops inside fire faster. Kills by the hero and rallied troops earn promotions. Choose a doctrine at Sergeant and a rally order at Captain. Reach General to call an air strike.
+3. Watch for the barrier on wave five. Clear the wave to unlock advanced weapons. On wave seven, **Intercept** diverts fire to the research ship. **Stand down** returns fire to the lane. Destroy the ship to choose one alien upgrade for the rest of the run. Letting it go costs no shields.
+4. Prepare for the Rift Titan on wave ten. It raises two barriers and launches escorts.
+
+[Classic](https://briedle-labs.github.io/saucer-siege/?campaign=classic) has three maps with **30 waves each**. Try Vega Rift first. Pick a Cannon, tap a **+** near a bend, then press **Start wave**. The tower fires on its own. Tap it again to upgrade it. The number below it shows its level.
+
+In either campaign, tap a defender to set its target. **First** aims closest to the exit. **Last** aims farthest from it. **Weakest** picks the lowest remaining health. Other defenders keep their own orders.
 
 [Start with 500 credits](https://briedle-labs.github.io/saucer-siege/#remix=vega.500.20.12) to try all four towers at once. This setup has a separate save.
 
-Charge **Orbital strike** with 12 tower kills. Drag from its button to slow time and aim at a crowd. Release when the count looks good. A miss keeps your charge. A quick tap hits the lead group.
+In Classic, charge **Orbital strike** with 12 tower kills. Drag from its button to slow time and aim at a crowd. Release when the count looks good. A miss keeps your charge. A quick tap hits the lead group.
 
 ## Try a mission
 
@@ -18,6 +29,8 @@ Both [Lab missions](https://briedle-labs.github.io/saucer-siege/missions.html) u
 - In [Field command](https://briedle-labs.github.io/saucer-siege/command.html), tap to move your Private. Choose how to support the defense as you earn promotions. Can you reach General with all 20 shields?
 
 ## Experiment with the game
+
+Open [the Lab](https://briedle-labs.github.io/saucer-siege/lab.html) and tap **Compare → Compare my wave**. Every affordable Classic tower and Experimental squad takes a turn defending one site. The table includes all earlier upgrade costs. Try another site, edit the fleet or change the budget. This isolates the weapon, so there’s no hero, technology or campaign unlock requirement.
 
 **Can a single Cannon hold wave eight?** Open [Target practice](https://briedle-labs.github.io/saucer-siege/lab.html#aim=8). Switch between **First** (closest to the exit), **Last** (farthest from it) and **Weakest** (least health left). Watch the shield count change, then replay the wave to see where each shell lands. Try the same idea on [wave six](https://briedle-labs.github.io/saucer-siege/lab.html#aim=6) and [wave nine](https://briedle-labs.github.io/saucer-siege/lab.html#aim=9).
 
@@ -31,7 +44,7 @@ Our [development philosophy](AGENTS.md) is to **move fast and break things**. We
 
 Can you hit all 12 ships with one shot? Open the [Cannon Lab](https://briedle-labs.github.io/saucer-siege/build.html#splash=237) and press **Fire Cannon**. Change the blast radius by one pixel and fire again. Choose **Copy a link to my Cannon** to share your setup.
 
-When you add a mechanic, give players a way to try it in isolation. Use the same combat rules as the game, make the outcome easy to compare, and keep experiments separate from campaign saves. See the [Lab roadmap](https://github.com/briedle-labs/saucer-siege/issues/18) and [gameplay experiments](https://github.com/briedle-labs/saucer-siege/issues/25).
+Ship new mechanics in a campaign where they can interact. Use the Lab to isolate a decision and compare outcomes without changing campaign saves. Reserve Lab-only play for highly experimental ideas. See the [Lab roadmap](https://github.com/briedle-labs/saucer-siege/issues/18) and [gameplay ideas](https://github.com/briedle-labs/saucer-siege/issues/25).
 
 ## Ask a strategy question
 
@@ -49,7 +62,7 @@ CLI pads start at 0. The editor labels the first pad P1. The Lab uses a single w
 
 The balance check compares gameplay changes against the pull request base. If you meant to change the results, explain why on a line beginning with `Balance:` in the pull request description. Broken replays still fail.
 
-## Scout the fleet
+## Scout the Classic fleet
 
 Tap the ship icons beside **Towers** or press **F**. The fleet panel shows what's coming, how to fight each ship and which bosses you've beaten. Each boss drains 20 shields if it escapes. Every time it raises a barrier, time slows and you get a free strike. Tap the boss’s health bar or **Break barrier** to punch through.
 
@@ -75,7 +88,11 @@ Reloading restarts a Blitz. Pause and choose **Back to campaign** to restore you
 
 ## Pick up where you left off
 
-Between waves, **Undo** or **Z** reverses your last build, upgrade or sale. Keep tapping to take back more changes. Starting a wave or reloading commits your purchases. If your base falls, **Retry wave** takes you back to the last wave you cleared, before you spent those credits or picked new tech.
+In Experimental, your browser remembers your plan at launch. Reload to try that plan again. Retry returns you to the last cleared wave, before the latest purchases. You can undo planning orders even after reopening a run. Consecutive moves count as one walk.
+
+### Classic saves
+
+Between waves, **Undo** or **Z** reverses your last build, upgrade, targeting change or sale. Keep tapping to take back more changes. Starting a wave or reloading commits your purchases. If your base falls, **Retry wave** takes you back to the last wave you cleared, before you spent those credits or picked new tech.
 
 Close the tab mid-wave and reopen the game in the same browser. Your defense returns to the start of that wave, ready to launch. The map menu shows your best stars and highest endless wave cleared in each sector.
 

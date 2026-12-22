@@ -11,6 +11,7 @@ const Progress = (() => {
       towers:s.towers.map(t => t && (t.path ? [t.type,t.level,t.path] : [t.type,t.level]))
     }
     for (const key of counters) data[key] = s[key]
+    if (s.towers.some(t => t?.target)) data.aims = s.towers.map(t => t?.target ?? null)
     return data
   }
 
@@ -40,6 +41,7 @@ const Progress = (() => {
       }
       s.towers[pad] = t
     }
+    if (Array.isArray(data.aims)) data.aims.forEach((key, pad) => game.aim(s,pad,key))
     // Apply the saved shields after rebuilding tech so Repair bots cannot heal on reload.
     for (const key of counters) s[key] = data[key]
     s.swarm = data.swarm

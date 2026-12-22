@@ -1,0 +1,39 @@
+# Saucer Siege
+
+Players defend a base against waves of alien ships. A campaign carries the consequences of each decision into the next wave.
+
+## Ways to play
+
+**Classic campaign**
+
+The original thirty waves on a chosen map, with four starting tower types and late evolutions.
+
+**Experimental campaign**
+
+A ten-wave defense of Vega Rift where the player commands a hero and specializes infantry while defending the same base.
+
+**Campaign difficulty**
+
+The challenge a player chooses at the start of an Experimental campaign. Standard and Veteran share the same controls, including orders during a pause.
+
+**Saucer Siege Lab**
+
+A place to isolate decisions, compare defenses and share challenges without changing a campaign.
+
+## Forces
+
+**Military hero**
+
+The movable soldier who earns promotions from Private to General and rallies nearby defenders.
+
+**Infantry**
+
+A basic defender assigned to a fixed tower site. Each unit has its own targeting priority and upgrade path.
+
+**Mini-boss**
+
+The wave five enemy that tests the defense before the final boss.
+
+**Bonus mothership**
+
+An optional flyover that awards alien technology when destroyed. Letting it escape costs no shields.

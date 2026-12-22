@@ -5,10 +5,13 @@ const types = Object.keys(RULES.towers)
 const descriptions = {
   dart: 'Rapid fire', cannon: 'Splash damage', frost: 'Slows ships', storm: 'Chain lightning'
 }
+const aims = {
+  first:['First','Closest to exit'], last:['Last','Farthest from exit'], weakest:['Weakest','Lowest health']
+}
 const repo = 'https://github.com/briedle-labs/saucer-siege'
 let progress
 let saved
-let state = openGame()
+let state = experimentalMode ? null : openGame()
 const changes = []
 let selected = null
 let choice = null
@@ -57,7 +60,7 @@ function enableAudio(event) {
     if (audio.state === 'suspended') audio.resume()
   }
 }
-document.addEventListener('pointerdown', enableAudio)
+if (!experimentalMode) document.addEventListener('pointerdown', enableAudio)
 
 function toast(message) {
   clearTimeout(toastTimer)
@@ -206,12 +209,42 @@ function undoTower() {
   clearSelection()
 }
 
+function aimPicker(tower) {
+  const group = document.createElement('div')
+  group.className = 'aims'
+  group.setAttribute('role','group')
+  group.setAttribute('aria-label','Target priority')
+  const current = () => tower.target || 'first'
+  for (const key of Game.priorities) {
+    const [name, brief] = aims[key]
+    const button = document.createElement('button')
+    const label = document.createElement('b')
+    const detail = document.createElement('small')
+    button.id = 'aim_' + key
+    label.textContent = name
+    detail.textContent = brief
+    button.append(label, ' ', detail)
+    button.setAttribute('aria-pressed', key === current())
+    button.onclick = () => {
+      if (key !== current()) {
+        if (!changeTower(selected, () => Game.aim(state, selected, key))) return
+        note(520)
+        for (const option of group.children) option.setAttribute('aria-pressed', option === button)
+        byId('undo').hidden = !changes.length
+      }
+      toast(name + ' · ' + brief)
+    }
+    group.append(button)
+  }
+  return group
+}
+
 function showTower(tower) {
   const stats = Game.stats(tower, state)
   const next = stats.upgrade && Game.stats({...tower, level: tower.level + 1}, state)
   byId('shopTitle').textContent = stats.name + ' · Lv ' + tower.level
   const panel = byId('upgrade')
-  panel.innerHTML = '<div class="portrait"></div><p></p><p></p>'
+  panel.innerHTML = '<div class="portrait"></div><div class="stats"><p></p><p></p></div>'
   if (tower.path) prepareTurret(tower.type,tower.path)
   panel.firstChild.append(icon(tower.path || tower.type,'tower'))
   const lines = panel.querySelectorAll('p')
@@ -244,7 +277,7 @@ function showTower(tower) {
     note(460, 0.12, 0.6)
     clearSelection()
   }
-  panel.append(buy, sell)
+  panel.append(aimPicker(tower), buy, sell)
 }
 
 function swarmGoal() {
@@ -486,10 +519,10 @@ byId('help').onclick = () => state.blitz ? pauseBlitz() : howToPlay()
 byId('remix').onclick = () => workshop()
 modal.oncancel = e => { if (ended()) e.preventDefault() }
 modal.onclose = requestDraw
-document.addEventListener('visibilitychange', () => {
+if (!experimentalMode) document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.phase === 'running' && !modal.open) pause()
 })
-document.addEventListener('keydown', event => {
+if (!experimentalMode) document.addEventListener('keydown', event => {
   if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return
   if (ended() && !modal.open) return
   enableAudio()
@@ -668,8 +701,10 @@ function frame(now) {
   else last = null
 }
 
-new ResizeObserver(() => {
-  resizing = true
-  requestDraw()
-}).observe(byId('board'))
-setup()
+if (!experimentalMode) {
+  new ResizeObserver(() => {
+    resizing = true
+    requestDraw()
+  }).observe(byId('board'))
+  setup()
+}
