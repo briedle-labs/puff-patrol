@@ -38,7 +38,6 @@ function until(run, done) {
 
 const play = run => until(run, r => r.game.phase !== 'running')
 
-// Ready to launch the given wave, with enough credits and shields that tuning cannot spoil the setup.
 function before(wave, mode = 'standard') {
   const run = Siege.create(mode)
   Object.assign(run.game, { wave: wave - 1, gold: 1e5, lives: 1e5 })
@@ -399,7 +398,6 @@ test('losing the base ends the run', () => {
   refuse(run, build(2), far, { kind: 'start' }, { kind: 'pause' })
 })
 
-// The parts of a run a save has to keep between waves.
 function rebuild({ mode, game, hero, rank, merit, skills, salvage }) {
   const run = Siege.create(mode)
   const { wave, gold, lives, pops, charge, strikes, totalDamage, waveDamage, bestShot, waveBest, tech, towers } = game

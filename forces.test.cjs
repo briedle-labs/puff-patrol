@@ -89,7 +89,6 @@ test('unit tree matches exact ids, levels, beam types, and allowed combat fields
     }
   }
 
-  // Acid brittle must stay below Cryo slow so game.js preserves Cryo slow alongside Acid brittle.
   assert.ok(Forces.units.acid.slow < Forces.units.cryo.slow)
   assert.equal(Forces.units.cryo.brittle, undefined)
 })
@@ -143,7 +142,6 @@ test('Forces.stats derives cumulative 75% sell prices, keeps upgrade null, and i
   assert.equal(acid.ticks, 6)
   assert.equal(acid.brittle, 0.35)
 
-  // Mutating returned shot must not leak into subsequent stats calls.
   rail.damage = 9999
   rail.next.push('fake')
   const freshRail = Forces.stats({ unit: 'railgun' })
@@ -156,14 +154,12 @@ test('Forces.stats applies split, winter, and scope salvage without mutating gam
   const snapshot = techGame(['split', 'winter', 'scope'])
   const before = structuredClone(snapshot)
 
-  // Scope boosts every unit equally.
   for (const id of Object.keys(Forces.units)) {
     const plain = Forces.stats({ unit: id })
     const scoped = Forces.stats({ unit: id }, techGame(['scope']))
     assert.equal(scoped.range, plain.range + 30, id + ' scope bonus')
   }
 
-  // Split boosts dart direct-fire units (+1 target) and chain units (+2 jumps), not splash cannons.
   assert.equal(Forces.stats({ unit: 'infantry' }, techGame(['split'])).targets, 2)
   assert.equal(Forces.stats({ unit: 'nest' }, techGame(['split'])).targets, 4)
   assert.equal(Forces.stats({ unit: 'railgun' }, techGame(['split'])).targets, 2)
@@ -172,7 +168,6 @@ test('Forces.stats applies split, winter, and scope salvage without mutating gam
   assert.equal(Forces.stats({ unit: 'tesla' }, techGame(['split'])).chain, 7)
   assert.equal(Forces.stats({ unit: 'mortar' }, techGame(['split'])).targets, undefined)
 
-  // Winter adds slow/duration to splash blasts and widens/extends frost units.
   const winterMortar = Forces.stats({ unit: 'mortar' }, techGame(['winter']))
   assert.equal(winterMortar.slow, 0.3)
   assert.equal(winterMortar.duration, 1.4)
@@ -185,7 +180,6 @@ test('Forces.stats applies split, winter, and scope salvage without mutating gam
   assert.equal(winterCryo.chillRadius, Forces.units.cryo.chillRadius + 28)
   assert.equal(winterCryo.duration, 3)
 
-  // Unrelated unit is untouched by winter; game.tech is never mutated.
   assert.equal(Forces.stats({ unit: 'minigun' }, snapshot).slow, undefined)
   assert.deepEqual(snapshot, before)
 })
@@ -244,7 +238,6 @@ test('Forces.rules returns isolated rules for both modes without mutating stock 
     assert.equal(r.upgrades.evolvedStrike, 1, label + ' evolvedStrike')
     assert.equal(r.upgrades.masterStrike, 1, label + ' masterStrike')
 
-    // Vega Rift route and pad numbering stay identical to stock RULES.
     assert.deepEqual(r.sectors.vega.paths, RULES.sectors.vega.paths, label + ' vega paths')
     assert.deepEqual(r.sectors.vega.pads, RULES.sectors.vega.pads, label + ' vega pads')
     assert.ok(r.sectors.vega.hull >= 1, label + ' explicit hull')
@@ -252,7 +245,6 @@ test('Forces.rules returns isolated rules for both modes without mutating stock 
       assert.ok(r.sectors.vega.reinforcements[w] >= 1, `${label} wave ${w} reinforcement`)
     }
 
-    // Only stock enemy IDs; only boss (W5) and titan (W10) carry barriers.
     for (const [id, spec] of Object.entries(r.enemies)) {
       assert.ok(Object.hasOwn(RULES.enemies, id), `${label} unknown stock enemy ${id}`)
       if (id === 'boss') {
@@ -267,7 +259,6 @@ test('Forces.rules returns isolated rules for both modes without mutating stock 
       }
     }
 
-    // Every wave uses valid engine grammar and places bosses only on waves 5 and 10.
     r.waves.forEach((groups, i) => {
       const waveNum = i + 1
       assert.ok(Array.isArray(groups) && groups.length > 0, `${label} wave ${waveNum} non-empty`)
@@ -315,21 +306,17 @@ test('economy stays affordable early, scarce late, and strictly tighter on Veter
   const priciestSpec = Math.max(...Forces.units.infantry.next.map(id => Forces.units[id].cost))
   const cheapestCapstone = Math.min(...Object.values(Forces.units).filter(u => u.level === 3).map(u => u.cost))
 
-  // Wave 1 affords several infantry or immediate placement + specialization.
   assert.ok(std.gold >= Forces.units.infantry.cost * 3)
   assert.ok(std.gold >= Forces.units.infantry.cost + priciestSpec)
   assert.ok(vet.gold >= Forces.units.infantry.cost * 2)
   assert.ok(vet.gold >= Forces.units.infantry.cost + cheapestSpec)
 
-  // Wave 5 payout immediately funds at least one capstone before Wave 6.
   assert.ok(stdCurve[5] - stdCurve[4] >= cheapestCapstone * 1.5)
   assert.ok(vetCurve[5] - vetCurve[4] >= cheapestCapstone * 1.5)
 
-  // Total pre-wave-10 budget is scarce (well below maxing all 10 pads at ~2400g).
   assert.ok(stdCurve[9] >= 1150 && stdCurve[9] <= 1450, 'standard scarce wave 10 budget: ' + stdCurve[9])
   assert.ok(vetCurve[9] >= 1000 && vetCurve[9] <= 1280, 'veteran scarce wave 10 budget: ' + vetCurve[9])
 
-  // Veteran is strictly tighter on economy at every single wave and fields tougher enemies.
   for (let i = 0; i < 10; i++) {
     assert.ok(vetCurve[i] < stdCurve[i], `wave ${i + 1} veteran (${vetCurve[i]}) < standard (${stdCurve[i]})`)
   }

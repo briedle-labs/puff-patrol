@@ -25,7 +25,6 @@ const SiegeArt = (() => {
 
   let sharedSprites = null
 
-  // Draws each sprite once, the first time it is needed.
   function once(paint) {
     const sprites = new Map()
     return key => {
@@ -486,16 +485,13 @@ const SiegeArt = (() => {
   function field(canvas) {
     const pose = { stride: 0, facing: -1, aim: 0, hold: 0, flash: 0 }
     const sparks = []
-    // What this frame shows. Set by draw, read by the battlefield hooks below.
     let view
     let mode, rules
     let time = 0
-    // Drives idle motion and stays at zero under reduced motion.
     let sway = 0
     let unitsPerPixel = 1
     let zoom = 1
     let sized = false
-    // The saucer's hull and the salvage in use last frame, to notice a hit or a claim.
     let ufoHp = null
     let lastTech
     let ufoFlash = 0
@@ -640,7 +636,6 @@ const SiegeArt = (() => {
       if (focus != null) drawReach(c, pads[focus], state.towers[focus], state)
     }
 
-    // An open site shows what the first recruit would cover.
     function drawReach(c, [x, y], tower, state) {
       const { range } = Forces.stats(tower || { unit: 'infantry' }, state)
       c.save()
@@ -667,7 +662,6 @@ const SiegeArt = (() => {
       const local = rallied.includes(pad)
 
       if (local) {
-        // Drawn without stamp, which keeps a copy of every size and this one changes each frame.
         const size = 146 * scale * (1 + .035 * Math.sin(sway * 6 + pad))
         c.drawImage(sprites.rallyLocal, x - size / 2, y + 2 - size / 2, size, size)
       } else if (kit.battalion) {
@@ -704,7 +698,6 @@ const SiegeArt = (() => {
       }
 
       if (local || kit.battalion) {
-        // Sits below the platform so the tier chevrons or star stay in view.
         const tagY = y > 505 ? y - 44 * scale : y + 37 * scale + .8 * textSize(13, 10.5)
         drawLabel(c, '×' + +Command.boost(run, kit, pad).toFixed(2), x, tagY, local ? gold : '#8ee8ff', 13, 10.5)
       }
@@ -725,7 +718,6 @@ const SiegeArt = (() => {
       c.restore()
     }
 
-    // The shield bar and one pip for each shield the boss can still raise.
     function drawBossBarrier(c, { type, x, y, barrier, phases }, full) {
       const w = 72
       const hpTop = y - (shipSizes[type] * .56 + 10)
@@ -880,7 +872,6 @@ const SiegeArt = (() => {
         if (enemy.heat) drawEnemyBurn(c, enemy, shipSizes[enemy.type] ?? 49)
         if (barrier) drawBossBarrier(c, enemy, barrier)
       }
-      // A diverted squad fires at the saucer, so it has no target on the lane.
       if (focus != null && !uplinks.includes(focus)) drawTargetCue(c, run, focus)
       drawSoldier(c, run, kit)
     }
@@ -1053,7 +1044,6 @@ const SiegeArt = (() => {
       }
     }
 
-    // Each effect runs from t = 0 to 1 and fades out. Under reduced motion it holds still and only fades.
     const effects = {
       bolt(c, { from, x, y, pierces }, t) {
         const path = 'M' + from.x + ' ' + from.y + 'L' + x + ' ' + y
@@ -1143,7 +1133,6 @@ const SiegeArt = (() => {
         if (!tower) continue
         const [x, y] = pads[pad]
         const scope = id === 'scope'
-        // Long Sight sweeps out to the range the squad now has.
         const to = scope ? Forces.stats(tower, game).range : 110
         addSpark({ kind: 'tech', id, x, y, from: scope ? to * .75 : 24, to, duration: scope ? 1.5 : 1.05 })
       }
@@ -1194,7 +1183,6 @@ const SiegeArt = (() => {
       base.animate(shared, run.game)
     }
 
-    // Hits and claims leave no event of their own, so compare with the last frame.
     function noticeChanges(run) {
       const { ufo, game } = run
       const hp = ufo?.status === 'flying' ? ufo.hp : null
@@ -1206,7 +1194,6 @@ const SiegeArt = (() => {
       ufoHp = hp
 
       const tech = game.tech[0] ?? null
-      // Undefined on the first frame, when a loaded run may already hold salvage.
       if (tech && lastTech !== undefined && tech !== lastTech) addTechPulse(run, tech)
       lastTech = tech
     }
@@ -1238,7 +1225,6 @@ const SiegeArt = (() => {
         run, preview,
         kit: Siege.kit(run),
         rallied: Siege.rallied(run),
-        // Squads whose next shot goes to the saucer.
         uplinks: run.intercept ? [...run.game.towers.keys()].filter(i => Siege.canReachUfo(run, i)) : []
       }
       base.draw(run.game, pad, null, step, false)

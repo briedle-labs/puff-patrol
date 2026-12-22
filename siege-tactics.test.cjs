@@ -2,19 +2,14 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const Siege = require('./siege.js')
 
-// Whole campaigns played with real orders on the real budget. Read the shopping lists, then the reactions.
-
 const build = pad => ({ kind: 'build', pad })
 const train = (pad, id) => ({ kind: 'upgrade', pad, id })
 
-// Buy each squad as soon as the credits arrive.
 const formations = {
-  // Wide blasts and arcs clear the escorts.
   'Mortar and Tesla': [
     build(2), train(2, 'demolition'), build(1), train(1, 'science'), build(0), train(0, 'gunner'), build(5),
     train(2, 'mortar'), train(1, 'tesla'), train(0, 'minigun'), train(5, 'marksman'), train(5, 'sniper')
   ],
-  // Cryo slows the lane for piercing slugs and warheads.
   'Railgun and Cryo': [
     build(2), train(2, 'marksman'), build(1), train(1, 'gunner'), build(0), train(0, 'science'), build(5),
     train(2, 'railgun'), train(1, 'nest'), train(0, 'cryo'), train(5, 'demolition'), train(5, 'rocket')
@@ -23,7 +18,6 @@ const formations = {
 
 const enlist = (mode, name) => ({ run: Siege.create(mode), shopping: [...formations[name]], kills: [], spent: 0 })
 
-// `react` is a player who looks up once a second and may give orders. Without it the wave plays hands-off.
 function fight(side, react = () => {}) {
   const { run, shopping, kills } = side
   for (const id of ['signals', 'point']) Siege.order(run, { kind: 'skill', id })
@@ -43,7 +37,6 @@ function play(side, waves, react) {
   return side
 }
 
-// Save the barrage for a raised barrier and wait until the blast reaches that boss.
 function breakBarrier(run) {
   const { game: { enemies }, hero } = run
   const boss = enemies.find(enemy => enemy.barrier > 0)
@@ -109,14 +102,12 @@ test('the wave-seven ship trades shields for salvage unless someone watches the 
   assert.ok(greedy.run.game.lives < lives, 'squads firing at the ship let a Blink through')
   assert.equal(greedy.run.salvage, true)
 
-  // The barrage has seconds of slack. Breaking off also saves the shields, but three seconds away lets the ship escape.
   for (const react of [blinksFirst, chaseAndBarrage(16), chaseAndBarrage(17), chaseAndBarrage(18)]) {
     const { run } = seven(react)
     assert.equal(run.game.lives, lives)
     assert.equal(run.salvage, true)
   }
 
-  // Hands-off from here, the lost shields buy the technology that stops the Rift Titan.
   assert.ok(Siege.order(greedy.run, { kind: 'tech', id: 'winter' }))
   assert.equal(play(greedy, 10).run.game.phase, 'won')
   assert.equal(play(ignored, 10).run.game.phase, 'lost')

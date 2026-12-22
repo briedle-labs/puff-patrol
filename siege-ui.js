@@ -28,7 +28,6 @@ const SiegeScreen = (() => {
   const perSecond = (shot, boost) => +(boost / shot.interval).toFixed(1)
   const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's')
 
-  // What makes a shot special, in the order a player would weigh it.
   const perks = [
     ['targets', s => 'Hits ' + s.targets + ' ships'],
     ['chain', s => 'Chains to ' + s.chain],
@@ -173,7 +172,7 @@ const SiegeScreen = (() => {
     let audio = null
     let lastPop = 0
     let muted = false
-    try { muted = storage.getItem(muteKey) === '1' } catch { /* Private browsing. Start with sound on. */ }
+    try { muted = storage.getItem(muteKey) === '1' } catch {}
 
     const moment = ({ game, paused } = session.run) => game.phase === 'running' && paused ? 'paused' : game.phase
     const live = () => moment() === 'running'
@@ -191,7 +190,6 @@ const SiegeScreen = (() => {
       return game.towers[selected] ? 'squad' : 'site'
     }
 
-    // Boss waves are named after the boss.
     function shipName(type) {
       return isBoss(type) ? Forces.waves[upcoming(session.run.game) - 1].name : shipNames[type]
     }
@@ -236,13 +234,11 @@ const SiegeScreen = (() => {
       tone(190, .12, .8)
     }
 
-    // Runs on the page's clock, so an order given during a pause still shows where it landed.
     function flash(node, color) {
       const scale = reducedMotion.matches ? 1 : 1.12
       node.animate?.([{ backgroundColor: color, scale }, {}], { duration: 420, easing: 'ease-out' })
     }
 
-    // Hold the controls briefly when their meaning changes under a thumb.
     function settle(ms) {
       settledAt = performance.now() + ms
     }
@@ -275,7 +271,6 @@ const SiegeScreen = (() => {
       if (had && !run.paused && !squadsNear(run, destination(run))) say('No squads in your ring there')
     }
 
-    // The empty site beside the hero. The first two tie, and the later one also covers the next bend.
     function openSite(run) {
       const [x, y] = destination(run)
       const gap = pad => Math.hypot(pads[pad][0] - x, pads[pad][1] - y)
@@ -790,7 +785,6 @@ const SiegeScreen = (() => {
       mark(threat, 'data-shielded', danger.barrier ? '' : null)
     }
 
-    // One slot for the order that matters now. Intercept the UFO, or return to a waiting choice.
     const callText = el('b'), callNote = el('small')
     const call = button('siege-call', () => answer(), callText, ' ', callNote)
     at('strip').append(call)
@@ -1000,7 +994,6 @@ const SiegeScreen = (() => {
       const dt = last === null ? 0 : Math.min(.1, Math.max(0, now - last) / 1000)
       last = now
       const rate = slow > 0 ? .25 : speed
-      // Effects share the battle's clock. Past double speed, shots would vanish before anyone saw them.
       const tempo = menu.open || session.run.paused ? 0 : live() ? Math.min(2, rate) : 1
       if (live()) {
         elapsed += dt * rate
@@ -1036,7 +1029,6 @@ const SiegeScreen = (() => {
       dragged = false
       press = event
     }
-    // A drag always moves the hero, even onto a site. The destination floats above a finger.
     board.onpointermove = event => {
       if (press?.pointerId !== event.pointerId || ended()) return
       if (!dragged) {
@@ -1072,7 +1064,7 @@ const SiegeScreen = (() => {
 
     function toggleSound() {
       muted = !muted
-      try { storage.setItem(muteKey, muted ? '1' : '0') } catch { /* The choice lasts until the tab closes. */ }
+      try { storage.setItem(muteKey, muted ? '1' : '0') } catch {}
       wake()
       tone(610)
       showSound()
@@ -1194,7 +1186,6 @@ const SiegeScreen = (() => {
       const stride = strides[event.key]
       if (stride) {
         event.preventDefault()
-        // Holding a key keeps the hero just ahead of its marker, so it stops on release.
         const { hero } = session.run
         const [x, y] = event.repeat && live() ? [hero.x, hero.y] : destination(session.run)
         const reach = event.repeat ? 15 : 45
@@ -1202,7 +1193,6 @@ const SiegeScreen = (() => {
       }
       if (event.repeat) return
       if (event.code === 'Space') {
-        // Someone tabbing through controls presses the focused one. Everyone else gets pause.
         if (tabbing && document.activeElement?.closest('button,a')) return
         event.preventDefault()
         go.click()

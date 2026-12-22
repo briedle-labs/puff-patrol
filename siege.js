@@ -7,9 +7,7 @@ const Siege = (() => {
   const forces = node ? require('./forces.js') : Forces
   const dt = 1 / 60
   const { board } = Officer
-  // The first bend. A Private here rallies the pads on both sides and covers the lane.
   const post = [184, 270]
-  // The saucer flies high, so squads hit it from this far beyond their range on the lane.
   const uplink = 160
 
   const campaigns = Object.fromEntries(Object.keys(forces.modes).map(mode => {
@@ -129,7 +127,6 @@ const Siege = (() => {
       run.paused = !run.paused
       return true
     },
-    // The next step fires it, before the hero walks out of position.
     barrage(run) {
       if (!canBarrage(run)) return false
       run.queued = true

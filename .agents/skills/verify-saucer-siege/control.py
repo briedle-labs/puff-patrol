@@ -1133,7 +1133,6 @@ def siege_card(name: str) -> str:
 
 
 def train(page: Page, pad: int, unit: str) -> bool:
-    """Open a site and buy one step. Return False while it is locked or too expensive."""
     site = page.locator(siege_site(pad))
     if site.get_attribute("aria-pressed") != "true":
         tap(page, siege_site(pad))
@@ -1146,7 +1145,6 @@ def train(page: Page, pad: int, unit: str) -> bool:
 
 
 def start_veteran(page: Page) -> None:
-    """Expect an untouched Veteran campaign and recruit its first squad."""
     expect(page.locator(".siege-mode")).to_have_text("Veteran")
     expect(page.locator(".siege-wave b")).to_have_text("Wave 1/10")
     expect(page.get_by_role("button", name=re.compile(r"^Site \d+\. Empty$"))).to_have_count(10)
@@ -1161,7 +1159,6 @@ def return_to_classic(page: Page) -> None:
 
 
 def experimental(page: Page) -> None:
-    """Win Standard on a phone screen while Classic and Veteran keep their own saves."""
     page.set_viewport_size(dict(width=390, height=844))
     tap(page, "#dart")
     tap(page, "#pad1")
@@ -1192,7 +1189,6 @@ def experimental(page: Page) -> None:
 
 
 def plan_first_wave(page: Page) -> None:
-    """Undo a purchase, queue a move during a pause and reload back to the launch plan."""
     go, gold = page.locator(GO), page.locator(".siege-gold b")
     site = page.locator(siege_site(2))
     weakest = page.get_by_role("group", name="Target priority").get_by_role("button", name="Weakest")
@@ -1215,7 +1211,6 @@ def plan_first_wave(page: Page) -> None:
     expect(go).to_have_attribute("data-step", "running")
     tap(page, GO)
     expect(go).to_have_attribute("data-step", "paused")
-    # This open ground is outside the starting ring and within reach of site 6.
     board = page.locator(".siege-board")
     box = board.bounding_box()
     log("tap-ground", x=435, y=290)
@@ -1245,7 +1240,6 @@ def plan_first_wave(page: Page) -> None:
 
 
 def win_standard(page: Page) -> None:
-    """Spend earned credits in order, intercept the UFO and beat both bosses."""
     go = page.locator(GO)
     orders = [(1,"Infantry"), (1,"Science"), (0,"Infantry"), (0,"Gunner"), (5,"Infantry"), (5,"Marksman"),
               (2,"Mortar"), (1,"Tesla"), (0,"Minigun"), (5,"Sniper")]

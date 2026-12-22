@@ -13,8 +13,6 @@ const SiegeSave = (() => {
   const slot = mode => 'xeno-watch:siege-' + mode + ':1'
   const within = (v, max = Infinity) => Number.isFinite(v) && v >= 0 && v <= max
 
-  // A save is the state after the last cleared wave plus the orders planned since.
-  // Reload, undo and retry all rebuild from these, so a wave in progress is never saved.
   function snapshot({ game, hero, rank, merit, skills, salvage }) {
     const start = {
       rank, merit, skills:[...skills], hero:[hero.x,hero.y],

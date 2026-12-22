@@ -12,7 +12,6 @@ function memory(entries = {}) {
   return { data, getItem:k => data.get(k) ?? null, setItem:(k,v) => data.set(k,String(v)), removeItem:k => data.delete(k) }
 }
 
-// What a player can see between waves. A reopened campaign must match all of it.
 function view({ mode, game, hero, rank, merit, skills, salvage }) {
   const { phase, wave, gold, lives, pops, charge, strikes, totalDamage, waveDamage, bestShot, waveBest, tech, towers } = game
   return structuredClone({
@@ -31,7 +30,6 @@ function play(session) {
   while (session.run.game.phase === 'running') session.step()
 }
 
-// Skip the ships of one wave so tests do not depend on campaign balance.
 function clear(session, waves = 1) {
   for (let i = 0; i < waves; i++) {
     accept(session,{ kind:'start' })
@@ -40,7 +38,6 @@ function clear(session, waves = 1) {
   }
 }
 
-// Send the final boss at a defense with one shield left.
 function lose(session) {
   accept(session,{ kind:'start' })
   Object.assign(session.run.game,{ lives:1, queue:[{ type:'titan', gap:1 }] })

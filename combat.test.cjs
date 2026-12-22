@@ -5,7 +5,6 @@ const RULES = require('./rules.js')
 const Forces = require('./forces.js')
 const Siege = require('./siege.js')
 
-// Slow ships that every site can reach from the first frame keep each test about one weapon.
 function battle({ units, ships = ['green'], enemies = {}, team, ...rules }) {
   const crawling = Object.entries({ ...RULES.enemies, ...enemies }).map(([type, spec]) => [type, { ...spec, speed: 20 }])
   const engine = Game.withRules({
@@ -28,7 +27,6 @@ function run({ engine, s }, frames, divert) {
   return events
 }
 
-// Every loss of hull or barrier on the leading ship, with the frame it landed on.
 function wounds({ engine, s }, frames) {
   const log = [], events = []
   let ship, last

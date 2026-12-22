@@ -98,7 +98,6 @@ const Forces = (() => {
       name: 'Acid',
       text: 'Melts armor and makes other shots hit 35% harder.',
       cost: 135, type: 'dart', level: 3, next: [],
-      // Mild slow keeps game.js chill active for brittle without overriding Cryo's stronger slow.
       damage: 24, range: 180, interval: 0.85, pierces: true, burn: 11, ticks: 6, slow: 0.18, duration: 3, brittle: 0.35
     },
     cryo: {
@@ -284,7 +283,6 @@ const Forces = (() => {
       damage: spec.damage,
       range: spec.range,
       interval: spec.interval,
-      // Keep upgrade null so stock Game.upgrade never deducts undefined gold on .unit towers.
       upgrade: null,
       sell: Math.floor(totalCostOf[tower.unit] * 0.75)
     }

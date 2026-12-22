@@ -207,7 +207,6 @@ def compare(page: Page) -> None:
 
 
 def arsenal(page: Page) -> None:
-    """Check that both campaigns fight the chosen wave within its budget without editing a pin."""
     original = page.url
     press(page, "#pinBtn", touch=True)
     press(page, "#tabPins", touch=True)

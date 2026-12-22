@@ -211,7 +211,6 @@ const Command = (() => {
     }
   }
 
-  // One frame of rallied combat. Siege brings its own rulebook and can divert shots.
   function battle(run, k, engine = Engine, divert) {
     const { game } = run
     for (const [pad, tower] of game.towers.entries()) {

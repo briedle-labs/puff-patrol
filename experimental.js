@@ -1,4 +1,3 @@
-// The address picks the campaign. This loads first so Classic never appears or starts behind an Experimental run.
 const experimentalMode = ['standard','veteran']
   .find(mode => mode === new URLSearchParams(location.search).get('campaign'))
 if (experimentalMode) document.documentElement.classList.add('experimental')
@@ -37,7 +36,6 @@ function offerExperimental() {
 function chooseCampaign() {
   const played = state.wave || state.towers.some(Boolean)
   const linked = state.blitz || Remix.read(location.hash)
-  // Leaving would lose a run the browser cannot save or the link that opens it.
   const newTab = played && (linked || !saved)
   popup('Experimental campaign',
     '<p class="pitch">Rise from Private to General, train your squads and face the Rift Titan on wave 10.</p>' +

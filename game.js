@@ -104,7 +104,6 @@ const Game = (function withRules(rules) {
     return s.blitz?.fleet || wavePlan(number, s.sector)
   }
 
-  // A tower's shot changes on upgrade, tech grant or wave start.
   const shots = new WeakMap()
 
   function start(s, swarm = false) {
@@ -304,7 +303,6 @@ const Game = (function withRules(rules) {
 
   const burnInterval = 0.5
 
-  // A refresh keeps the pulse already running, or rapid fire would hold the damage off.
   function ignite(enemy, { burn, ticks, pierces }, pad) {
     const lit = enemy.heat ? enemy.burn : null
     if (lit && (lit.damage > burn || (lit.damage === burn && lit.ticks > ticks))) return

@@ -9,7 +9,6 @@ const LabArsenal = (() => {
   const slice = 60
   const sides = { classic: 'Classic', experimental: 'Experimental' }
 
-  // Units are bought by promotion, so each price includes every step before it.
   function promotions(id, before = [], paid = 0) {
     const { name, cost, type, level, next } = forces.units[id]
     const path = [...before, name], spent = paid + cost
@@ -50,7 +49,6 @@ const LabArsenal = (() => {
     }
   }
 
-  // Runs in short slices because a long custom wave can take seconds to test on every option.
   function create(input, pad) {
     const { scenario, game: opening } = lab.create({ ...input, towers: [], hero: false, actions: [] })
     if (!Number.isInteger(pad) || !(pad in opening.towers)) throw new Error('Choose a site from 1 to ' + opening.towers.length)
@@ -74,7 +72,6 @@ const LabArsenal = (() => {
     return { scenario, pad, total: entries.length, over, rows, advance }
   }
 
-  // Both sides sell a Tesla and a Cryo, so every sentence says whose it is.
   function explain(classic, experimental, winner) {
     if (!classic && !experimental) return 'Nothing fits this budget.'
     if (!classic || !experimental) return `Only ${sides[winner]} fits this budget.`

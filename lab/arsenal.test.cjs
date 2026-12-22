@@ -14,7 +14,6 @@ function compare(scenario, pad) {
 
 const label = r => r.side + ' ' + (r.path.join('>') || r.name)
 
-// Prices read upward from each unit to Infantry.
 function shop() {
   const units = Object.entries(Forces.units)
   const lineage = id => {

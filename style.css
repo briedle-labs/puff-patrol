@@ -906,8 +906,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   #upgrade > .primary { grid-column: auto }
 }
 
-
-/* The gold button in the header opens the Experimental campaign. Classic stays the page around it. */
 .experimental body > main { display: none }
 #experimental {
   position: relative; flex: 0 1 auto; align-self: stretch; min-width: 0; min-height: 32px; overflow: hidden;
@@ -934,7 +932,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 @container (max-width: 1600px) {
   #mapName { display: none }
 }
-/* Stack the wordmark wherever the button shares a narrow row with it. */
 @media (min-width: 600px), (min-aspect-ratio: 501/1000) {
 @container (max-width: 980px) {
   .wordmark { line-height: .9; text-shadow: 0 1.5px 0 #233455 }
@@ -965,7 +962,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   #experimental i { display: none }
 }
 }
-/* Tall phones have room for a full banner above the counters. */
 @media (max-width: 599px) and (max-aspect-ratio: 1/2) {
   #experimental { order: 1; flex: 0 0 100%; justify-content: start; min-height: 56px; font-size: 19px; padding: 0 .6em 0 .3em }
   #experimental i { flex-basis: 50px }
@@ -975,7 +971,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   #experimental::after { content: '›'; font-size: 1.5em; line-height: 1 }
 }
 
-/* Pick a difficulty or stay in Classic. */
 .campaigns[open] { display: grid; grid-template-columns: minmax(0,1fr) }
 .campaigns {
   width: min(700px,93vw); padding: 0 clamp(14px,2.6vw,24px) clamp(12px,2.2vw,22px);
@@ -1034,7 +1029,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 @media (max-width: 350px) {
   .campaignCard canvas { display: none }
 }
-/* Short screens put the artwork beside the two difficulties. */
 @media (min-width: 520px) and (max-height: 560px) {
   .campaigns { width: min(780px,96vw); padding: 0 12px 10px 0; font-size: 15px }
   .campaigns[open] {
@@ -1058,8 +1052,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   #experimental::before { animation: none }
 }
 
-
-/* Saucer Siege Experimental. The board, one threat strip and one order dock. */
 #siege {
   --hero: #ffd35c; --cyan: #6ef3ff; --boss: #fe6ed3; --prose: system-ui, sans-serif;
   position: fixed; inset: 0; z-index: 2; overflow: hidden;
@@ -1072,7 +1064,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 #siege :is(h2,h3,p,ul,ol,dl,dd) { margin: 0; padding: 0; list-style: none }
 .siege-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 
-/* Portrait. 340px holds the HUD, strip, actions and five training cards. The board takes the rest. */
 .siege-stage {
   --hud: 44px; --strip: 38px;
   --board: min(100cqw, (100cqh - 340px) * 1.5625);
@@ -1164,7 +1155,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-price { display: inline-flex; align-items: center; gap: 2px; color: #ffdb66; font-weight: 800; font-size: 14px; line-height: 1 }
 #siege .siege-price canvas { width: 13px }
 
-/* The army. One tap recruits beside the hero, and each squad opens its own orders. */
 .siege-army { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px }
 .siege-army>* { position: relative; height: 46px; border-radius: 10px }
 .siege-chip canvas { width: 40px }
@@ -1196,7 +1186,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-facts .siege-lock { flex-basis: 100%; color: #ffd98a }
 .siege-text { grid-column: 1/-1; font: 400 13px/1.35 var(--prose); color: #c9d7f0; padding-bottom: 2px }
 
-/* Training cards lay their parts out directly, so the facts get the full width of the card. */
 .siege-units .siege-card { grid-template: "icon name" auto "icon price" auto "facts facts" auto "text text" auto / auto minmax(0, 1fr); gap: 0 6px; padding: 4px 5px }
 .siege-units :is(.siege-side, .siege-copy) { display: contents }
 .siege-units canvas { width: 30px }
@@ -1229,7 +1218,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-rail [data-done] { background: #35542f; color: var(--lime) }
 .siege-rail [aria-current] { background: var(--hero); color: #241a02; box-shadow: 0 0 0 3px #ffd35c50 }
 
-/* The hero's gold ring on the board is also the promotion meter here. */
 .siege-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: center }
 .siege-medal { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(#1a2544 0 60%, transparent 62%), conic-gradient(var(--hero) var(--merit), #35405f 0) }
 .siege-medal canvas { width: 40px }
@@ -1306,7 +1294,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-power[data-state=breaker] .siege-charge { background: #14708f }
 .siege-power[data-state=queued] { border-color: var(--hero); border-style: dashed }
 
-/* On a phone all five paths show in two rows. Short panels also drop the prose. */
 @container panel (max-height: 560px) and (min-width: 230px) {
   .siege-units[data-many] { grid-template-columns: repeat(6, minmax(0, 1fr)) }
   .siege-units[data-many] .siege-card { grid-column: span 3 }
@@ -1336,7 +1323,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .siege-tray { grid-auto-flow: row }
 }
 
-/* Landscape. The dock stands beside the board under the right thumb. */
 @media (min-aspect-ratio: 23/20) {
   .siege-stage { --dock: 190px; --board: min(100cqw - var(--dock), (100cqh - var(--hud) - var(--strip)) * 1.5625); flex-direction: row; justify-content: center }
   .siege-front { width: var(--board); justify-content: center }
