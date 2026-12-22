@@ -141,6 +141,24 @@ test('a rallied tower fires faster and its kills earn merit only inside the ring
   assert.equal(far.merit, 0)
 })
 
+test('a predicted ring matches the towers rallied on arrival and covers empty sites', () => {
+  const { pads } = RULES.sectors.vega
+  for (const [spot, towers, sites] of [
+    [[pads[2][0], pads[2][1] + 100], [2], [2]],
+    [[pads[2][0], pads[2][1] + 101], [], []],
+    [[18, 246], [], [0]]
+  ]) {
+    const run = Command.create()
+    const k = Command.kit(run)
+    assert.deepEqual(Command.rallied(run, k, spot), towers)
+    assert.deepEqual([...pads.keys()].filter(pad => Command.inRing(run, k, pad, spot)), sites)
+    assert.ok(Command.order(run, 'move', ...spot))
+    until(run, r => r.at && !r.hero.target)
+    assert.deepEqual(Command.rallied(run), towers)
+    assert.deepEqual([...pads.keys()].filter(pad => Command.boost(run, k, pad) === k.local), sites)
+  }
+})
+
 test('the barrage is earned, needs ships in the ring and decides the mission', () => {
   const run = Command.create({})
   until(run, r => r.phase === 'battle')

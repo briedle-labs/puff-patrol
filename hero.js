@@ -48,12 +48,16 @@ const Drill = (() => {
     return phase === 'lost' || waveDamage ? 'leaked' : 'perfect'
   }
 
-  function command(drill, x, y) {
-    if (!drill.hero || !Number.isFinite(x) || !Number.isFinite(y)) return false
-    drill.hero.target = [
+  function destination(x, y) {
+    return [
       Math.min(bounds.right, Math.max(bounds.left, x)),
       Math.min(bounds.bottom, Math.max(bounds.top, y))
     ]
+  }
+
+  function command(drill, x, y) {
+    if (!drill.hero || !Number.isFinite(x) || !Number.isFinite(y)) return false
+    drill.hero.target = destination(x, y)
     return true
   }
 
@@ -134,7 +138,7 @@ const Drill = (() => {
     return '#blinks=' + blinks + (hero ? '' : '&soldier=off')
   }
 
-  return { wave, maxBlinks, tesla, warp, soldier, ranks, promotionKills, create, start, status, command, ring, rallied, step, read, hash }
+  return { wave, maxBlinks, tesla, warp, soldier, ranks, promotionKills, create, start, status, destination, command, ring, rallied, step, read, hash }
 })()
 
 if (typeof module !== 'undefined') module.exports = Drill

@@ -264,14 +264,15 @@ const SiegeScreen = (() => {
     }
 
     const destination = ({ hero }) => hero.target || [hero.x, hero.y]
-    const squadsNear = (run, x, y) => Siege.rallied({ ...run, hero: { x, y } }).length
+    const squadsNear = (run, spot) => Command.rallied(run, Siege.kit(run), spot).length
 
     function walk(x, y, quiet) {
       const had = Siege.rallied(session.run).length
-      if (!command({ kind: 'move', x: Math.min(width, Math.max(0, x)), y: Math.min(height, Math.max(0, y)) })) return
+      const [left, top] = Drill.destination(x, y)
+      if (!command({ kind: 'move', x: left, y: top })) return
       if (!quiet) tone(300, .09, 1.3)
       const { run } = session
-      if (had && !run.paused && !squadsNear(run, ...destination(run))) say('No squads in your ring there')
+      if (had && !run.paused && !squadsNear(run, destination(run))) say('No squads in your ring there')
     }
 
     // The empty site beside the hero. The first two tie, and the later one also covers the next bend.
@@ -284,10 +285,10 @@ const SiegeScreen = (() => {
     const trainable = ({ game }, { unit }) => Forces.units[unit].next.some(id =>
       Forces.units[id].cost <= game.gold && (Forces.units[id].next.length || advanced()))
 
-    function siteLabel(run, pad) {
+    function siteLabel(run, pad, rallied) {
       const tower = run.game.towers[pad]
       const notes = !tower ? ['Empty'] : [Forces.units[tower.unit].name,
-        ...(Siege.rallied(run).includes(pad) ? ['rallied'] : []), ...(trainable(run, tower) ? ['training ready'] : [])]
+        ...(rallied ? ['rallied'] : []), ...(trainable(run, tower) ? ['training ready'] : [])]
       return 'Site ' + (pad + 1) + '. ' + notes.join(', ')
     }
 
@@ -453,8 +454,9 @@ const SiegeScreen = (() => {
         const chip = button('siege-chip', () => tapSite(pad), SiegeArt.icon(tower.unit))
         chip.title = Forces.units[tower.unit].name
         bind(run => {
-          mark(chip, 'aria-label', siteLabel(run, pad))
-          mark(chip, 'data-rallied', Siege.rallied(run).includes(pad) ? '' : null)
+          const rallied = Command.inRing(run, Siege.kit(run), pad)
+          mark(chip, 'aria-label', siteLabel(run, pad, rallied))
+          mark(chip, 'data-rallied', rallied ? '' : null)
           mark(chip, 'data-trainable', trainable(run, run.game.towers[pad]) ? '' : null)
         })
         row.append(offer(chip))
@@ -583,9 +585,7 @@ const SiegeScreen = (() => {
       let covered = false
       const node = button('siege-tool siege-summon', () => covered || walk(pads[pad][0], pads[pad][1] + 34))
       bind(run => {
-        const [x, y] = destination(run)
-        // Stand-in squads on every site, because an empty one can be covered too.
-        covered = Siege.rallied({ ...run, hero: { x, y }, game: { ...run.game, towers: pads.map(() => ({})) } }).includes(pad)
+        covered = Command.inRing(run, Siege.kit(run), pad, destination(run))
         write(node, !covered ? 'Send hero here' : !run.hero.target ? 'In your ring' : run.paused ? 'Move queued' : 'Hero on the way')
         mark(node, 'aria-disabled', covered ? 'true' : null)
       })
@@ -876,9 +876,10 @@ const SiegeScreen = (() => {
       const planning = ['ready', 'paused'].includes(moment(run))
       const next = scene(run) === 'command' && game.gold >= Forces.units[recruit].cost ? openSite(run) : null
       const glow = game.towers.some(Boolean) ? '' : 'first'
+      const kit = Siege.kit(run)
       sites.forEach((site, pad) => {
         const tower = game.towers[pad]
-        mark(site, 'aria-label', siteLabel(run, pad))
+        mark(site, 'aria-label', siteLabel(run, pad, Command.inRing(run, kit, pad)))
         mark(site, 'aria-pressed', selected === pad)
         mark(site, 'data-suggest', pad === next ? glow : null)
         mark(site, 'data-trainable', tower && planning && trainable(run, tower) ? '' : null)
@@ -893,7 +894,7 @@ const SiegeScreen = (() => {
     function showNote(run, now) {
       let text = '', big = false
       if (preview) {
-        const squads = squadsNear(run, preview.x, preview.y)
+        const squads = squadsNear(run, [preview.x, preview.y])
         text = squads ? 'Release to rally ' + plural(squads, 'squad') : 'Release to move here'
       } else if (now < toast.until) ({ text, big } = toast)
       else if (moment(run) === 'paused') text = pausedText(run)
@@ -1040,7 +1041,9 @@ const SiegeScreen = (() => {
         dragged = true
         board.setPointerCapture(event.pointerId)
       }
-      preview = spot(event, event.pointerType === 'touch' ? 34 : 0)
+      const { x, y } = spot(event, event.pointerType === 'touch' ? 34 : 0)
+      const [left, top] = Drill.destination(x, y)
+      preview = { x: left, y: top }
       stale = true
     }
     board.onpointerup = event => {

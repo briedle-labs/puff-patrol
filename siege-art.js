@@ -586,8 +586,7 @@ const SiegeArt = (() => {
       const { pads } = Game.sector(state)
       const { x, y } = hero
       const { ring, strike } = kit
-      // Siege.canBarrage also rearms the weapon, and drawing must not change the game.
-      const armed = queued || !!strike && Siege.engine(run.mode).strikeCount(state, hero) > 0
+      const armed = queued || Siege.canBarrage(run)
       const live = state.phase === 'running' && !run.paused
 
       if (ufo?.status === 'incoming' || ufo?.status === 'flying') drawSkyCorridor(c, ufo)
@@ -629,10 +628,7 @@ const SiegeArt = (() => {
       }
 
       if (preview) {
-        // Give the order to a stand-in to see where the hero would really stop.
-        const scout = { hero: {} }
-        Drill.command(scout, preview.x, preview.y)
-        const [px, py] = scout.hero.target
+        const { x: px, y: py } = preview
         c.save()
         c.globalAlpha = .42
         c.setLineDash([4, 7])

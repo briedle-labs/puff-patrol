@@ -123,18 +123,17 @@ const Command = (() => {
     return k
   }
 
-  function inRing(run, k, x, y) {
-    return Math.hypot(x - run.hero.x, y - run.hero.y) <= k.ring
+  function inRing(run, k, pad, [x, y] = [run.hero.x, run.hero.y]) {
+    const [padX, padY] = Engine.sector(run.game).pads[pad]
+    return Math.hypot(padX - x, padY - y) <= k.ring
   }
 
-  function rallied(run, k = kit(run)) {
-    const pads = Engine.sector(run.game).pads
-    return run.game.towers.flatMap((tower, pad) => tower && inRing(run, k, ...pads[pad]) ? [pad] : [])
+  function rallied(run, k = kit(run), spot) {
+    return run.game.towers.flatMap((tower, pad) => tower && inRing(run, k, pad, spot) ? [pad] : [])
   }
 
   function boost(run, k, pad) {
-    const pads = Engine.sector(run.game).pads
-    return Math.max(inRing(run, k, ...pads[pad]) ? k.local : 1, k.global)
+    return Math.max(inRing(run, k, pad) ? k.local : 1, k.global)
   }
 
   function ready(run) {
@@ -368,7 +367,7 @@ const Command = (() => {
 
   return {
     board, deploy, limits, towers, waves, ranks, skills, tiers,
-    create, step, order, canRecord, choose, retry, takeOver, pending, chosen, outfit, kit, rallied, boost, ready, reach, over, result,
+    create, step, order, canRecord, choose, retry, takeOver, pending, chosen, outfit, kit, inRing, rallied, boost, ready, reach, over, result,
     unlocked, arm, walk, barrage, battle,
     simulate, encode, decode, examples
   }
