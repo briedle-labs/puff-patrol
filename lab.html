@@ -46,6 +46,7 @@
     </div>
 
     <nav class="topNav" aria-label="Campaign">
+      <a class="button missionsLink" href="missions.html" aria-label="Missions" title="New missions"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7.5 10.5a4.5 4.5 0 0 1 9 0"/><ellipse cx="12" cy="12.5" rx="10" ry="3.5"/><path d="M8 18.5l-1 2.5M16 18.5l1 2.5"/></svg><span>Missions</span></a>
       <a class="button fullGame" href="index.html"><span aria-hidden="true">▶</span> Campaign</a>
     </nav>
   </header>
@@ -106,6 +107,12 @@
           <output id="callout" class="callout" aria-live="polite"></output>
           <output id="toast" class="toast" aria-live="polite"></output>
         </div>
+      </div>
+
+      <div id="aimDock" class="aimDock" role="group" aria-labelledby="aimTitle" hidden>
+        <div class="aimHead"><span id="aimTitle">Aims at</span><kbd aria-hidden="true">T</kbd></div>
+        <div id="aimPicker" class="aimPicker"></div>
+        <p id="aimNote" class="aimNote"></p>
       </div>
 
       <div class="replayDeck" aria-label="Replay and takeover controls">
@@ -252,7 +259,7 @@
         <div class="setupCard">
           <h2>Bounded defense search</h2>
           <p id="searchScopeNote" class="scopeNote">
-            Try every affordable one- and two-tower setup, plus single changes to your defense. The wave, budget, soldier and orders stay the same.
+            Try every affordable one- and two-tower setup, plus single changes to your defense. The wave, budget, soldier, orders and each pad's aim stay the same.
           </p>
           <div class="searchButtons">
             <button id="searchRunBtn" class="primary" type="button">Find best defense</button>
@@ -300,6 +307,7 @@
 
   <footer class="labFooter" aria-label="More pages">
     <a href="index.html">Campaign</a>
+    <a href="missions.html">Missions</a>
     <a href="build.html">Cannon Lab</a>
     <a href="hero.html">Hero Drill</a>
   </footer>

@@ -88,7 +88,8 @@ const LabSearch = (() => {
   }
 
   function plans(scenario) {
-    lab.create(scenario)
+    const held = new Map(lab.create(scenario).scenario.towers.filter(t => t.target).map(t => [t.pad, t.target]))
+    const hold = towers => towers.map(t => held.has(t.pad) ? { ...t, target: held.get(t.pad) } : t)
     const empty = lab.create({ ...scenario, towers: [], actions: [] })
     lab.step(empty)
     const pads = engine.sector(empty.game).pads.length
@@ -114,7 +115,7 @@ const LabSearch = (() => {
       .filter(towers => !seen.has(key(towers)) && seen.add(key(towers)))
       .map(towers => ({ towers, score: estimate(towers), spent: cost(towers) }))
       .sort((a, b) => b.score - a.score || a.spent - b.spent).map(p => p.towers)
-    return [original, ...rank(edits), ...rank(pairs)]
+    return [original, ...rank(edits), ...rank(pairs)].map(hold)
   }
 
   function find(scenario, { limit = 250 } = {}) {

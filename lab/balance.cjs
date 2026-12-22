@@ -136,7 +136,7 @@ function compare(base, head, note = null) {
   if (base?.errors.length) lines.push('', 'The base could not run everything, so those rows have no comparison:', ...base.errors.map(e => '- ' + e))
   const replayable = [...changed, ...(base ? [] : unmatched)].filter(row => row.hash)
   if (replayable.length) lines.push('', 'Replay in the Lab by opening `lab.html` with the hash:', ...replayable.map(row => `- ${row.title}: \`lab.html${row.hash}\``))
-  if (base && !changed.length && !head.errors.length) lines.push('', 'No outcome changed.')
+  if (base && !base.errors.length && !unmatched.length && !changed.length && !head.errors.length) lines.push('', 'No outcome changed.')
   if (changed.length) lines.push('', `**${changed.length} outcome${changed.length > 1 ? 's' : ''} changed.**`, '', note
     ? '> Balance: ' + note
     : 'If this is intended, add a line starting with `Balance:` to the pull request description that explains it. Otherwise restore these outcomes.')

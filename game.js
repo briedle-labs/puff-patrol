@@ -209,6 +209,20 @@ const Game = (() => {
     return true
   }
 
+  const priorities = {
+    first: ships => ships,
+    last: ships => ships.reverse(),
+    weakest: ships => ships.sort((a, b) => a.hp - b.hp)
+  }
+
+  function aim(s, pad, priority) {
+    const tower = canEdit(s, pad) && s.towers[pad]
+    if (!tower || typeof priority !== 'string' || !Object.hasOwn(priorities, priority)) return false
+    if (priority === 'first') delete tower.target
+    else tower.target = priority
+    return true
+  }
+
   function sell(s, pad) {
     if (!canEdit(s, pad) || !s.towers[pad]) return false
     s.gold += stats(s.towers[pad]).sell
@@ -309,7 +323,7 @@ const Game = (() => {
     return Math.round(s.weapon.damage * scale)
   }
 
-  function hit(s, enemy, shot, events) {
+  function hit(s, enemy, shot, events, pad) {
     const spec = rules.enemies[enemy.type]
     let damage = shot === s.weapon ? strikePower(s) : shot.damage
     if (enemy.chill > 0 && s.tech.includes('shatter')) damage *= 1 + tech.shatter.extraDamage
@@ -344,7 +358,7 @@ const Game = (() => {
     s.pops++
     if (s.blitz) blitzRules.kill(s.blitz)
     s.gold += rules.enemies[type].gold
-    events.push({ kind: 'pop', type, x, y })
+    events.push({ kind: 'pop', type, x, y, pad })
     if (spec.hatch) launchEscorts(s,enemy,'drone',spec.hatch)
   }
 
@@ -408,21 +422,32 @@ const Game = (() => {
     return events
   }
 
-  function fire(s, pad, tower, events) {
+  function sight(s, pad, shot) {
+    const { target } = s.towers[pad]
     const [x, y] = sector(s).pads[pad]
+    const count = shot.targets || 1
+    let ships
+    for (const enemy of s.enemies) {
+      if (!within(enemy, x, y, shot.range)) continue
+      ships ??= []
+      ships.push(enemy)
+      if (!target && ships.length >= count) break
+    }
+    return ships && target ? priorities[target](ships).slice(0, count) : ships
+  }
+
+  function aimedAt(s, pad) {
+    const tower = s.towers[pad]
+    return tower && sight(s, pad, shots.get(tower) || stats(tower, s)) || []
+  }
+
+  function fire(s, pad, tower, events) {
     let shot = shots.get(tower)
     if (!shot) {
       shot = stats(tower, s)
       shots.set(tower, shot)
     }
-    const radius = shot.range
-    let targets
-    for (const enemy of s.enemies) {
-      if (!within(enemy, x, y, radius)) continue
-      targets ??= []
-      targets.push(enemy)
-      if (targets.length >= (shot.targets || 1)) break
-    }
+    let targets = sight(s, pad, shot)
     if (!targets) return
     const first = targets[0]
     if (shot.chillRadius) {
@@ -451,7 +476,7 @@ const Game = (() => {
         events.push({ kind: 'shot', pad, x, y, from, radius: shot.splash || shot.chillRadius })
         if (shot.chain) from = { x, y }
       }
-      hit(s, enemy, shot, events)
+      hit(s, enemy, shot, events, pad)
     }
     recordShot(s, before, first, events)
   }
@@ -536,7 +561,7 @@ const Game = (() => {
     return events
   }
 
-  return { newGame, blitz, kit, sector, fleet, start, continueEndless, wavePlan, build, upgrade, evolve, unlocked, sell, stats,
+  return { newGame, blitz, kit, sector, fleet, start, continueEndless, wavePlan, build, upgrade, evolve, aim, aimedAt, priorities: Object.keys(priorities), unlocked, sell, stats,
     offer, discover, batteryCharge, strikePower, strikeTarget, strikeCount, strikeTargets, strike, swarmBonus, attack, tick }
 })()
 

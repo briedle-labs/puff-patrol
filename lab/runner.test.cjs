@@ -41,6 +41,25 @@ test('a scenario is a fresh normal Vega wave and the preset is the hero drill', 
   assert.throws(() => Lab.scenario(31), /wave from 1 to 30/)
 })
 
+test('target practice gives each priority a wave only it can hold at the same price', () => {
+  for (const [wave, budget, shields] of [[8, 180, [0, 20, 10]], [6, 345, [17, 14, 20]], [9, 345, [20, 14, 17]]]) {
+    const scenario = Lab.decode('#aim=' + wave)
+    assert.deepEqual(scenario.groups, Game.wavePlan(wave, 'vega'))
+    assert.equal(scenario.budget, budget)
+    assert.equal(scenario.towers.length, 1)
+    assert.equal(Lab.run(scenario).perfect, false)
+    const tower = scenario.towers[0]
+    const scores = ['first', 'last', 'weakest'].map(target => {
+      const setup = { ...scenario, towers: [{ ...tower, target }] }
+      const result = Lab.run(Lab.decode(Lab.encode(setup)))
+      assert.equal(result.spent, budget)
+      return result.shields
+    })
+    assert.deepEqual(scores, shields)
+  }
+  for (const junk of ['#aim=0', '#aim=12', '#aim=8extra']) assert.throws(() => Lab.decode(junk))
+})
+
 test('the preset replays the hero drill frame for frame, idle, early and late', () => {
   for (const [frame, outcome] of [[null, 'leaked'], [0, 'perfect'], [20 * 60, 'leaked']]) {
     const scenario = Lab.preset()
