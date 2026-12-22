@@ -135,6 +135,25 @@ test('undo steps back through accepted plans, including after a reload', () => {
   assert.equal(session.run.game.phase,'running')
 })
 
+test('one undo takes back a whole walk, leaving the previous build in place', () => {
+  for (const mode of Object.keys(Forces.modes)) {
+    const disk = memory()
+    const session = SiegeSave.open(mode,disk)
+    accept(session,build(2))
+    const built = view(session.run)
+    for (let i = 1; i <= 10; i++) accept(session,{ kind:'move', x:200 + i * 20, y:260 + i * 6 })
+    assert.equal(session.order({ kind:'move', x:-5, y:260 }),false)
+    assert.equal(JSON.parse([...disk.data.values()][0]).plan.length,2)
+    const reopened = SiegeSave.open(mode,disk)
+    assert.deepEqual(view(reopened.run).hero,[400,320])
+    assert.equal(reopened.run.hero.target,null)
+    assert.equal(reopened.undo(),true)
+    assert.deepEqual(view(reopened.run),built)
+    assert.equal(reopened.undo(),true)
+    assert.equal(reopened.canUndo(),false)
+  }
+})
+
 test('promotions and doctrines carry over, and a retry takes back only the new choice', () => {
   const disk = memory()
   const session = SiegeSave.open('standard',disk)
@@ -150,8 +169,10 @@ test('promotions and doctrines carry over, and a retry takes back only the new c
   assert.deepEqual(view(reopened.run),view(session.run))
   assert.deepEqual(Siege.kit(reopened.run),Siege.kit(session.run))
   assert.deepEqual(reopened.run.skills,['signals','order'])
+  assert.equal(reopened.run.game.weapon.radius,Siege.kit(reopened.run).strike.radius)
   reopened.retry()
   assert.deepEqual(reopened.run.skills,['signals'])
+  assert.equal(reopened.run.game.weapon.radius,Siege.kit(reopened.run).strike.radius)
   assert.deepEqual(Siege.choices(reopened.run),Command.tiers[1])
 })
 

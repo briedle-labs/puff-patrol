@@ -56,8 +56,8 @@ const Siege = (() => {
   }
 
   function canBarrage(run) {
-    const { strike } = Officer.arm(run, kit(run))
-    return !!strike && !run.queued && engine(run.mode).strikeCount(run.game, run.hero) > 0
+    const { strike } = kit(run)
+    return !!strike && !run.queued && engine(run.mode).strikeCount({ ...run.game, weapon: strike }, run.hero) > 0
   }
 
   function airborne({ ufo }) {
@@ -106,6 +106,7 @@ const Siege = (() => {
     skill(run, { id }) {
       if (!choices(run).includes(id)) return false
       run.skills.push(id)
+      Officer.arm(run, kit(run))
       return true
     },
     tech(run, { id }) {
@@ -123,6 +124,7 @@ const Siege = (() => {
       const { wave, hp } = forces.flyover
       run.frame = 0
       run.ufo = game.wave === wave ? { ...Raid.position(0), hp, maxHp: hp, status: 'incoming' } : null
+      Officer.arm(run, kit(run))
       return true
     },
     pause(run) {
@@ -195,7 +197,9 @@ const Siege = (() => {
     const events = run.queued ? Officer.barrage(run, k, combat) : []
     run.queued = false
     Officer.walk(hero, k.speed)
+    const { rank } = run
     events.push(...fly(run), ...Officer.battle(run, k, combat, (...fired) => divert(run, ...fired)))
+    if (run.rank !== rank) Officer.arm(run, kit(run))
     run.frame++
     if (game.phase !== 'running') events.push(...finish(run))
     return events

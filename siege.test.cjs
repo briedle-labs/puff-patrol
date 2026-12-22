@@ -208,6 +208,17 @@ test('squads near the hero fire faster and only their kills earn merit', () => {
   assert.equal(away.merit, 0)
 })
 
+test('a promotion updates barrage reach before anyone checks for targets', () => {
+  const run = Siege.create()
+  accept(run, build(2), train(2, 'demolition'), { kind: 'start' })
+  until(run, r => r.rank === 1)
+  assert.equal(run.game.weapon.radius, Siege.kit(run).strike.radius)
+  until(run, r => Siege.engine(r.mode).strikeCount(r.game, r.hero) > 0)
+  Object.freeze(run.game.weapon)
+  Object.freeze(run.game)
+  assert.equal(Siege.canBarrage(run), true)
+})
+
 test('merit promotes the hero, who picks one doctrine and then one rally order', () => {
   const run = before(3)
   accept(run, ...everywhere.map(build), { kind: 'start' })

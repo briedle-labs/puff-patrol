@@ -2,7 +2,7 @@ const SiegeSave = (() => {
   const node = typeof module !== 'undefined'
   const campaign = node ? require('./siege.js') : Siege
   const forces = node ? require('./forces.js') : Forces
-  const { board, ranks } = node ? require('./command.js') : Command
+  const { board, ranks, arm } = node ? require('./command.js') : Command
 
   const counters = ['wave','gold','lives','pops','charge','strikes','totalDamage','waveDamage','bestShot','waveBest']
   const planning = {
@@ -54,6 +54,7 @@ const SiegeSave = (() => {
       game.towers[pad] = { unit, type, level, cooldown:0 }
       if (target !== undefined && !campaign.order(run,{ kind:'aim', pad, id:target })) return null
     }
+    arm(run,campaign.kit(run))
     if (game.wave === forces.waves.length) game.phase = 'won'
     return run
   }
@@ -63,11 +64,20 @@ const SiegeSave = (() => {
     return Object.fromEntries(['kind',...planning[action.kind]].map(field => [field,action[field]]))
   }
 
+  function record(plan, action) {
+    if (action.kind === 'move' && plan.at(-1)?.kind === 'move') plan[plan.length - 1] = action
+    else plan.push(action)
+  }
+
   function replay(mode, saved, orders) {
     const run = restore(mode,saved)
     if (!run) return null
     const start = snapshot(run)
-    const plan = orders.map(planned).filter(action => action && campaign.order(run,action))
+    const plan = []
+    for (const raw of orders) {
+      const action = planned(raw)
+      if (action && campaign.order(run,action)) record(plan,action)
+    }
     return { run, start, plan }
   }
 
@@ -103,7 +113,7 @@ const SiegeSave = (() => {
       const edit = state.run.game.phase === 'ready' && planned(action)
       if (!campaign.order(state.run,action)) return false
       if (edit) {
-        state.plan.push(edit)
+        record(state.plan,edit)
         save()
       }
       return true
