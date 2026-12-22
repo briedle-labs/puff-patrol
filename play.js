@@ -11,7 +11,7 @@ const aims = {
 const repo = 'https://github.com/briedle-labs/saucer-siege'
 let progress
 let saved
-let state = openGame()
+let state = experimentalMode ? null : openGame()
 const changes = []
 let selected = null
 let choice = null
@@ -60,7 +60,7 @@ function enableAudio(event) {
     if (audio.state === 'suspended') audio.resume()
   }
 }
-document.addEventListener('pointerdown', enableAudio)
+if (!experimentalMode) document.addEventListener('pointerdown', enableAudio)
 
 function toast(message) {
   clearTimeout(toastTimer)
@@ -519,10 +519,10 @@ byId('help').onclick = () => state.blitz ? pauseBlitz() : howToPlay()
 byId('remix').onclick = () => workshop()
 modal.oncancel = e => { if (ended()) e.preventDefault() }
 modal.onclose = requestDraw
-document.addEventListener('visibilitychange', () => {
+if (!experimentalMode) document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.phase === 'running' && !modal.open) pause()
 })
-document.addEventListener('keydown', event => {
+if (!experimentalMode) document.addEventListener('keydown', event => {
   if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return
   if (ended() && !modal.open) return
   enableAudio()
@@ -701,8 +701,10 @@ function frame(now) {
   else last = null
 }
 
-new ResizeObserver(() => {
-  resizing = true
-  requestDraw()
-}).observe(byId('board'))
-setup()
+if (!experimentalMode) {
+  new ResizeObserver(() => {
+    resizing = true
+    requestDraw()
+  }).observe(byId('board'))
+  setup()
+}

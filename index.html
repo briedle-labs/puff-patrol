@@ -14,6 +14,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <link rel="icon" href="data:,">
+  <script src="experimental.js"></script>
   <link rel="stylesheet" href="style.css">
   <script defer src="rules.js"></script>
   <script defer src="remix.js"></script>
@@ -35,6 +36,14 @@
   <script defer src="blitz-ui.js"></script>
   <script defer src="campaign.js"></script>
   <script defer src="guide.js"></script>
+  <script defer src="hero.js"></script>
+  <script defer src="command.js"></script>
+  <script defer src="mothership.js"></script>
+  <script defer src="forces.js"></script>
+  <script defer src="siege.js"></script>
+  <script defer src="siege-save.js"></script>
+  <script defer src="siege-art.js"></script>
+  <script defer src="siege-ui.js"></script>
   <script defer src="play.js"></script>
   <script defer id="downloader" src="download.js"></script>
 </head>
@@ -43,6 +52,10 @@
   <main>
     <header>
       <h1><span id="logo"></span><span class="wordmark">Saucer<span>Siege</span><small>Tower Defense</small></span></h1>
+      <button id="experimental" aria-haspopup="dialog" title="Play the new Experimental campaign">
+        <i></i>
+        <span><small>New <span>10-wave</span> campaign</small><b>Experimental</b></span>
+      </button>
       <div class="hud">
         <span title="Base shields" aria-label="Base shields"><i data-art="heart"></i><b id="lives"></b></span>
         <span title="Credits" aria-label="Credits"><i data-art="coin"></i><b id="gold"></b></span>

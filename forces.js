@@ -10,7 +10,7 @@ const Forces = (() => {
   const units = freeze({
     infantry: {
       name: 'Infantry',
-      text: 'Low-cost rifle squad that holds early bends and fires faster inside the Hero ring.',
+      text: 'Fires a rifle. Train this squad in one of five roles.',
       cost: 40, type: 'dart', level: 1,
       next: ['gunner', 'demolition', 'marksman', 'chemical', 'science'],
       damage: 4, range: 145, interval: 0.5
@@ -18,35 +18,35 @@ const Forces = (() => {
 
     gunner: {
       name: 'Gunner',
-      text: 'Rapid ballistic fire against unarmored ships. Strong inside the Hero ring, weak into heavy armor.',
+      text: 'Rapid fire struggles against armor.',
       cost: 55, type: 'dart', level: 2,
       next: ['nest', 'minigun'],
       damage: 5, range: 155, interval: 0.25
     },
     demolition: {
       name: 'Demolition',
-      text: 'Explosive blast shells that clear packed groups around bends. Slow reload against lone runners.',
+      text: 'Clears tight packs. Reloads slowly.',
       cost: 65, type: 'cannon', level: 2,
       next: ['mortar', 'rocket'],
       damage: 20, range: 160, interval: 1.2, splash: 88
     },
     marksman: {
       name: 'Marksman',
-      text: 'Long-range piercing rifle that ignores armor and reaches across bends. Slow against crowds.',
+      text: 'Picks off armored ships across the bend.',
       cost: 70, type: 'dart', level: 2,
       next: ['sniper', 'railgun'],
       damage: 22, range: 230, interval: 1.15, pierces: true
     },
     chemical: {
       name: 'Chemical',
-      text: 'Short-range incendiary blast that leaves ships burning for 2.5s.',
+      text: 'Sets nearby ships on fire for 2.5s.',
       cost: 60, type: 'cannon', level: 2,
       next: ['flame', 'acid'],
       damage: 8, range: 140, interval: 0.85, splash: 62, burn: 5, ticks: 5
     },
     science: {
       name: 'Science',
-      text: 'Dual-beam disruptor that arcs between two ships and slows both.',
+      text: 'Slows two ships with one shot.',
       cost: 60, type: 'frost', level: 2,
       next: ['cryo', 'tesla'],
       damage: 7, range: 155, interval: 0.7, chain: 2, reach: 100, slow: 0.35, duration: 1.5
@@ -54,62 +54,62 @@ const Forces = (() => {
 
     nest: {
       name: 'MG Nest',
-      text: 'Suppresses 3 ships at once across medium range. Sweeps drones and fast packs.',
+      text: 'Sweeps up fast drones in groups of three.',
       cost: 125, type: 'dart', level: 3, next: [],
       damage: 8, range: 175, interval: 0.3, targets: 3
     },
     minigun: {
       name: 'Minigun',
-      text: 'Rotary cannon with rapid single-target fire. Melts unarmored hulls and barriers.',
+      text: 'Pours fire into a single hull or barrier.',
       cost: 135, type: 'dart', level: 3, next: [],
       damage: 10, range: 150, interval: 0.16
     },
     mortar: {
       name: 'Mortar',
-      text: 'Long-range heavy shell with a wide blast radius across bends.',
+      text: 'Hits a wide area from a distance.',
       cost: 140, type: 'cannon', level: 3, next: [],
       damage: 48, range: 245, interval: 1.6, splash: 125
     },
     rocket: {
       name: 'Rocket',
-      text: 'Armor-piercing warhead with tight splash against heavy ships and escorts.',
+      text: 'Pierces armor and hits nearby escorts.',
       cost: 145, type: 'cannon', level: 3, next: [],
       damage: 66, range: 195, interval: 1.2, splash: 68, pierces: true
     },
     sniper: {
       name: 'Sniper',
-      text: 'Extreme-range piercing rifle that reaches across the rift to pick off priority ships.',
+      text: 'Longest reach. Picks off distant targets.',
       cost: 140, type: 'dart', level: 3, next: [],
       damage: 58, range: 315, interval: 1.05, pierces: true
     },
     railgun: {
       name: 'Railgun',
-      text: 'High-impact piercing slug with peak single-target damage against armor and bosses.',
+      text: 'Heavy hits for bosses and armored ships.',
       cost: 150, type: 'dart', level: 3, next: [],
       damage: 108, range: 235, interval: 1.5, pierces: true
     },
     flame: {
       name: 'Flamethrower',
-      text: 'Close-range napalm blast that coats packs in heavy lingering burn.',
+      text: 'Burns whole packs at close range.',
       cost: 130, type: 'cannon', level: 3, next: [],
       damage: 16, range: 142, interval: 0.6, splash: 86, burn: 9, ticks: 5
     },
     acid: {
       name: 'Acid',
-      text: 'Piercing corrosive burn that leaves targets brittle, taking 35% more damage from all fire.',
+      text: 'Melts armor and makes other shots hit 35% harder.',
       cost: 135, type: 'dart', level: 3, next: [],
       // Mild slow keeps game.js chill active for brittle without overriding Cryo's stronger slow.
       damage: 24, range: 180, interval: 0.85, pierces: true, burn: 11, ticks: 6, slow: 0.18, duration: 3, brittle: 0.35
     },
     cryo: {
       name: 'Cryo',
-      text: 'Wide freezing zone that cuts ship speed by 58% across nearby lanes.',
+      text: 'Slows a whole pack by 58%.',
       cost: 125, type: 'frost', level: 3, next: [],
       damage: 22, range: 175, interval: 0.8, slow: 0.58, duration: 2.4, chillRadius: 118
     },
     tesla: {
       name: 'Tesla',
-      text: 'High-voltage arc that jumps across up to 5 spread-out ships.',
+      text: 'Arcs between scattered ships.',
       cost: 145, type: 'storm', level: 3, next: [],
       damage: 24, range: 175, interval: 0.65, chain: 5, reach: 145
     }
@@ -160,11 +160,11 @@ const Forces = (() => {
   const modes = freeze({
     standard: {
       name: 'Standard',
-      text: 'Steady funding and clear wave pacing. Rewards planned formations and upgrades without frantic play.'
+      text: 'More credits. A good plan can hold while you watch.'
     },
     veteran: {
       name: 'Veteran',
-      text: 'Tighter budget, tougher hulls, and heavier escorts. Rewards active rallies, targeting, and timed barrages.'
+      text: 'Fewer credits. Time your barrages against tougher fleets.'
     }
   })
 
@@ -173,8 +173,8 @@ const Forces = (() => {
     { name: 'Speeder Raid', text: 'Fast raiders slip past slow reloads. Watch which corners give the longest firing window.' },
     { name: 'Armored Column', text: 'Bulwarks soak light hits with thick plating. Check how each specialization handles armor.' },
     { name: 'Brood and Medics', text: 'Carriers split into fast drones while Menders patch nearby hulls. Target priorities matter here.' },
-    { name: 'Shield Captain', text: 'A single-barrier flagship leads the assault. Clearing wave 5 awards an advanced training grant and unlocks tier-3 capstones.' },
-    { name: 'Warp Skirmish', text: 'Blinks jump forward along the rift behind armored escorts. Guard the rear bends and promote a capstone.' },
+    { name: 'Shield Captain', text: 'The Captain raises a barrier at half health. Win a training grant and unlock your final upgrades.' },
+    { name: 'Warp Skirmish', text: 'Blinks jump past your first line. Train a squad or cover the next bend.' },
     { name: 'Research Flyover', text: 'The research ship is optional. Divert fire for alien tech, but watch for Blinks between the Carriers.' },
     { name: 'Iron Phalanx', text: 'Reavers sprint at half health beside armored ships and Menders. Keep watch on wounded chargers.' },
     { name: 'Twin Blitz', text: 'Warping flankers, charging Reavers, and drone carriers test your full line before the flagship.' },
