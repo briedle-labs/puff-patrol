@@ -27,7 +27,8 @@ SIZES = [(844, 390), (667, 375), (568, 320), (740, 360), (1024, 512),
 def capture(page: Page, name: str) -> None:
     """Keep the action log, visible counters and matching screenshot together."""
     page.screenshot(path=out / f"{name}.png")
-    log(name, hud=page.locator(".hud").inner_text().splitlines())
+    hud = page.locator(".siege-hud" if page.locator(".siege-hud").count() else ".hud")
+    log(name, hud=hud.inner_text().splitlines())
 
 
 def log(action: str, **observations) -> None:
@@ -286,6 +287,14 @@ def offline(page: Page) -> None:
     page.goto(file.as_uri())
     doctor(page)
     expect(page.locator("#download")).to_have_count(0)
+    tap(page, "#experimental")
+    tap(page, '.campaignCard[data-mode="veteran"]')
+    start_veteran(page)
+    tap(page, GO)
+    expect(page.locator(".siege-hero h3")).to_contain_text(re.compile(r"[1-9]\d* of \d+ merit"), timeout=20000)
+    capture(page, "offline-veteran")
+    return_to_classic(page)
+    doctor(page)
     tap(page, "#cannon")
     tap(page, "#pad0")
     tap(page, "#speed")
@@ -1112,6 +1121,172 @@ def ember(page: Page) -> None:
                   (7,"frost"), (8,"storm"), (9,"storm"), (3,"dart"), (4,"dart")])
 
 
+GO = ".siege-actions .siege-go"
+
+
+def siege_site(pad: int) -> str:
+    return f'.siege-pad[data-pad="{pad}"]'
+
+
+def siege_card(name: str) -> str:
+    return f'.siege-card:has(b:text-is("{name}"))'
+
+
+def train(page: Page, pad: int, unit: str) -> bool:
+    """Open a site and buy one step. Return False while it is locked or too expensive."""
+    site = page.locator(siege_site(pad))
+    if site.get_attribute("aria-pressed") != "true":
+        tap(page, siege_site(pad))
+    expect(site).to_have_attribute("aria-pressed", "true")
+    if page.locator(siege_card(unit)).get_attribute("aria-disabled"):
+        return False
+    tap(page, siege_card(unit))
+    expect(site).to_have_accessible_name(re.compile(rf"^Site {pad+1}\. {unit}\b"))
+    return True
+
+
+def start_veteran(page: Page) -> None:
+    """Expect an untouched Veteran campaign and recruit its first squad."""
+    expect(page.locator(".siege-mode")).to_have_text("Veteran")
+    expect(page.locator(".siege-wave b")).to_have_text("Wave 1/10")
+    expect(page.get_by_role("button", name=re.compile(r"^Site \d+\. Empty$"))).to_have_count(10)
+    assert train(page, 0, "Infantry")
+    tap(page, ".siege-close")
+
+
+def return_to_classic(page: Page) -> None:
+    tap(page, ".siege-more")
+    tap(page, '.siege-menu a[href="?campaign=classic"]')
+    expect(page.locator("#board")).to_be_visible()
+
+
+def experimental(page: Page) -> None:
+    """Win Standard on a phone screen while Classic and Veteran keep their own saves."""
+    page.set_viewport_size(dict(width=390, height=844))
+    tap(page, "#dart")
+    tap(page, "#pad1")
+    classic_credits = page.locator("#gold").inner_text()
+    tap(page, "#experimental")
+    expect(page.locator(".campaignCard")).to_have_count(2)
+    expect(page.locator("#classicNote")).to_contain_text("Classic saved at wave 1")
+    capture(page, "campaigns")
+    tap(page, '.campaignCard[data-mode="standard"]')
+    expect(page.locator(".siege-mode")).to_have_text("Standard")
+    plan_first_wave(page)
+    win_standard(page)
+
+    shields = page.locator(".siege-shields b").inner_text()
+    log("reload-after-victory", shields=shields)
+    page.reload()
+    expect(page.locator(".siege-result")).to_contain_text("Vega Rift is safe")
+    expect(page.locator(".siege-shields b")).to_have_text(shields)
+    tap(page, '.siege-panel a[href="?campaign=veteran"]')
+    start_veteran(page)
+    return_to_classic(page)
+    expect(page.locator("#gold")).to_have_text(classic_credits)
+    expect(page.locator("#pad1")).to_have_accessible_name("Pulse, level 1 site 2")
+    tap(page, "#experimental")
+    expect(page.locator('.campaignCard[data-mode="standard"]')).to_contain_text("Cleared")
+    expect(page.locator('.campaignCard[data-mode="veteran"]')).to_contain_text("Resume wave 1")
+    capture(page, "three-saves")
+
+
+def plan_first_wave(page: Page) -> None:
+    """Undo a purchase, queue a move during a pause and reload back to the launch plan."""
+    go, gold = page.locator(GO), page.locator(".siege-gold b")
+    site = page.locator(siege_site(2))
+    weakest = page.get_by_role("group", name="Target priority").get_by_role("button", name="Weakest")
+    expect(page.locator(".siege-wave b")).to_have_text("Wave 1/10")
+    assert train(page, 2, "Infantry")
+    rallied = re.compile(r"^Site 3\. Infantry, rallied\b")
+    expect(site).to_have_accessible_name(rallied)
+    weakest.tap()
+    expect(weakest).to_have_attribute("aria-pressed", "true")
+    recruited = gold.inner_text()
+    assert train(page, 2, "Demolition")
+    tap(page, ".siege-undo")
+    expect(site).to_have_accessible_name(rallied)
+    expect(gold).to_have_text(recruited)
+    assert train(page, 2, "Demolition")
+    planned = gold.inner_text()
+    capture(page, "trained")
+
+    tap(page, GO)
+    expect(go).to_have_attribute("data-step", "running")
+    tap(page, GO)
+    expect(go).to_have_attribute("data-step", "paused")
+    # This open ground is outside the starting ring and within reach of site 6.
+    board = page.locator(".siege-board")
+    box = board.bounding_box()
+    log("tap-ground", x=435, y=290)
+    board.tap(position=dict(x=box["width"]*435/900, y=box["height"]*290/576))
+    expect(page.locator(".siege-note")).to_contain_text("move queued")
+    tap(page, siege_site(5))
+    expect(page.get_by_role("button", name="Move queued")).to_be_visible()
+    tap(page, ".siege-close")
+    for w, h in [(320,568), (568,320), (390,844)]:
+        page.set_viewport_size(dict(width=w, height=h))
+        for key in (GO, ".siege-pace", ".siege-power", ".siege-more"):
+            expect(page.locator(key)).to_be_in_viewport(ratio=.99)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), w
+        capture(page, f"queued-move-{w}")
+
+    log("reload-during-pause")
+    page.reload()
+    expect(go).to_have_attribute("data-step", "ready")
+    expect(page.locator(".siege-wave b")).to_have_text("Wave 1/10")
+    expect(gold).to_have_text(planned)
+    tap(page, siege_site(5))
+    expect(page.get_by_role("button", name="Send hero here")).to_be_visible()
+    tap(page, siege_site(2))
+    expect(site).to_have_accessible_name("Site 3. Demolition, rallied")
+    expect(weakest).to_have_attribute("aria-pressed", "true")
+    tap(page, ".siege-close")
+
+
+def win_standard(page: Page) -> None:
+    """Spend earned credits in order, intercept the UFO and beat both bosses."""
+    go = page.locator(GO)
+    orders = [(1,"Infantry"), (1,"Science"), (0,"Infantry"), (0,"Gunner"), (5,"Infantry"), (5,"Marksman"),
+              (2,"Mortar"), (1,"Tesla"), (0,"Minigun"), (5,"Sniper")]
+    choices = ["Signals", "Rally point", "Cryo Shells"]
+    bosses = {5:"Shield Captain", 10:"Rift Titan"}
+    tap(page, ".siege-pace")
+    tap(page, ".siege-pace")
+    expect(page.locator(".siege-pace")).to_have_text("3×")
+    for wave in range(1, 11):
+        expect(page.locator(".siege-wave b")).to_have_text(f"Wave {wave}/10")
+        expect(go).to_be_enabled()
+        for name in choices.copy():
+            if page.locator(siege_card(name)).is_visible():
+                tap(page, siege_card(name))
+                expect(page.locator(siege_card(name))).to_be_hidden()
+                choices.remove(name)
+        while orders and train(page, *orders[0]):
+            orders.pop(0)
+        if page.locator(".siege-close").is_visible():
+            tap(page, ".siege-close")
+        tap(page, GO)
+        expect(go).to_have_attribute("data-step", "running")
+        if wave == 7:
+            tap(page, ".siege-call")
+            expect(page.locator(".siege-call")).to_contain_text("Stand down")
+            expect(page.locator(siege_card("Cryo Shells"))).to_be_visible(timeout=40000)
+            capture(page, "alien-tech")
+        if wave in bosses:
+            expect(page.locator(".siege-threat b")).to_have_text(bosses[wave], timeout=30000)
+            capture(page, f"siege-boss-{wave}")
+        expect(go).not_to_have_attribute("data-step", "running", timeout=60000)
+        expect(go).to_have_attribute("data-step", "won" if wave == 10 else "ready")
+        log("wave-cleared", wave=wave, hud=page.locator(".siege-hud").inner_text().splitlines())
+        if wave == 1:
+            expect(page.locator(".siege-hero h3")).not_to_contain_text("Private")
+    assert not choices, choices
+    expect(page.locator(siege_site(2))).to_have_accessible_name(re.compile("Mortar"))
+    expect(page.locator(".siege-result")).to_contain_text("Vega Rift is safe")
+    capture(page, "siege-victory")
+
+
 def scout(page: Page, wave: int) -> None:
     """Inspect the incoming fleet without starting the wave."""
     tap(page,"#fleet")
@@ -1234,7 +1409,7 @@ def run() -> None:
             page.on("download", lambda d: log("download", name=d.suggested_filename))
             try:
                 url = (args.root.resolve() / "index.html").as_uri()
-                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz", "guide", "visibility", "team", "performance") and not args.live:
+                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz", "guide", "visibility", "team", "performance", "experimental") and not args.live:
                     url = local_files(page)
                 page.goto(LIVE if args.live else url)
                 doctor(page)
@@ -1260,7 +1435,7 @@ if __name__ == "__main__":
     journeys = {"layout": layout, "placement": placement, "towers": towers, "offline": offline,
                 "battle": battle, "campaign": campaign, "swarm": swarm,
                 "targeting": targeting, "research": research, "sectors": sectors,
-                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide, "visibility": visibility, "team": team, "performance": performance}
+                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide, "visibility": visibility, "team": team, "performance": performance, "experimental": experimental}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["launch", "doctor", "drive"])
     parser.add_argument("feature", choices=journeys, nargs="?")

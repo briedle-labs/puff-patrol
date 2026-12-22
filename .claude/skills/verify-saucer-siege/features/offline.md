@@ -15,7 +15,7 @@ Preconditions:
 Use a web origin for the first download. Start with the unmodified 150-credit game.
 
 - **Save both copies.** `uv run --script .agents/skills/verify-saucer-siege/control.py drive offline` downloads both files, checks the source link under Edit the code and compares the bytes. The browser should suggest Saucer Siege.html.
-- **Play offline.** `uv run --script .agents/skills/verify-saucer-siege/control.py drive offline` switches off networking, opens the saved HTML, buys a Cannon and reaches wave 2. Check `offline-wave.png`.
+- **Play offline.** `uv run --script .agents/skills/verify-saucer-siege/control.py drive offline` switches off networking, opens the saved HTML, scores a kill in [Veteran](experimental.md), returns to Classic, buys a Cannon and reaches wave 2. Check `offline-veteran.png` and `offline-wave.png`.
 - **Edit the copy.** `uv run --script .agents/skills/verify-saucer-siege/control.py drive offline` changes the starting gold to 500 and buys all four towers. Check 160 credits in `edited.png` and an empty list of offline web requests.
 
 - **Share a setup.** `uv run --script .agents/skills/verify-saucer-siege/control.py drive workshop` uses Loaded, the sliders and a sector selection. Check the five editor sizes, `share.png` and `campaign-intact.png`. In `friend.png`, the new browser should show 500 credits, five shields, a four-kill charge and no inherited towers. The drive opens the displayed link in a fresh context without writing to the system clipboard.

@@ -12,6 +12,7 @@ Use an unmodified game with the starting resources in the [launch instructions](
 | [Play a one-wave score challenge with a friend](blitz.md) | `blitz`, `performance` |
 | [Try a perfect Swarm](swarm.md) | `swarm` |
 | [Scout fleets, choose tech, evolve towers and fight three bosses](campaign.md) | `research`, `campaign` |
+| [Lead a hero through ten Experimental waves and keep every save](experimental.md) | `experimental` |
 | [Switch sectors, face carriers and guard both portals](sectors.md) | `sectors`, `bloom`, `ember` |
 | [Download, edit and share the game](offline.md) | `offline`, `workshop`, `team` |
 
