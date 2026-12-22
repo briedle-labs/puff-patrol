@@ -1321,9 +1321,11 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .siege-army { grid-template-columns: repeat(4, 1fr) }
   .siege-army>* { height: 44px }
   .siege-chip canvas { width: 36px }
-  .siege-enlist:only-child { gap: 6px; padding-inline: 7px }
+  .siege-enlist:only-child { gap: 4px; padding-inline: 5px }
   .siege-enlist:only-child>canvas { width: 32px }
   .siege-enlist:only-child b { font-size: 16px }
+  .siege-enlist:only-child .siege-copy small { display: none }
+  .siege-enlist:only-child .siege-price { flex-shrink: 0; font-size: 15px }
   .siege-squad { grid-template: "name close" auto "stats cycle" auto / minmax(0, 1fr) auto }
   .siege-squad>canvas { display: none }
   .siege-close { height: 32px; justify-self: end }

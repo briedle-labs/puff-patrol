@@ -863,7 +863,7 @@ const SiegeArt = (() => {
         const by = Math.max(4, hero.y - 54 * zoom - s / 2)
         c.drawImage(rankBadge(rank), bx, by, s, s)
       }
-      if (queued) drawPill(c, 'BARRAGE QUEUED', hero.x, hero.y - 76 * zoom, '#2e1a0ee6', warmAmber, '#ffe69c', 11.5)
+      if (queued) drawPill(c, 'QUEUED', hero.x, hero.y - 76 * zoom, '#2e1a0ee6', warmAmber, '#ffe69c', 11.5)
     }
 
     function drawLeg(c, hip, stride) {

@@ -358,11 +358,13 @@ const SiegeScreen = (() => {
       tone(session.run.paused ? 330 : 440, .08, session.run.paused ? .7 : 1.5)
     }
 
+    const weaponName = strike => strike?.air ? 'Air strike' : 'Barrage'
+
     function barrage() {
       if (command({ kind: 'barrage' })) return
       const { run } = session
       const { strike } = Siege.kit(run)
-      if (run.queued) return say('Barrage queued. Resume to fire')
+      if (run.queued) return say(weaponName(strike) + ' queued. Resume to fire')
       if (!strike) return refuse('Barrage unlocks at ' + firstStrike.name)
       const missing = strike.charge - run.game.charge
       refuse(missing > 0 ? plural(missing, 'more kill') + ' to charge' : 'No ships in reach. Walk closer')
@@ -836,7 +838,7 @@ const SiegeScreen = (() => {
         waiting: 'No ships near', breaker: 'Hits barrier', ready: 'Hits ' + engine.strikeCount(run.game, run.hero)
       }
       mark(power, 'data-state', state)
-      write(powerName, strike?.air ? 'Air strike' : 'Barrage')
+      write(powerName, weaponName(strike))
       write(powerNote, notes[state])
       fill(powerFill, strike ? charge / strike.charge : 0)
     }
@@ -886,8 +888,8 @@ const SiegeScreen = (() => {
       })
     }
 
-    function pausedText({ hero, queued }) {
-      const waiting = [hero.target && 'move', queued && 'barrage'].filter(Boolean).join(' and ')
+    function pausedText(run) {
+      const waiting = [run.hero.target && 'move', run.queued && weaponName(Siege.kit(run).strike).toLowerCase()].filter(Boolean).join(' and ')
       return waiting ? 'Paused. Hero ' + waiting + ' queued' : 'Paused. You can still give orders'
     }
 
@@ -948,7 +950,8 @@ const SiegeScreen = (() => {
       },
       barrier() {
         slow = 1.2
-        say(Siege.kit(session.run).strike ? 'Barrier up. Your barrage is charged' : 'Barrier up. Pour on fire', { seconds: 3 })
+        const { strike } = Siege.kit(session.run)
+        say('Barrier up. ' + (strike ? weaponName(strike) + ' charged' : 'Pour on fire'), { seconds: 3 })
         chime(262, 392, 784)
       },
       break() {
