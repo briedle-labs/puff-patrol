@@ -12,10 +12,11 @@ function clipboard(writeText, share) {
 test('the first invite opens the game and both versions lead with play', () => {
   const invite = clipboard()
   for (const remix of [null, {radius:210}]) {
-    const play = invite.home + (remix ? '#remix=vega.500.20.12.210' : '')
+    const play = invite.home + (remix ? '#remix=vega.500.20.12.210' : '?campaign=classic')
     const lab = invite.lab(remix?.radius)
     const [game, team] = invite.messages(play, lab)
     assert.equal(game.url,play)
+    assert.equal(game.label,remix ? 'Play this remix' : 'Play the game')
     assert.doesNotMatch(game.text,/build\.html/)
     assert.equal(team.text.split('\n')[1],play)
     assert.match(team.text,/configure.*Cannon/i)
@@ -27,11 +28,11 @@ test('the first invite opens the game and both versions lead with play', () => {
 test('the phone share sheet gets the playable link first for either invitation', async () => {
   const sent = []
   const invite = clipboard(null, async message => { sent.push(message) })
-  const [game, team] = invite.messages(invite.home,invite.lab())
+  const [game, team] = invite.messages(invite.classic,invite.lab())
   await invite.send(game,assert.fail)
   await invite.send(team,assert.fail)
-  assert.equal(sent[0].url,invite.home)
-  assert.equal(sent[1].text.split('\n')[1],invite.home)
+  assert.equal(sent[0].url,invite.classic)
+  assert.equal(sent[1].text.split('\n')[1],invite.classic)
   assert.ok(sent[1].text.endsWith(invite.lab()))
   assert.equal(sent[1].url,undefined)
 })
