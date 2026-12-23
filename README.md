@@ -1,8 +1,10 @@
 # Saucer Siege
 
-[Play in your browser](https://briedle-labs.github.io/saucer-siege/) · [Play the missions](https://briedle-labs.github.io/saucer-siege/missions.html) · [Saucer Siege Lab](https://briedle-labs.github.io/saucer-siege/lab.html) · [Build together](https://briedle-labs.github.io/saucer-siege/build.html) · [Download source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip)
+[Play in your browser](https://briedle-labs.github.io/saucer-siege/) · [Classic](https://briedle-labs.github.io/saucer-siege/?campaign=classic) · [Play the missions](https://briedle-labs.github.io/saucer-siege/missions.html) · [Saucer Siege Lab](https://briedle-labs.github.io/saucer-siege/lab.html) · [Build together](https://briedle-labs.github.io/saucer-siege/build.html) · [Download source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip)
 
-**Making this with a friend?** Open [the Cannon lab](https://briedle-labs.github.io/saucer-siege/build.html). Try hitting 12 aliens in one shot. **Share** opens with a link to play. Choose **Build together** to include the game first and the Cannon configuration page second. Pick your Cannon, comet trails or a new idea and copy one prompt for Claude Code or Codex. Play your change locally, refine it in the same chat and reply **publish** when you want it live. Invited teammates can [push straight to the game](CONTRIBUTING.md) with Claude Code or the GitHub editor.
+Lead one soldier from Private to General, train your squads and hold Vega Rift for ten waves. The link opens the campaign you last played on that device, and new players start on Standard. On a phone, add it to your Home Screen to play full screen. The Home Screen copy may start its own save.
+
+**Making this with a friend?** Open [the Cannon lab](https://briedle-labs.github.io/saucer-siege/build.html). Try hitting 12 aliens in one shot. In Classic, **Share** opens with a link to play. Choose **Build together** to include the game first and the Cannon configuration page second. Pick your Cannon, comet trails or a new idea and copy one prompt for Claude Code or Codex. Play your change locally, refine it in the same chat and reply **publish** when you want it live. Invited teammates can [push straight to the game](CONTRIBUTING.md) with Claude Code or the GitHub editor.
 
 ## Play a campaign
 
@@ -87,6 +89,8 @@ Press **Blitz** or **B** for today's fleet. It changes at midnight UTC. **Shuffl
 Reloading restarts a Blitz. Pause and choose **Back to campaign** to restore your regular defense.
 
 ## Pick up where you left off
+
+A shared run plays from memory and leaves your own campaign alone. Reload to start it over from the link.
 
 In Experimental, your browser remembers your plan at launch. Reload to try that plan again. Retry returns you to the last cleared wave, before the latest purchases. You can undo planning orders even after reopening a run. Consecutive moves count as one walk.
 
