@@ -1399,6 +1399,8 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .siege-cycle { display: flex }
 }
 @container panel (max-height: 400px) and (max-width: 390px) { .siege-minor { display: none } }
+/* On the shortest panels an offer below the fold would go unseen. */
+@container panel (max-height: 230px) { .siege-contract:not([data-accepted]) { order: -1 } }
 @container dock (max-width: 240px) {
   .siege-army { grid-template-columns: repeat(4, 1fr) }
   .siege-chip canvas { width: 34px }
