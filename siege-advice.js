@@ -104,7 +104,7 @@ const SiegeAdvice = (() => {
     const able = [...new Set(rated.filter(squad => squad.fit >= good).map(({ shot }) => shot.name))]
     const units = able.length ? [] : answers(run, spec, trick)
     const help = able.length
-      ? 'Your ' + both(able.slice(0, 2)) + (able.length > 1 ? ' answer' : ' answers') + ' this, so stay close.'
+      ? 'Your ' + both(able.slice(0, 2)) + (able.length > 1 ? ' handle them. Keep your hero near.' : ' handles them. Keep your hero beside it.')
       : units.length ? either(units.map(id => forces.units[id].name)) + ' answers this.' : ''
     return {
       kind: trick, type, units, weight: count * spec.lives * (1 - fit),
@@ -196,16 +196,27 @@ const SiegeAdvice = (() => {
     return worst ? worst.title + '. ' + worst.text : 'Walk with the lead ships. Squads in your ring fire ' + campaign.kit(run).local + ' times as fast.'
   }
 
+  // How far down the road the hero stands.
+  function along({ mode, game, hero }) {
+    const { engine, length } = road({ mode, game })
+    let best = Infinity, near = 0
+    for (let at = 0; at < length; at += 20) {
+      const { x, y } = engine.locate(game, at)
+      const gap = Math.hypot(x - hero.x, y - hero.y)
+      if (gap < best) [best, near] = [gap, at]
+    }
+    return near
+  }
+
   // A spot by the next bend from which the ring still holds the squad.
   function footprint(run) {
     const { hero, game } = run
-    const { bends, pads, engine, length } = road(run)
+    const { bends, pads } = road(run)
     const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
     const squads = game.towers.flatMap((tower, pad) => tower ? [{ x: pads[pad][0], y: pads[pad][1] }] : [])
     if (!squads.length) return null
     const squad = squads.reduce((a, b) => gap(b, hero) < gap(a, hero) ? b : a)
-    let near = 0
-    for (let at = 0; at < length; at += 20) if (gap(engine.locate(game, at), hero) < gap(engine.locate(game, near), hero)) near = at
+    const near = along(run)
     const ahead = bends.filter(({ at }) => at > near + 40)
     const bend = (ahead.length ? ahead : bends).reduce((a, b) => gap(b, squad) < gap(a, squad) ? b : a)
     const part = Math.min(1, (campaign.kit(run).ring - 12) / gap(bend, squad))
@@ -223,7 +234,7 @@ const SiegeAdvice = (() => {
     const portal = behind.length && road(run).engine.locate(run.game, rift.at)
     const [toX, toY] = portal ? [portal.x, portal.y] : [x, y]
     const gap = pad => Math.hypot(pads[pad][0] - toX, pads[pad][1] - toY)
-    return (behind.length ? behind : open).reduce((a, b) => gap(b) < gap(a) ? b : a)
+    return (behind.length ? behind : open).reduce((a, b) => gap(b) <= gap(a) ? b : a)
   }
 
   // What a squad cost to train, cheapest step first.
@@ -235,7 +246,9 @@ const SiegeAdvice = (() => {
   function goal(run, won) {
     const { medals: { lean } } = forces
     const drawn = campaign.medals(run)
-    const next = drawn.find(({ id }) => !won.includes(id))
+    const open = drawn.filter(({ id }) => !won.includes(id))
+    // A frugal win is a different campaign. Offer it first only to someone who nearly had it.
+    const next = open.find(({ id }) => id !== 'lean' || run.spent < lean.spend * 1.3) || open[0]
     if (!next) return null
     const { totalDamage } = run.game
     const how = {
@@ -248,7 +261,7 @@ const SiegeAdvice = (() => {
     return { id: next.id, text: 'Next, try ' + next.name + '. ' + how[next.id] }
   }
 
-  return { threat, counter, footprint, site, rear, lineage, goal }
+  return { threat, counter, footprint, along, site, rear, lineage, goal }
 })()
 
 if (typeof module !== 'undefined') module.exports = SiegeAdvice

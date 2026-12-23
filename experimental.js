@@ -115,6 +115,8 @@ function chooseCampaign() {
     card.querySelector('b').textContent = name
     card.querySelector('em').textContent = !run ? 'Start wave 1' : run.won ? 'Cleared ★' : 'Resume wave ' + run.wave
     card.querySelector('span span').textContent = text
+    const best = SiegeSave.record(mode,storage)
+    if (best.shields) card.querySelector('span').append(SiegeScreen.medals(id => best.medals.includes(id) ? 'earned' : 'open'))
     card.prepend(siegeIcon(mode === 'veteran' ? 'railgun' : 'infantry'))
     byId('campaigns').append(card)
   }

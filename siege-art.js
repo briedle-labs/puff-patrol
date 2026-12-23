@@ -2,7 +2,6 @@ const SiegeArt = (() => {
   const gold = '#ffd35c'
   const cyan = '#6ef3ff'
   const warmAmber = '#ff9f4d'
-  const techColors = { split: '#c68aff', winter: '#54eeff', scope: '#9fff6d' }
 
   const UNITS = {
     infantry:   { color: '#b6ff5c', plate: '#4c6d4a', trim: '#d7ff99', rotate: true,  flip: true  },
@@ -1260,8 +1259,9 @@ const SiegeArt = (() => {
       if (tower.platoon) stamp(platoonBase(tower.unit), x, y, 160 * scale, 149 * scale)
       else stamp(unitBase(tower.unit), x, y, 122 * scale)
 
-      const [tech] = game.tech
-      if (tech) oval(c, x, y - 24 * scale, 4.8 * scale, 4.8 * scale, techColors[tech], ink, 1.8)
+      for (const [i, id] of game.tech.entries()) {
+        oval(c, x + (i - (game.tech.length - 1) / 2) * 11 * scale, y - 24 * scale, 4.8 * scale, 4.8 * scale, techColors[id], ink, 1.8)
+      }
 
       if (tower.platoon) {
         for (const i of [1, 2, 0]) {
@@ -2068,7 +2068,7 @@ const SiegeArt = (() => {
       }
       ufoHp = hp
 
-      const tech = game.tech[0] ?? null
+      const tech = game.tech.at(-1) ?? null
       if (tech && lastTech !== undefined && tech !== lastTech) addTechPulse(run, tech)
       lastTech = tech
     }
