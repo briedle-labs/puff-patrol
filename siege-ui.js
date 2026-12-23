@@ -1,7 +1,7 @@
 const SiegeScreen = (() => {
   const frameTime = 1 / 60
   const recruit = 'infantry'
-  const muteKey = 'xeno-watch:siege-muted'
+  const inbound = .5
 
   const glyphs = {
     play: '<path d="M7 4v16l13-8Z" fill="currentColor" stroke="none"/>',
@@ -12,6 +12,7 @@ const SiegeScreen = (() => {
     aim: '<circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/>',
     help: '<path d="M8 8a4 4 0 1 1 6 3.5c-1.5.9-2 1.6-2 3.5m0 4v.5"/>',
     sound: '<path d="M2 9h4l6-5v16l-6-5H2Z" fill="currentColor" stroke="none"/><path class="siege-on" d="M15 9q3 3 0 6m3-9q6 6 0 12"/><path class="siege-off" d="m15 9 6 6m-6 0 6-6"/>',
+    music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/><path class="siege-off" d="M3 3l18 18"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     close: '<path d="m6 6 12 12M18 6 6 18"/>'
   }
@@ -153,6 +154,8 @@ const SiegeScreen = (() => {
     let dragged = false
     let speed = 1
     let slow = 0
+    let windup = null
+    let bosses = new WeakSet()
     let elapsed = 0
     let last = null
     let refreshed = 0
@@ -169,10 +172,8 @@ const SiegeScreen = (() => {
     let ships = new Map()
     let updates = []
     let answer = null
-    let audio = null
-    let lastPop = 0
-    let muted = false
-    try { muted = storage.getItem(muteKey) === '1' } catch {}
+    const sound = SiegeSound.open(storage)
+    const { tone, chime } = sound
 
     const moment = ({ game, paused } = session.run) => game.phase === 'running' && paused ? 'paused' : game.phase
     const live = () => moment() === 'running'
@@ -198,30 +199,6 @@ const SiegeScreen = (() => {
       const spec = rules.enemies[type]
       const known = quirks.find(([key]) => spec[key])
       return known ? known[1](spec) : spec.speed > 120 ? 'Fast and fragile.' : ''
-    }
-
-    function wake() {
-      if (muted || !window.AudioContext) return
-      audio ??= new AudioContext()
-      if (audio.state === 'suspended') audio.resume()
-    }
-
-    function tone(hz, seconds = .1, bend = 1.5, delay = 0) {
-      if (!audio || muted) return
-      const now = audio.currentTime + delay
-      const wave = audio.createOscillator(), volume = audio.createGain()
-      wave.type = 'triangle'
-      wave.frequency.setValueAtTime(hz, now)
-      wave.frequency.exponentialRampToValueAtTime(hz * bend, now + seconds)
-      volume.gain.setValueAtTime(.09, now)
-      volume.gain.exponentialRampToValueAtTime(.001, now + seconds)
-      wave.connect(volume).connect(audio.destination)
-      wave.start(now)
-      wave.stop(now + seconds)
-    }
-
-    function chime(...notes) {
-      notes.forEach((hz, i) => tone(hz, .22, 1.04, i * .085))
     }
 
     function say(text, { seconds = 2.2, big = false } = {}) {
@@ -927,7 +904,33 @@ const SiegeScreen = (() => {
       showReach(run)
     }
 
+    function dilate(seconds) {
+      if (!reducedMotion.matches) slow = Math.max(slow, seconds)
+    }
+
     const reactions = {
+      shot({ pad }) {
+        const tower = session.run.game.towers[pad]
+        if (tower) sound.shot(SiegeArt.weapon(tower.unit))
+      },
+      bolt() {
+        sound.shot('tracer')
+      },
+      boss() {
+        dilate(.7)
+        sound.horn()
+      },
+      aiming: () => sound.aiming(),
+      pin: () => sound.pin(),
+      free({ by }) {
+        if (by === 'hero') sound.free()
+      },
+      rift: () => sound.rift(),
+      nuke() {
+        slow = 0
+        dilate(.9)
+        sound.nuke()
+      },
       leak({ type }) {
         lastLeak = type
         say(shipName(type) + ' got through. −' + plural(rules.enemies[type].lives, 'shield'))
@@ -939,13 +942,12 @@ const SiegeScreen = (() => {
         say(name + '! ' + perk, { seconds: 3 })
         chime(523, 659, 784, 1047)
       },
-      barrage() {
+      barrage({ air }) {
         slow = 0
-        tone(900, .48, .06)
-        tone(185, .62, .2)
+        sound.blast(air ? 1 : .55)
       },
       barrier() {
-        slow = 1.2
+        dilate(1.2)
         const { strike } = Siege.kit(session.run)
         say('Barrier up. ' + (strike ? weaponName(strike) + ' charged' : 'Pour on fire'), { seconds: 3 })
         chime(262, 392, 784)
@@ -964,7 +966,7 @@ const SiegeScreen = (() => {
       cleared({ wave }) {
         settle(600)
         say('Wave ' + wave + ' cleared', { big: true })
-        chime(523, 659, 784)
+        if (session.run.game.phase !== 'won') chime(523, 659, 784)
       },
       won() {
         settle(900)
@@ -978,10 +980,10 @@ const SiegeScreen = (() => {
         say('Base overrun', { seconds: 3, big: true })
         chime(294, 247, 196, 147)
       },
-      pop() {
-        if (!audio || audio.currentTime - lastPop < .045) return
-        lastPop = audio.currentTime
-        tone([392, 440, 523, 587, 659, 784][session.run.game.pops % 6], .1, 1.25)
+      pop({ type, nuke }) {
+        if (nuke) return
+        if (isBoss(type)) sound.bossDown()
+        else sound.kill(session.run.game.pops)
       }
     }
 
@@ -991,18 +993,45 @@ const SiegeScreen = (() => {
       for (const event of events) reactions[event.kind]?.(event)
     }
 
+    function arrivals({ game }) {
+      return game.enemies.filter(enemy => isBoss(enemy.type) && !bosses.has(enemy)).map(enemy => {
+        bosses.add(enemy)
+        return { kind: 'boss', type: enemy.type, name: shipName(enemy.type), x: enemy.x, y: enemy.y }
+      })
+    }
+
+    // Ships hold still while the jets fly in, so an air strike's damage and its blast land together.
+    function flyIn(run, dt) {
+      const { strike } = Siege.kit(run)
+      if (!run.queued || !strike?.air || reducedMotion.matches) {
+        windup = null
+        return false
+      }
+      if (windup === null) {
+        windup = inbound
+        field.animate([{ kind: 'inbound', x: run.hero.x, y: run.hero.y, radius: strike.radius, seconds: inbound }], run)
+        sound.whoosh()
+      } else windup -= dt
+      if (windup > 0) return true
+      elapsed = Math.max(elapsed, frameTime)
+      return false
+    }
+
     function frame(now) {
       requestAnimationFrame(frame)
       const dt = last === null ? 0 : Math.min(.1, Math.max(0, now - last) / 1000)
       last = now
-      const rate = slow > 0 ? .25 : speed
+      const holding = live() && flyIn(session.run, dt)
+      const rate = holding ? 1 : slow > 0 ? .25 : speed
       const tempo = menu.open || session.run.paused ? 0 : live() ? Math.min(2, rate) : 1
-      if (live()) {
+      if (holding) elapsed = 0
+      else if (live()) {
         elapsed += dt * rate
         slow = Math.max(0, slow - dt)
         while (elapsed >= frameTime && live()) {
           elapsed -= frameTime
-          react(session.step())
+          const events = session.step()
+          react([...events, ...arrivals(session.run)])
         }
       } else elapsed = 0
       if (stale || now - refreshed >= 100) {
@@ -1010,6 +1039,7 @@ const SiegeScreen = (() => {
         refreshed = now
         refresh(now)
       }
+      sound.conduct(SiegeSound.mood(session.run, Siege.kit(session.run).strike))
       field.draw(session.run, ended() ? null : selected, dt * tempo, preview)
     }
 
@@ -1065,17 +1095,24 @@ const SiegeScreen = (() => {
     }
 
     function toggleSound() {
-      muted = !muted
-      try { storage.setItem(muteKey, muted ? '1' : '0') } catch {}
-      wake()
+      sound.toggle()
       tone(610)
       showSound()
     }
 
+    function toggleMusic() {
+      sound.toggleMusic()
+      showSound()
+    }
+
     function showSound() {
+      const { muted, music } = sound
       for (const node of root.querySelectorAll('.siege-sound')) {
-        node.setAttribute('aria-pressed', !muted)
-        node.title = muted ? 'Turn sound on' : 'Turn sound off'
+        const tune = node.matches('.siege-music')
+        const on = tune ? music && !muted : !muted
+        node.setAttribute('aria-pressed', on)
+        node.title = 'Turn ' + (tune ? 'music' : 'sound') + (on ? ' off' : ' on')
+        if (tune) node.disabled = muted
       }
     }
 
@@ -1103,6 +1140,7 @@ const SiegeScreen = (() => {
       menu() {
         const { game } = session.run
         const sound = button('siege-sound', toggleSound, glyph('sound'), 'Sound')
+        const music = button('siege-sound siege-music', toggleMusic, glyph('music'), 'Music')
         const again = button('', () => closeMenu(retry), 'Retry wave ' + upcoming(game))
         again.disabled = game.phase === 'won' || game.phase === 'ready' && !session.canUndo()
         const others = Object.keys(Forces.modes).filter(id => id !== mode).map(id => {
@@ -1112,7 +1150,7 @@ const SiegeScreen = (() => {
         return [
           menuTitle(Forces.modes[mode].name + ' campaign'),
           el('p', '', session.persistent ? 'Your progress saves on this device after every plan and every wave.' : 'Saving is unavailable here. Keep this tab open.'),
-          el('div', 'siege-list', keepPlaying(), again, button('', () => openMenu('help'), 'How to play'), sound,
+          el('div', 'siege-list', keepPlaying(), again, button('', () => openMenu('help'), 'How to play'), sound, music,
             button('', () => openMenu('share'), 'Share'), button('', () => openMenu('restart'), 'Restart'),
             ...others, link('', 'classic', 'Play Classic', el('small', '', RULES.waves.length + ' waves')))
         ]
@@ -1184,7 +1222,6 @@ const SiegeScreen = (() => {
     document.addEventListener('keydown', event => {
       if (event.key === 'Tab') tabbing = true
       if (event.ctrlKey || event.altKey || event.metaKey || menu.open) return
-      wake()
       const stride = strides[event.key]
       if (stride) {
         event.preventDefault()
@@ -1203,7 +1240,6 @@ const SiegeScreen = (() => {
     })
     document.addEventListener('pointerdown', () => {
       tabbing = false
-      wake()
     })
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && live()) command({ kind: 'pause' })
