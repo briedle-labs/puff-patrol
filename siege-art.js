@@ -504,10 +504,11 @@ const SiegeArt = (() => {
     }
   }))
 
-  const puffs = { smoke: ['#4b4860', '#8f8ca6'], steam: ['#b9c0d2', '#e8ecf5'], cloud: ['#4b2f35', '#8d5a4a'], fireball: ['#ff7a24', '#fff0a8'] }
+  const puffs = { smoke: ['#6b6883', '#b9b6cc'], steam: ['#b9c0d2', '#e8ecf5'], cloud: ['#4b2f35', '#8d5a4a'], fireball: ['#ff7a24', '#fff0a8'] }
   const puff = once(name => surface(64, 64, c => {
     const [dark, light] = puffs[name]
     for (const [x, y, size] of [[32, 32, 30], [22, 36, 19], [43, 35, 19], [30, 22, 19], [40, 44, 16]]) glow(c, x, y, size, dark + 'b0')
+    if (name === 'smoke' || name === 'steam') for (const [x, y, size] of [[24, 35, 11], [38, 34, 12], [31, 26, 11]]) oval(c, x, y, size, size, light + '70')
     glow(c, 27, 24, 17, light + '90')
   }))
 
@@ -602,30 +603,33 @@ const SiegeArt = (() => {
   const wreckage = once(key => {
     const [type, cause] = key.split(':')
     const { parts, tint } = wrecks[cause]
-    return surface(100 * parts, 100, c => {
-      for (let i = 0; i < parts; i++) {
-        c.save()
-        c.translate(i * 100, 0)
-        const edge = j => {
-          const a = (j % parts) * Math.PI * 2 / parts + .5
-          return [[50 + Math.cos(a + .16) * 24, 50 + Math.sin(a + .16) * 24], [50 + Math.cos(a) * 72, 50 + Math.sin(a) * 72]]
-        }
-        const [near, far] = edge(i), [nextNear, nextFar] = edge(i + 1)
+    const edge = j => {
+      const a = (j % parts) * Math.PI * 2 / parts + .5
+      return [[50 + Math.cos(a + .16) * 24, 50 + Math.sin(a + .16) * 24], [50 + Math.cos(a) * 72, 50 + Math.sin(a) * 72]]
+    }
+    return Array.from({ length: parts }, (_, i) => {
+      const [near, far] = edge(i), [nextNear, nextFar] = edge(i + 1)
+      const outline = [[50, 50], near, far, nextFar, nextNear]
+      const span = axis => {
+        const along = outline.map(point => Math.max(4, Math.min(96, point[axis])))
+        const from = Math.floor(Math.min(...along))
+        return [from, Math.ceil(Math.max(...along)) - from]
+      }
+      const [x, w] = span(0), [y, h] = span(1)
+      const image = surface(w, h, c => {
+        c.translate(-x, -y)
         c.beginPath()
-        c.rect(0, 0, 100, 100)
-        c.clip()
-        c.beginPath()
-        for (const [x, y] of [[50, 50], near, far, nextFar, nextNear]) c.lineTo(x, y)
+        for (const point of outline) c.lineTo(...point)
         c.closePath()
         c.clip()
         c.drawImage(Art[type], 0, 0, 100, 100)
-        c.restore()
-      }
-      if (!tint) return
-      c.globalCompositeOperation = 'source-atop'
-      c.fillStyle = tint
-      c.fillRect(0, 0, 100 * parts, 100)
-    }, 1)
+        if (!tint) return
+        c.globalCompositeOperation = 'source-atop'
+        c.fillStyle = tint
+        c.fillRect(0, 0, 100, 100)
+      }, 1)
+      return { image, x: x - 50, y: y - 50, w, h }
+    })
   })
 
   function drawHeroIcon(c) {
@@ -977,7 +981,7 @@ const SiegeArt = (() => {
       if (merit) earned.merit++
     }
 
-    function addDeath(event, cause, { game }) {
+    function addDeath(event, cause, { game }, strike) {
       const { type, x, y, nuke } = event
       const size = shipSizes[type] ?? 49
       if (rules.enemies[type].barrier && !nuke) {
@@ -989,7 +993,7 @@ const SiegeArt = (() => {
         addSpark({ kind: 'wreck', type, x, y, size, cause, duration: wrecks[cause].seconds, delay, real: !!nuke })
       }
       if (nuke) return
-      addKill(event)
+      addKill(strike ? { ...event, x: strike.x, y: strike.y + 66 } : event)
       const [bx, by] = Game.sector(game).paths[0].at(-1)
       if (Math.hypot(x - bx, y - by) > 115 || time - lastCall < 4) return
       lastCall = time
@@ -1036,7 +1040,9 @@ const SiegeArt = (() => {
       const { pads } = Game.sector(state)
       for (const pad of scorched.keys()) {
         const [x, y] = pads[pad]
-        plume(c, x, y + 2, 13, sway * .5 + pad * .3, 3, 58)
+        plume(c, x, y - 4, 32, sway * .5 + pad * .3, 4, 74)
+        c.globalAlpha = 1
+        drawEnemyBurn(c, { x: x + 9, y: y + 10 }, 36)
       }
       c.globalAlpha = 1
     }
@@ -1044,7 +1050,7 @@ const SiegeArt = (() => {
     function plume(c, x, y, size, phase, count, height) {
       for (let i = 0; i < count; i++) {
         const p = reducedMotion.matches ? (i + .5) / count : (phase + i / count) % 1
-        c.globalAlpha = .75 * Math.min(1, p * 5) * (1 - p)
+        c.globalAlpha = Math.min(1, p * 6, 1.3 * (1 - p))
         drawPuff(c, 'smoke', x + p * 13 + Math.sin(p * 6 + i) * 3, y - p * height, size * (.6 + p))
       }
     }
@@ -1297,10 +1303,11 @@ const SiegeArt = (() => {
       c.restore()
     }
 
-    function drawEnemyBurn(c, { x, y }, size) {
+    function drawEnemyBurn(c, { x, y }, size, stamp) {
       const frame = reducedMotion.matches ? 0 : Math.floor(sway * 18 + x * .13) % flameFrames
       const w = size * 1.12
-      c.drawImage(flames(frame), x - w / 2, y - 4 - w * .66, w, w)
+      if (stamp) stamp(flames(frame), x, y - 4 - w * .16, w)
+      else c.drawImage(flames(frame), x - w / 2, y - 4 - w * .66, w, w)
     }
 
     function drawWounds(c, enemies, now) {
@@ -1318,7 +1325,7 @@ const SiegeArt = (() => {
           c.globalAlpha = still ? .3 : .78
           c.drawImage(silhouette(type), x - size / 2, y - 5 + Math.sin(now * 3 + x * .04) * 2 - size / 2, size, size)
         }
-        if (hp < maxHp / 2) plume(c, x + size * .12, y - size * .2, size * .17, sway * 1.5 + maxHp * .37 + enemy.lane, 2, size * .62)
+        if (hp < maxHp / 2) plume(c, x + size * .12, y - size * .3, size * .3, sway * 1.3 + maxHp * .37, 3, size * .75)
         if (hp < maxHp / 4) torn.push(enemy)
       }
       c.globalAlpha = 1
@@ -1504,12 +1511,12 @@ const SiegeArt = (() => {
       c.globalAlpha = 1
     }
 
-    function drawFront(c, { state, focus, time: now }) {
+    function drawFront(c, { state, focus, time: now, stamp }) {
       const { run, kit, uplinks } = view
       drawWounds(c, state.enemies, now)
       for (const enemy of state.enemies) {
         const { barrier } = rules.enemies[enemy.type]
-        if (enemy.heat) drawEnemyBurn(c, enemy, shipSizes[enemy.type] ?? 49)
+        if (enemy.heat) drawEnemyBurn(c, enemy, shipSizes[enemy.type] ?? 49, stamp)
         if (barrier) drawBossBarrier(c, enemy, barrier)
         if (enemy.crossfire >= 3) {
           const s = 19 * Math.min(1.4, zoom), half = (shipSizes[enemy.type] ?? 49) * .42
@@ -1651,7 +1658,7 @@ const SiegeArt = (() => {
       if (reducedMotion.matches) {
         softGlow(c, x, y, radius, air ? '#ffe9b0c0' : '#ffb15ca0')
         oval(c, x, y, radius, radius, null, air ? '#fff3c4' : '#ffb15c', 4)
-        if (air) drawLabel(c, 'AIR STRIKE!', x, Math.max(54, y - radius * .48), '#fff0a8', 24)
+        if (air) drawLabel(c, 'AIR STRIKE!', x, Math.max(54, y - radius * .66), '#fff0a8', 24)
         return
       }
       if (air) drawJets(c, x + 60 + t * 2100, y)
@@ -1674,7 +1681,7 @@ const SiegeArt = (() => {
       }
       if (air) {
         c.globalAlpha = Math.min(1, 3 * (1 - boom))
-        drawLabel(c, 'AIR STRIKE!', x, Math.max(54, y - radius * .48), '#fff0a8', 24)
+        drawLabel(c, 'AIR STRIKE!', x, Math.max(54, y - radius * .66), '#fff0a8', 24)
       }
     }
 
@@ -1714,7 +1721,8 @@ const SiegeArt = (() => {
         c.save()
         c.translate(x + Math.cos(a) * push, y - 5 + Math.sin(a) * push * .8 + fall * p * p)
         c.rotate((i % 2 ? 1 : -1) * spin * p)
-        c.drawImage(pieces, i * 100, 0, 100, 100, -w / 2, -w / 2, w, w)
+        const { image, ...part } = pieces[i]
+        c.drawImage(image, part.x * w / 100, part.y * w / 100, part.w * w / 100, part.h * w / 100)
         c.restore()
       }
       if (cause === 'fire') {
@@ -1995,13 +2003,13 @@ const SiegeArt = (() => {
       useRules(run)
       const { hero } = run
       const shared = []
-      let source = 'bullet'
+      let source = 'bullet', strike = null
       for (const event of events) {
         const { kind, x, y } = event
         if (kind === 'shot') addShot(event, run)
         else if (kind === 'pop') {
           const killer = event.pad === undefined ? null : run.game.towers[event.pad]
-          addDeath(event, event.nuke ? 'blast' : killer ? ending(killer.unit) : source, run)
+          addDeath(event, event.nuke ? 'blast' : killer ? ending(killer.unit) : source, run, event.pad === undefined && strike)
         } else if (kind === 'leak') {
           addSpark({ kind, x, y, lives: rules.enemies[event.type].lives, duration: .9 })
           shake(4, 260)
@@ -2020,6 +2028,7 @@ const SiegeArt = (() => {
           addSpark({ ...event, duration: event.by === 'hero' ? 1.1 : .4 })
         } else if (kind === 'bolt') {
           source = 'bullet'
+          strike = null
           const kit = Siege.kit(run)
           const reach = rifleLength(kit)
           pose.facing = x < hero.x ? -1 : 1
@@ -2037,6 +2046,7 @@ const SiegeArt = (() => {
           addSpark({ ...event, duration: event.rank === 6 ? 2.2 : 1.6 })
         } else if (kind === 'barrage') {
           source = 'blast'
+          strike = event
           addSpark({ ...event, duration: event.air ? 1.1 : .95 })
           if (event.air) shake(8, 420)
         } else if (kind === 'down') {
