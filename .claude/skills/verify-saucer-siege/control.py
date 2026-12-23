@@ -1310,12 +1310,13 @@ def plan_first_wave(page: Page) -> None:
     rallied = re.compile(r"^Site 3\. Infantry, rallied\b")
     expect(site).to_have_accessible_name(rallied)
     beacon = page.locator(".siege-beacon")
+    expect(beacon.locator("b")).to_be_visible()
     expect(beacon).to_contain_text("Walk here")
     expect(go).to_be_enabled()
     capture(page, "footprint")
     spot, box = beacon.bounding_box(), page.locator(".siege-board").bounding_box()
     page.locator(".siege-board").tap(position=dict(x=spot["x"]-box["x"], y=spot["y"]-box["y"]))
-    expect(beacon).to_be_hidden()
+    expect(beacon.locator("b")).to_be_hidden()
     expect(page.locator(".siege-brief")).to_contain_text("Follow the fight")
     expect(site).to_have_accessible_name(rallied)
     tap(page, siege_site(2))
@@ -1383,7 +1384,7 @@ def free_pinned(page: Page) -> bool:
     """Walk to the pinned squad. Only the hero's own rescue shows the note this waits for."""
     note = page.locator(".siege-note")
     pinned = page.locator(".siege-pad[aria-label*=pinned]")
-    if not pinned.count() or not page.locator(".siege-beacon").is_visible():
+    if not pinned.count() or not page.locator(".siege-beacon b").is_visible():
         return False
     pinned.first.tap()
     capture(page, "pinned")
@@ -1502,10 +1503,6 @@ def win_standard(page: Page) -> None:
         while go.get_attribute("data-step") == "running" and time.monotonic() < deadline:
             if power.get_attribute("data-state") in ("ready", "breaker"):
                 power.tap()
-            if freed and slow:
-                slow = False
-                tap(page, ".siege-pace")
-                tap(page, ".siege-pace")
             page.wait_for_timeout(60)
         expect(go).to_have_attribute("data-step", "won" if wave == 10 else "ready")
         log("wave-cleared", wave=wave, hud=page.locator(".siege-hud").inner_text().splitlines())
