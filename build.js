@@ -122,10 +122,10 @@ function tune() {
   byId('fire').disabled = !shot
   if (!shot) {
     byId('score').textContent = 'Try this in the full game'
-    byId('play').href = 'index.html'
+    byId('play').href = 'index.html?campaign=classic'
     return
   }
-  byId('play').href = 'index.html' + shot.link
+  byId('play').href = 'index.html?campaign=classic' + shot.link
   byId('score').textContent = shot.hit.length + ' / ' + shot.total + ' in range'
   draw()
 }
@@ -174,7 +174,7 @@ function updatePrompt() {
   idea.hidden = !custom
   let task
   if (cannon) {
-    task = 'In presets.js, change only the Big bang radius from ' + team.radius + ' to ' + radius + '. If that value has changed, stop and ask me. Leave the normal campaign alone. Show me how to try Big bang under Make it yours.'
+    task = 'In presets.js, change only the Big bang radius from ' + team.radius + ' to ' + radius + '. If that value has changed, stop and ask me. Leave the normal campaign alone. Show me how to try Big bang under Make it yours in Classic.'
   } else if (custom) {
     task = 'Here’s my idea for the game. ' + idea.value.trim()
   } else {

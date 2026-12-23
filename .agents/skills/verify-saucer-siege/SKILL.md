@@ -22,7 +22,7 @@ uv run --script .agents/skills/verify-saucer-siege/control.py launch --engine ch
 
 If Chromium reports missing system libraries on Linux, add `--with-deps` to the install command. Installing system packages can require administrator access.
 
-Each command opens the checkout in a fresh headless profile, checks readiness, captures the initial screen and closes the browser on exit. Expect a painted map, four towers, ten sites, 150 credits, 20 shields and an enabled Start wave button on wave 1/30. A fresh checkout has no player data. Concurrent commands have separate evidence folders.
+Each command opens the checkout in a fresh headless profile, checks readiness, captures the initial screen and closes the browser on exit. Expect a painted map, four towers, ten sites, 150 credits, 20 shields and an enabled Start wave button on wave 1/30. These checks open Classic with `?campaign=classic`. The bare address opens the campaign, and `drive arrival` covers it. A fresh checkout has no player data. Concurrent commands have separate evidence folders.
 
 ## Doctor
 
@@ -55,6 +55,7 @@ uv run --script .agents/skills/verify-saucer-siege/control.py drive performance
 uv run --script .agents/skills/verify-saucer-siege/control.py drive checkpoint
 uv run --script .agents/skills/verify-saucer-siege/control.py drive campaign
 uv run --script .agents/skills/verify-saucer-siege/control.py drive experimental
+uv run --script .agents/skills/verify-saucer-siege/control.py drive arrival
 uv run --script .agents/skills/verify-saucer-siege/control.py drive sectors
 uv run --script .agents/skills/verify-saucer-siege/control.py drive bloom
 uv run --script .agents/skills/verify-saucer-siege/control.py drive ember
@@ -63,7 +64,7 @@ uv run --script .agents/skills/verify-saucer-siege/control.py drive workshop
 uv run --script .agents/skills/verify-saucer-siege/control.py drive team
 ```
 
-Local guide, layout, tower visibility, download, workshop, team, Blitz, performance, sector selection, Experimental and save checks fetch the checkout’s actual files at a test origin. Other local checks open `index.html` directly. The test origin covers packaging and controls but cannot prove hosting, cache freshness or server headers. Repeat affected checks with `--live` after publishing.
+Local guide, layout, tower visibility, download, workshop, team, Blitz, performance, sector selection, Experimental, arrival and save checks fetch the checkout’s actual files at a test origin. Other local checks open `index.html` directly. The test origin covers packaging and controls but cannot prove hosting, cache freshness or server headers. Repeat affected checks with `--live` after publishing.
 
 ## Evidence
 

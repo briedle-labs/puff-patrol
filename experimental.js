@@ -1,11 +1,33 @@
-const experimentalMode = ['standard','veteran']
-  .find(mode => mode === new URLSearchParams(location.search).get('campaign'))
+const lastPlayed = 'xeno-watch:last:1'
+const opening = openingCampaign(location.search,location.hash)
+const experimentalMode = opening === 'classic' ? null : opening
 if (experimentalMode) document.documentElement.classList.add('experimental')
 document.addEventListener('DOMContentLoaded', experimentalMode ? startExperimental : offerExperimental)
 
 function deviceStorage() {
   try { return localStorage }
   catch { return null }
+}
+
+function stored(key) {
+  try { return localStorage.getItem(key) }
+  catch { return null }
+}
+
+function openingCampaign(search, hash) {
+  const campaigns = ['standard','veteran','classic']
+  const asked = new URLSearchParams(search).get('campaign')
+  if (campaigns.includes(asked)) return asked
+  // A downloaded remix carries its settings in the code, so its page says which campaign they belong to.
+  if (/^#(remix|blitz)=/.test(hash) || document.documentElement.dataset.campaign === 'classic') return 'classic'
+  const last = stored(lastPlayed)
+  if (campaigns.includes(last)) return last
+  if (stored('xeno-watch:run:1')) return 'classic'
+  return stored('xeno-watch:siege-veteran:1') && !stored('xeno-watch:siege-standard:1') ? 'veteran' : 'standard'
+}
+
+function rememberCampaign(mode) {
+  try { localStorage.setItem(lastPlayed,mode) } catch {}
 }
 
 function startExperimental() {
@@ -17,7 +39,42 @@ function startExperimental() {
   const sky = () => paintSky(byId('sky'))
   window.addEventListener('resize', () => requestAnimationFrame(sky))
   sky()
-  SiegeScreen(root,experimentalMode,deviceStorage())
+  window.addEventListener('hashchange', () => location.reload())
+  const { storage, ...arrival } = SiegeShare.arrive(experimentalMode,location.hash,deviceStorage())
+  arrival.home = '?campaign=' + openingCampaign('','')
+  SiegeScreen(root,experimentalMode,storage,arrival)
+  if (arrival.visiting || arrival.unreadable) welcome(root,arrival)
+  if (!arrival.visiting) root.addEventListener('click', ({ target }) => {
+    if (target.closest('.siege-stage') && !target.closest('a,.siege-tools')) rememberCampaign(experimentalMode)
+  },true)
+}
+
+function welcome(root, { visiting, unreadable, home }) {
+  if (unreadable) {
+    try { history.replaceState(null,'',location.pathname + location.search) } catch {}
+  }
+  const dialog = document.createElement('dialog')
+  dialog.className = 'siege-menu siege-arrival'
+  dialog.setAttribute('aria-labelledby','arrivalTitle')
+  dialog.innerHTML = '<h2 id="arrivalTitle"></h2><p></p><form method="dialog" class="siege-list"><button class="siege-go" autofocus></button></form>'
+  const [title, text, choices] = dialog.children
+  title.textContent = unreadable ? 'That run didn’t open' : 'You’re playing a shared run'
+  text.textContent = unreadable ? 'It came from an older version of the game. Your own campaign is ready instead.'
+    : (visiting.won ? 'All ' + visiting.wave + ' waves are cleared.' : 'It picks up at wave ' + visiting.wave + '.') +
+      ' Nothing here is saved, so your own campaign stays as you left it.'
+  choices.firstChild.textContent = unreadable ? 'Play' : 'Play this run'
+  if (visiting) {
+    const back = document.createElement('a')
+    back.className = 'button'
+    back.href = home
+    back.textContent = 'Back to my campaign'
+    choices.append(back)
+  }
+  // The campaign listens for keys on the document and would start a wave behind this.
+  dialog.addEventListener('keydown', event => event.stopPropagation())
+  dialog.onclose = () => dialog.remove()
+  root.append(dialog)
+  dialog.showModal()
 }
 
 function siegeIcon(id) {
@@ -31,6 +88,9 @@ function offerExperimental() {
   button.querySelector('i').append(siegeIcon('hero'))
   button.append(siegeIcon('ufo'))
   button.onclick = chooseCampaign
+  document.querySelector('.game').addEventListener('click', () => {
+    if (!state.blitz && !Remix.read(location.hash)) rememberCampaign('classic')
+  },true)
 }
 
 function chooseCampaign() {

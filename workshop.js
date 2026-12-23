@@ -41,7 +41,7 @@ function sourceLesson(settings) {
   popup('Edit the game',
     '<p>Open ' + file + ' in a text editor. Find <b>const RULES</b>. Replace the starting credits line with</p>' +
     '<pre>gold: ' + next + ',</pre>' +
-    '<p>Save, then refresh your local copy. You’ll start with ' + next + ' credits.</p>' +
+    '<p>Save, then refresh Classic in your local copy. You’ll start with ' + next + ' credits.</p>' +
     '<p>Or open the file or extracted source folder in Codex or Claude Code. Try this prompt.</p>' +
     '<blockquote>“' + prompt + '”</blockquote>',
     [['Back to editor', () => workshop(settings)], ['Try the Cannon lab',Invite.lab(settings.radius)],
