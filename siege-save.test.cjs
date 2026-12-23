@@ -353,7 +353,7 @@ test('fractional credits from a balance change do not cost the player a campaign
   assert.deepEqual(view(session.run),earned)
 })
 
-test('a full late campaign saves in under two kilobytes', () => {
+test('a full late campaign saves in under four kilobytes, two without the way back', () => {
   const disk = memory()
   const session = SiegeSave.open('veteran',disk)
   clear(session,8)
@@ -365,7 +365,10 @@ test('a full late campaign saves in under two kilobytes', () => {
   clear(session)
   accept(session,{ kind:'move', x:400, y:400 })
   const [text] = disk.data.values()
-  assert.ok(text.length < 2048,`${text.length} characters`)
+  const { start, plan } = JSON.parse(text)
+  const current = JSON.stringify({ start, plan })
+  assert.ok(text.length < 4096,`${text.length} characters`)
+  assert.ok(current.length < 2048,`${current.length} characters`)
 })
 
 const slot = mode => 'xeno-watch:siege-' + mode + ':1'
@@ -532,6 +535,22 @@ test('going back reopens an earlier wave exactly as it began, as one retry, even
   assert.deepEqual(again().past().waves.map(({ wave }) => wave),[4,5])
 })
 
+test('going back brings the plan that wave was played with, and undo takes it apart', () => {
+  const disk = memory()
+  const session = SiegeSave.open('standard',disk,1)
+  accept(session,build(2))
+  clear(session,2)
+  const bare = view(session.run)
+  accept(session,build(0),{ kind:'move', x:500, y:300 })
+  const planned = view(session.run)
+  clear(session,2)
+  assert.equal(session.back(3),true)
+  const reopened = SiegeSave.open('standard',disk)
+  for (const { run } of [session,reopened]) assert.deepEqual(view(run),planned)
+  assert.deepEqual([reopened.undo(),reopened.undo(),reopened.canUndo()],[true,true,false])
+  assert.deepEqual(view(reopened.run),bare)
+})
+
 test('going back straight from a loss is one retry, and it returns the nuke, upgrades and contracts', () => {
   const disk = memory()
   const session = SiegeSave.open('standard',disk,1)
@@ -539,8 +558,9 @@ test('going back straight from a loss is one retry, and it returns the nuke, upg
   clear(session,5)
   Object.assign(session.run,{ salvage:1, contracts:1 })
   clear(session)
+  accept(session,{ kind:'tech', id:Siege.salvageChoices(session.run)[0] })
   const before = view(session.run)
-  accept(session,{ kind:'tech', id:Siege.salvageChoices(session.run)[0] },{ kind:'start' })
+  accept(session,{ kind:'start' })
   while (!Siege.canNuke(session.run)) session.step()
   accept(session,{ kind:'nuke' })
   session.step()
@@ -550,7 +570,7 @@ test('going back straight from a loss is one retry, and it returns the nuke, upg
   lose(session)
   assert.equal(session.back(7),true)
   assert.deepEqual(view(session.run),before)
-  assert.deepEqual([session.run.retries,session.run.nuked,session.run.salvage,session.run.contracts],[1,false,1,1])
+  assert.deepEqual([session.run.retries,session.run.nuked,session.run.salvage,session.run.contracts],[1,false,0,1])
   assert.deepEqual(view(SiegeSave.open('standard',disk).run),before)
 })
 
@@ -586,5 +606,5 @@ test('saves without earlier starts load, and damaged ones lose only the way back
   const [a, b, c] = saved.earlier
   assert.deepEqual(waves(undefined),[])
   for (const broken of [null,7,'x',{},[null,3,{}]]) assert.deepEqual(waves(broken),[])
-  assert.deepEqual(waves([c,{ ...b, lives:-1 },a,{ ...a },saved.start]),[2,4])
+  assert.deepEqual(waves([c,{ ...b, start:{ ...b.start, lives:-1 } },a,{ ...a },{ ...a, plan:7 },{ start:saved.start, plan:[] }]),[2,4])
 })

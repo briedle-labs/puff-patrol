@@ -1678,7 +1678,7 @@ const SiegeScreen = (() => {
         const here = upcoming(session.run.game)
         return [
           menuTitle('Go back to wave ' + wave + '?'),
-          el('p', '', 'You get the squads, credits and ' + plural(shields, 'shield') + ' you had then. ' +
+          el('p', '', 'You get the squads, credits and ' + plural(shields, 'shield') + ' you had then, and can change that plan. ' +
             (here - wave > 1 ? 'Waves ' + wave + (here - wave > 2 ? ' to ' : ' and ') + (here - 1) + ' start' : 'Wave ' + wave + ' starts') + ' over. It counts as one retry.'),
           el('div', 'siege-list', keepPlaying(), button('siege-danger', () => closeMenu(() => goBack(wave)), 'Go back to wave ' + wave))
         ]
