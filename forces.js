@@ -233,9 +233,9 @@ const Forces = (() => {
 
   const waves = freeze([
     { name: 'Scout Probe', text: 'Light scouts and a few fighters test the first bend. Deploy infantry and keep your Hero near active squads.' },
-    { name: 'Speeder Raid', text: 'Fast raiders slip past slow reloads. Watch which corners give the longest firing window.' },
+    { name: 'Speeder Raid', text: 'Fast raiders slip past slow reloads. Recruit a second squad and keep your hero where both can shoot.' },
     { name: 'Armored Column', text: 'Bulwarks soak light hits with thick plating. Check how each specialization handles armor.' },
-    { name: 'Brood and Medics', text: 'Carriers split into fast drones while Menders patch nearby hulls. Target priorities matter here.' },
+    { name: 'Brood and Medics', text: 'Carriers split into fast drones while Menders patch nearby hulls. Aim one squad at Weakest to finish the drones.' },
     { name: 'Shield Captain', text: 'The Captain raises a barrier at half health. Win a training grant, your final upgrades and one emergency nuke.' },
     { name: 'Warp Skirmish', text: 'The rift opens on the top stretch and Fighters pour out behind your front squads. Blinks jump past them too.' },
     { name: 'Research Flyover', text: 'The research ship is optional. Divert fire for alien tech, but Speeders come through the rift while your squads look up.' },

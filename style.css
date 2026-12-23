@@ -1145,6 +1145,10 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-fleet canvas { width: 23px }
 .siege-fleet [data-gone] { opacity: .35 }
 .siege-fleet b { font-variant-numeric: tabular-nums }
+@media (max-width: 380px) {
+  .siege-strip:has(.siege-fleet>:nth-child(7)) { gap: 5px }
+  .siege-strip:has(.siege-fleet>:nth-child(7)) .siege-left { display: none }
+}
 .siege-strip:not([data-show=fleet]) .siege-fleet { display: none }
 .siege-strip[data-show=boss] .siege-left { display: none }
 .siege-threat { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px }
@@ -1205,6 +1209,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-card:not(:has(.siege-side)) :is(.siege-copy, .siege-text) { grid-column: 1/-1 }
 .siege-copy b { font-weight: 800 }
 .siege-facts { display: flex; flex-wrap: wrap; gap: 0 8px; font: 600 12px/1.25 var(--prose); color: #9fe9ff }
+.siege-facts:empty { display: none }
 .siege-facts strong { font-weight: 700; color: #fff }
 .siege-facts .siege-lock { flex-basis: 100%; color: #ffd98a }
 .siege-text { grid-column: 1/-1; font: 400 13px/1.35 var(--prose); color: #c9d7f0; padding-bottom: 2px }
