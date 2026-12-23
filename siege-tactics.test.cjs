@@ -53,6 +53,13 @@ test('five different armies win on Veteran with a moving hero and barrages, none
   }
 })
 
+test('Veteran can be won without contracts by armies whose hero only follows the fight', () => {
+  for (const name of ['Mortar + rear', 'Railgun + rear', 'Bends']) {
+    const { won, run, text } = play(name, { mode: 'veteran', ...tiers.follows, live: true, delay: 1.25 })
+    assert.ok(won && !run.contracts, name + ' ' + text)
+  }
+})
+
 test('no single branch wins Veteran untouched', () => {
   const sites = [2, 1, 0, 5, 8, 6]
   for (const [branch, weapon] of [['marksman', 'railgun'], ['science', 'tesla'], ['demolition', 'rocket']]) {

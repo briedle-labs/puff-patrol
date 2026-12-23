@@ -1,6 +1,7 @@
 // Plays scripted commanders through whole Experimental campaigns and prints a table for each question.
 //   node lab/siege-sim.cjs                          every section
-//   node lab/siege-sim.cjs --only campaigns,waves   choose sections: campaigns, waves, behind, upgrades, contracts, nuke, ranking, choices
+//   node lab/siege-sim.cjs --only campaigns,waves   choose sections: campaigns, waves, behind, upgrades, contracts, signing, nuke,
+//                                                 ranking, choices
 //   node lab/siege-sim.cjs --root ../base           play another checkout with this one's commanders
 const os = require('node:os')
 const path = require('node:path')
@@ -235,6 +236,7 @@ const tiers = {
 }
 
 const reactions = [1.25, 1.5, 1.75]
+const tries = [1, 2, 3, 4, 5, 6]
 const points = ({ won, lives, wave }) => won ? 10 + lives / 4 : wave - 1
 const mean = list => list.reduce((sum, v) => sum + v, 0) / list.length
 const names = Object.keys(armies)
@@ -336,6 +338,14 @@ const sections = {
       })]
     },
     finish: rows => [...rows, ['total', '', ...rows[0].slice(2).map((_, i) => rows.reduce((sum, row) => sum + row[i + 2], 0))]]
+  },
+  signing: {
+    title: `Veteran campaigns won of ${tries.length} seeds, declining every contract and signing every one. This hero also buys in combat`,
+    head: ['army', 'follows: declines', 'signs', 'sharp: declines', 'signs'],
+    jobs: () => names,
+    row: (play, name) => [name, ...[tiers.follows, tiers.sharp].flatMap(tier => [false, true].map(contracts =>
+      count(tries, seed => play({ mode: 'veteran', plan: armies[name], ...tier, live: true, delay: [1, 1.25, 1.5][seed % 3], seed, contracts }).won)))],
+    finish: rows => [...rows, ['total', ...[1, 2, 3, 4].map(i => rows.reduce((sum, row) => sum + row[i], 0))]]
   },
   nuke: {
     title: 'Standard, following hero who also rebuilds in combat: no nuke, or a nuke 12 seconds into that wave',
