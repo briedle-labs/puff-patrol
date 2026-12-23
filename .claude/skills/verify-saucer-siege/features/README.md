@@ -13,6 +13,7 @@ Use an unmodified game with the starting resources in the [launch instructions](
 | [Try a perfect Swarm](swarm.md) | `swarm` |
 | [Scout fleets, choose tech, evolve towers and fight three bosses](campaign.md) | `research`, `campaign` |
 | [Lead a hero through ten Experimental waves and keep every save](experimental.md) | `experimental` |
+| [Open the game from a text, play a shared run and come back](arrival.md) | `arrival` |
 | [Switch sectors, face carriers and guard both portals](sectors.md) | `sectors`, `bloom`, `ember` |
 | [Download, edit and share the game](offline.md) | `offline`, `workshop`, `team` |
 

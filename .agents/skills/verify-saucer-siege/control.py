@@ -18,6 +18,7 @@ from playwright.sync_api import JSHandle, Page, expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[3]
 LIVE = "https://briedle-labs.github.io/saucer-siege/"
+CLASSIC = "?campaign=classic"
 SIZES = [(844, 390), (667, 375), (568, 320), (740, 360), (1024, 512),
          (320, 568), (360, 640), (390, 844), (430, 932), (540, 720),
          (600, 780), (640, 800), (720, 720), (768, 1024), (851, 720), (1024, 900), (1366, 768),
@@ -284,7 +285,7 @@ def offline(page: Page) -> None:
         downloads.append(file.read_bytes())
     assert downloads[0] == downloads[1] and b"const RULES" in downloads[0]
     requests = disconnect(page)
-    page.goto(file.as_uri())
+    page.goto(file.as_uri() + CLASSIC)
     doctor(page)
     expect(page.locator("#download")).to_have_count(0)
     tap(page, "#experimental")
@@ -304,7 +305,7 @@ def offline(page: Page) -> None:
     capture(page, "offline-wave")
     edited = out / "remix.html"
     edited.write_bytes(downloads[0].replace(b"gold: 150", b"gold: 500", 1))
-    page.goto(edited.as_uri())
+    page.goto(edited.as_uri() + CLASSIC)
     doctor(page, 500)
     for i, tower in enumerate(("dart", "cannon", "frost", "storm")):
         tap(page, f"#{tower}")
@@ -428,11 +429,11 @@ def team(page: Page) -> None:
     tap(page, "#invite")
     expect(page.locator("#modalTitle")).to_have_text("Invite a friend")
     invite = page.locator("#inviteText")
-    assert invite.input_value().endswith(LIVE)
+    assert invite.input_value().endswith(LIVE + CLASSIC)
     assert "build.html" not in invite.input_value()
     expect(page.locator('#actions a[href^="mailto:"]')).not_to_have_attribute("href", re.compile(".*build.html"))
     tap(page, "#inviteChoices button:last-child")
-    assert invite.input_value().splitlines()[1] == LIVE
+    assert invite.input_value().splitlines()[1] == LIVE + CLASSIC
     assert "Configure" in invite.input_value()
     assert invite.input_value().endswith(LIVE + "build.html")
     expect(page.locator('#actions a[href^="mailto:"]')).to_have_attribute("href", re.compile(r"^mailto:\?subject=.*build.html"))
@@ -442,7 +443,7 @@ def team(page: Page) -> None:
         assert page.locator("#modal").evaluate("el => el.scrollWidth <= el.clientWidth")
         assert invite.evaluate("el => el.scrollHeight <= el.clientHeight + 1"), width
     tap(page,"#inviteChoices button:first-child")
-    assert invite.input_value().endswith(LIVE)
+    assert invite.input_value().endswith(LIVE + CLASSIC)
     tap(page,"#close")
     tap(page,"#remix")
     tap(page,'#presets button:has-text("Big bang")')
@@ -455,8 +456,8 @@ def team(page: Page) -> None:
     page.evaluate("document.fonts.ready")
     expect(page.locator(".tag")).to_have_text("Cannon Lab")
     link_preview(page, "lab-preview.png", "Cannon Lab")
-    expect(page.get_by_role("link", name="Play full game")).to_have_attribute("href", "index.html")
-    expect(page.get_by_role("link", name="the public game")).to_have_attribute("href", LIVE)
+    expect(page.get_by_role("link", name="Play full game")).to_have_attribute("href", "index.html" + CLASSIC)
+    expect(page.get_by_role("link", name="the public game")).to_have_attribute("href", LIVE + CLASSIC)
     expect(page.locator("#score")).to_have_text("5 / 12 in range")
     for width,height in ((1366,768),(568,320),(320,568),(390,844)):
         page.set_viewport_size(dict(width=width,height=height))
@@ -1188,6 +1189,117 @@ def experimental(page: Page) -> None:
     capture(page, "three-saves")
 
 
+def arrival(page: Page) -> None:
+    """Open the bare address, old links, a shared run and a downloaded copy as a friend would."""
+    home = LIVE if args.live else local_files(page)
+    mode = page.locator(".siege-mode")
+    pulse = page.locator("#pad1")
+
+    def opens(at: Page, address: str, campaign: str) -> None:
+        log("open", address=address[:80], expect=campaign)
+        at.goto(address)
+        expect(at.locator("#board") if campaign == "Classic" else at.locator(".siege-board")).to_be_visible()
+        if campaign != "Classic":
+            expect(at.locator(".siege-mode")).to_have_text(campaign)
+
+    tap(page, "#dart")
+    tap(page, "#pad1")
+    opens(page, home, "Classic")
+    page.evaluate("localStorage.removeItem('xeno-watch:last:1')")
+    opens(page, home, "Classic")
+    expect(pulse).to_have_accessible_name("Pulse, level 1 site 2")
+
+    with page.context.browser.new_context(viewport=dict(width=390, height=664), has_touch=True) as fresh:
+        friend = fresh.new_page()
+        friend.set_default_timeout(5000)
+        if not args.live:
+            local_files(friend)
+        opens(friend, home, "Standard")
+        expect(friend.locator("dialog[open]")).to_have_count(0)
+        capture(friend, "first-visit")
+        opens(friend, home + "?campaign=veteran", "Veteran")
+        opens(friend, home, "Standard")
+        opens(friend, home + "?campaign=veteran", "Veteran")
+        start_veteran(friend)
+        opens(friend, home, "Veteran")
+        for link, shown in (("#blitz=120000.4000", "Beat 4000"), ("#remix=bloom.500.5.4", None)):
+            log("tap-link-in-open-tab", link=link)
+            friend.evaluate("link => { location.hash = link }", link)
+            expect(friend.locator("#board")).to_be_visible()
+            if shown:
+                expect(friend.locator("#modal")).to_contain_text(shown)
+            else:
+                expect_setup(friend, 500, 5, 4)
+                tap(friend, "#dart")
+            opens(friend, home, "Veteran")
+        expect(friend.locator(siege_site(0))).to_have_accessible_name(re.compile("Infantry"))
+        shared = friend.evaluate("SiegeShare.link('veteran', SiegeShare.current('veteran', localStorage))")
+    query = shared.removeprefix(LIVE)
+    assert query.startswith("?campaign=veteran#run=") and len(shared) < 300, shared
+
+    untouched = page.evaluate("JSON.stringify(localStorage)")
+    opens(page, home + query, "Veteran")
+    dialog = page.locator(".siege-arrival")
+    expect(dialog).to_contain_text("shared run")
+    for w, h in [(390, 664), (390, 844), (844, 390), (568, 320), (1366, 768)]:
+        page.set_viewport_size(dict(width=w, height=h))
+        for control in dialog.locator("button, a").all():
+            expect(control).to_be_in_viewport(ratio=.99)
+        capture(page, f"shared-run-{w}x{h}")
+    press(page, "Space")
+    expect(dialog).to_have_count(0)
+    expect(page.locator(GO)).to_have_attribute("data-step", "ready")
+    expect(page.locator(siege_site(0))).to_have_accessible_name(re.compile("Infantry"))
+    assert train(page, 5, "Infantry")
+    tap(page, ".siege-close")
+    tap(page, GO)
+    assert page.evaluate("JSON.stringify(localStorage)") == untouched
+    page.reload()
+    expect(page.locator(siege_site(5))).to_have_accessible_name("Site 6. Empty")
+    tap(page, '.siege-arrival a')
+    expect(pulse).to_have_accessible_name("Pulse, level 1 site 2")
+    opens(page, home + "?campaign=standard#run=1AAAA", "Standard")
+    expect(dialog).to_contain_text("older version")
+    capture(page, "unreadable-run")
+    tap(page, ".siege-arrival button")
+    page.reload()
+    expect(mode).to_have_text("Standard")
+    expect(dialog).to_have_count(0)
+
+    for w, h, least in [(844, 390, 540), (667, 375, 470), (568, 320, 370)]:
+        page.set_viewport_size(dict(width=w, height=h))
+        board = page.locator(".siege-board").bounding_box()
+        log("landscape", width=w, height=h, board=board)
+        assert board["width"] >= least and abs(board["height"] - .64 * board["width"]) < 1, board
+        for key in (GO, ".siege-more", ".siege-strip", ".siege-board"):
+            expect(page.locator(key)).to_be_in_viewport(ratio=.99)
+
+    assets = page.evaluate("""async () => {
+        const at = document.querySelector('link[rel=manifest]').href
+        const { icons } = await (await fetch(at)).json()
+        const files = [document.querySelector('link[rel=apple-touch-icon]').href, ...icons.map(i => new URL(i.src, at).href)]
+        return Promise.all(files.map(async src => {
+            const icon = new Image()
+            icon.src = src
+            await icon.decode()
+            return icon.naturalWidth
+        }))
+    }""")
+    assert assets == [180, 192, 512], assets
+
+    opens(page, home + CLASSIC, "Classic")
+    with page.expect_download(timeout=15000) as saved:
+        tap(page, "#download")
+    file = out / "plain.html"
+    saved.value.save_as(file)
+    with page.context.browser.new_context(viewport=dict(width=390, height=664), has_touch=True) as offline_friend:
+        copy = offline_friend.new_page()
+        requests = disconnect(copy)
+        opens(copy, file.as_uri(), "Standard")
+        capture(copy, "plain-download")
+        assert not requests, requests
+
+
 def plan_first_wave(page: Page) -> None:
     go, gold = page.locator(GO), page.locator(".siege-gold b")
     site = page.locator(siege_site(2))
@@ -1403,9 +1515,9 @@ def run() -> None:
             page.on("download", lambda d: log("download", name=d.suggested_filename))
             try:
                 url = (args.root.resolve() / "index.html").as_uri()
-                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz", "guide", "visibility", "team", "performance", "experimental") and not args.live:
+                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz", "guide", "visibility", "team", "performance", "experimental", "arrival") and not args.live:
                     url = local_files(page)
-                page.goto(LIVE if args.live else url)
+                page.goto((LIVE if args.live else url) + CLASSIC)
                 doctor(page)
                 capture(page, "start")
                 if args.command == "drive":
@@ -1429,7 +1541,7 @@ if __name__ == "__main__":
     journeys = {"layout": layout, "placement": placement, "towers": towers, "offline": offline,
                 "battle": battle, "campaign": campaign, "swarm": swarm,
                 "targeting": targeting, "research": research, "sectors": sectors,
-                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide, "visibility": visibility, "team": team, "performance": performance, "experimental": experimental}
+                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide, "visibility": visibility, "team": team, "performance": performance, "experimental": experimental, "arrival": arrival}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["launch", "doctor", "drive"])
     parser.add_argument("feature", choices=journeys, nargs="?")
