@@ -1139,7 +1139,9 @@ def train(page: Page, pad: int, unit: str) -> bool:
     if site.get_attribute("aria-pressed") != "true":
         tap(page, siege_site(pad))
     expect(site).to_have_attribute("aria-pressed", "true")
-    if page.locator(siege_card(unit)).get_attribute("aria-disabled"):
+    # After the nuke a site can be empty until there are credits to rebuild it.
+    card = page.locator(siege_card(unit))
+    if not card.count() or card.get_attribute("aria-disabled"):
         return False
     tap(page, siege_card(unit))
     expect(site).to_have_accessible_name(re.compile(rf"^Site {pad+1}\. {unit}\b"))
