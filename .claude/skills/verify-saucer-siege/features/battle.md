@@ -1,27 +1,14 @@
 # Battle controls
 
-## Sub-features
+A strike charges after 12 tower kills. Tap Orbital strike to hit the leader, or drag it onto the track, which slows the game until release.
 
-Read help, toggle sound, run or pause a wave, change speed and time an orbital strike.
+`battle` plays the first two default waves twice:
 
-## How to get to it (user POV)
+- **Help and sound.** The guide opens and both sound labels appear.
+- **Start and pause.** It pauses with Space, then with the buttons on the second run. Paused battlefield pixels must stay identical.
+- **Speed.** It goes through 2× and 3× to 1×. Wave 2 has a full charge.
+- **Fire and restart.** A distant Pulse lets two ships reach strike range. Q, then a tap on the second run, gives a direct hit and empties the charge. Restart from pause returns to wave 1.
 
-Choose the question mark or speaker at the top. Place a Cannon by the entry and start. Use the pause and speed controls. After 12 tower kills, look for a target count beside Orbital strike.
+`targeting` drags to empty ground, which must keep the charge. Inspect the target circle and count in `aim.png`, then the direct hit and empty charge in `hit.png`.
 
-Tap to hit the leader, or drag from Orbital strike onto the track. The game slows down until you release.
-
-## Driving it with control.py
-
-Preconditions:
-
-Use the first two default waves. Keep the browser session in the foreground if repeating by hand.
-
-- **Open help and toggle sound.** `uv run --script .agents/skills/verify-saucer-siege/control.py drive battle` checks the guide and both sound labels.
-- **Start and pause.** `uv run --script .agents/skills/verify-saucer-siege/control.py drive battle` starts via Space. It tests Space to pause and resume, then the pause and Resume buttons on a second run. The paused battlefield pixels must stay identical.
-- **Change speed.** `uv run --script .agents/skills/verify-saucer-siege/control.py drive battle` taps through 2× and 3× for the first wave, then returns to 1×. Wave 2 should have a full charge.
-- **Fire, then restart.** `uv run --script .agents/skills/verify-saucer-siege/control.py drive battle` sells the Cannon and places a distant Pulse to let two ships reach strike range. Q on the first run and a tap on the second produce a direct hit and empty the charge. Restart from pause returns to wave 1.
-- **Aim by hand.** `uv run --script .agents/skills/verify-saucer-siege/control.py drive targeting` drags to empty ground and checks that the charge survives. Inspect the target circle and count in `aim.png`, then the direct hit and depleted charge in `hit.png`.
-
-## Gotchas
-
-The target count measures ships inside the blast. Armored ships can survive. The direct-hit check uses scouts.
+The target count is ships inside the blast. Armored ships can survive it, so the check uses scouts. If repeating by hand, keep the browser in the foreground.
