@@ -40,9 +40,14 @@ test('remix links, Blitz links and downloaded remixes open Classic for someone p
   }
 })
 
-test('returning players get the campaign they last played, or the one save they have', () => {
+test('an old Classic game never takes over the bare address', () => {
+  assert.equal(opens({ saves:classic })[0],'standard')
+  assert.equal(opens({ saves:{ ...classic, ...last('classic') } })[0],'standard')
+  assert.equal(opens({ saves:{ ...classic, ...last('classic'), 'xeno-watch:siege-veteran:1':'{}' } })[0],'veteran')
+})
+
+test('returning players get the difficulty they last played, or the one save they have', () => {
   assert.equal(opens({ saves:{ ...classic, ...last('veteran') } })[0],'veteran')
-  assert.equal(opens({ saves:{ 'xeno-watch:siege-standard:1':'{}', ...last('classic') } })[0],'classic')
-  assert.equal(opens({ saves:{ ...classic, 'xeno-watch:siege-standard:1':'{}' } })[0],'classic')
+  assert.equal(opens({ saves:{ ...classic, 'xeno-watch:siege-standard:1':'{}', 'xeno-watch:siege-veteran:1':'{}' } })[0],'standard')
   assert.equal(opens({ saves:{ 'xeno-watch:siege-veteran:1':'{}' } })[0],'veteran')
 })

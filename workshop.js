@@ -18,6 +18,8 @@ function openGame(fresh = false) {
 function switchGame(hash, fresh = false, kit) {
   const url = new URL(location.href)
   url.hash = hash
+  // The bare address opens the hero campaign, so a reload needs to know this game was the one on screen.
+  if (!hash) url.searchParams.set('campaign','classic')
   history.pushState(null,'',url)
   changeGame(fresh,kit)
 }

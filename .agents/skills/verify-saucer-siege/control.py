@@ -1255,9 +1255,24 @@ def arrival(page: Page) -> None:
 
     tap(page, "#dart")
     tap(page, "#pad1")
-    opens(page, home, "Classic")
-    page.evaluate("localStorage.removeItem('xeno-watch:last:1')")
-    opens(page, home, "Classic")
+    # Earlier versions remembered Classic as the last game played.
+    page.evaluate("localStorage.setItem('xeno-watch:last:1', 'classic')")
+    opens(page, home, "Standard")
+    opens(page, home + CLASSIC, "Classic")
+    expect(pulse).to_have_accessible_name("Pulse, level 1 site 2")
+    opens(page, home + "#blitz=120000.4000", "Classic")
+    for reload in (False, True):
+        if reload:
+            page.reload()
+        expect(page.locator("#modal")).to_contain_text("Beat 4000")
+    page.goto(home + CLASSIC)
+    opens(page, home + "#remix=bloom.500.5.4", "Classic")
+    page.reload()
+    expect_setup(page, 500, 5, 4)
+    tap(page, "#pause")
+    page.get_by_role("button", name="Back to campaign").tap()
+    expect(pulse).to_have_accessible_name("Pulse, level 1 site 2")
+    page.reload()
     expect(pulse).to_have_accessible_name("Pulse, level 1 site 2")
 
     with page.context.browser.new_context(viewport=dict(width=390, height=664), has_touch=True) as fresh:
@@ -1308,6 +1323,8 @@ def arrival(page: Page) -> None:
     page.reload()
     expect(page.locator(siege_site(5))).to_have_accessible_name("Site 6. Empty")
     tap(page, '.siege-arrival a')
+    expect(mode).to_have_text("Standard")
+    opens(page, home + CLASSIC, "Classic")
     expect(pulse).to_have_accessible_name("Pulse, level 1 site 2")
     opens(page, home + "?campaign=standard#run=1AAAA", "Standard")
     expect(dialog).to_contain_text("older version")

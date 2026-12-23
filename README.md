@@ -2,7 +2,7 @@
 
 [Play in your browser](https://briedle-labs.github.io/saucer-siege/) · [Classic](https://briedle-labs.github.io/saucer-siege/?campaign=classic) · [Play the missions](https://briedle-labs.github.io/saucer-siege/missions.html) · [Saucer Siege Lab](https://briedle-labs.github.io/saucer-siege/lab.html) · [Build together](https://briedle-labs.github.io/saucer-siege/build.html) · [Download source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip)
 
-Lead one soldier from Private to General, train your squads and hold Vega Rift for ten waves. The link opens the campaign you last played on that device, and new players start on Standard. On a phone, add it to your Home Screen to play full screen. The Home Screen copy may start its own save.
+Lead one soldier from Private to General, train your squads and hold Vega Rift for ten waves. The link opens the difficulty you last played on that device, and new players start on Standard. An earlier Classic game stays where you left it, at [Classic](https://briedle-labs.github.io/saucer-siege/?campaign=classic). On a phone, add it to your Home Screen to play full screen. The Home Screen copy may start its own save.
 
 **Making this with a friend?** Open [the Cannon lab](https://briedle-labs.github.io/saucer-siege/build.html). Try hitting 12 aliens in one shot. In Classic, **Share** opens with a link to play. Choose **Build together** to include the game first and the Cannon configuration page second. Pick your Cannon, comet trails or a new idea and copy one prompt for Claude Code or Codex. Play your change locally, refine it in the same chat and reply **publish** when you want it live. Invited teammates can [push straight to the game](CONTRIBUTING.md) with Claude Code or the GitHub editor.
 

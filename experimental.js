@@ -15,14 +15,13 @@ function stored(key) {
 }
 
 function openingCampaign(search, hash) {
-  const campaigns = ['standard','veteran','classic']
+  const campaigns = ['standard','veteran']
   const asked = new URLSearchParams(search).get('campaign')
-  if (campaigns.includes(asked)) return asked
+  if (asked === 'classic' || campaigns.includes(asked)) return asked
   // A downloaded remix carries its settings in the code, so its page says which campaign they belong to.
   if (/^#(remix|blitz)=/.test(hash) || document.documentElement.dataset.campaign === 'classic') return 'classic'
   const last = stored(lastPlayed)
   if (campaigns.includes(last)) return last
-  if (stored('xeno-watch:run:1')) return 'classic'
   return stored('xeno-watch:siege-veteran:1') && !stored('xeno-watch:siege-standard:1') ? 'veteran' : 'standard'
 }
 
@@ -88,9 +87,6 @@ function offerExperimental() {
   button.querySelector('i').append(siegeIcon('hero'))
   button.append(siegeIcon('ufo'))
   button.onclick = chooseCampaign
-  document.querySelector('.game').addEventListener('click', () => {
-    if (!state.blitz && !Remix.read(location.hash)) rememberCampaign('classic')
-  },true)
 }
 
 function chooseCampaign() {
