@@ -53,3 +53,11 @@ Two identical trained squads merged into one stronger squad on a single site. It
 **Contract**
 
 An offer to face extra ships in one wave for an alien upgrade.
+
+**Threat**
+
+The one trick in the coming wave that the player's current squads handle worst, with a squad or a move that answers it.
+
+**Medal**
+
+A record of how a campaign was won. Medals outlive a restart.

@@ -281,7 +281,7 @@ const SiegeScreen = (() => {
       const { run } = session
       if (merging !== null && Siege.partners(run, merging).includes(pad)) return merge(merging, pad)
       // A pinned squad can do nothing but wait for the hero, so the tap sends him.
-      if (live() && run.game.towers[pad]?.pin > 0) return walk(pads[pad][0], pads[pad][1] + 34)
+      if (run.game.towers[pad]?.pin > 0) return walk(pads[pad][0], pads[pad][1] + 34)
       select(selected === pad ? null : pad)
       tone(390)
     }
@@ -601,7 +601,7 @@ const SiegeScreen = (() => {
       for (const [pad, tower] of towers.entries()) {
         if (!tower) continue
         const part = el('span')
-        const chip = button('siege-chip', () => tapSite(pad), portrait(tower), el('span', 'siege-worth', part))
+        const chip = button('siege-chip', () => select(pad), portrait(tower), el('span', 'siege-worth', part))
         chip.title = nameOf(tower)
         bind(run => {
           const rallied = Command.inRing(run, Siege.kit(run), pad)
@@ -1317,7 +1317,10 @@ const SiegeScreen = (() => {
         say(Forces.units[session.run.game.towers[pad].unit].name + ' pinned. Walk to your squad to free it', { seconds: 3 })
       },
       free({ pad, by }) {
-        if (pad === rescue) rescue = null
+        if (pad === rescue) {
+          rescue = null
+          if (by === 'hero') say('Freed. Stay close to guard it')
+        }
         if (by === 'hero') sound.free()
       },
       rift() {
@@ -1363,7 +1366,7 @@ const SiegeScreen = (() => {
         chime(392, 523, 659, 988)
       },
       escape() {
-        say('The UFO got away. No shields lost')
+        say('The UFO got away. No harm done')
       },
       cleared({ wave }) {
         choosing = false

@@ -11,6 +11,7 @@ import json
 import os
 import re
 import tempfile
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -1305,9 +1306,19 @@ def plan_first_wave(page: Page) -> None:
     site = page.locator(siege_site(2))
     weakest = page.get_by_role("group", name="Target priority").get_by_role("button", name="Weakest")
     expect(page.locator(".siege-wave b")).to_have_text("Wave 1/10")
-    assert train(page, 2, "Infantry")
+    tap(page, ".siege-enlist")
     rallied = re.compile(r"^Site 3\. Infantry, rallied\b")
     expect(site).to_have_accessible_name(rallied)
+    beacon = page.locator(".siege-beacon")
+    expect(beacon).to_contain_text("Walk here")
+    expect(go).to_be_enabled()
+    capture(page, "footprint")
+    spot, box = beacon.bounding_box(), page.locator(".siege-board").bounding_box()
+    page.locator(".siege-board").tap(position=dict(x=spot["x"]-box["x"], y=spot["y"]-box["y"]))
+    expect(beacon).to_be_hidden()
+    expect(page.locator(".siege-brief")).to_contain_text("Follow the fight")
+    expect(site).to_have_accessible_name(rallied)
+    tap(page, siege_site(2))
     weakest.tap()
     expect(weakest).to_have_attribute("aria-pressed", "true")
     recruited = gold.inner_text()
@@ -1323,10 +1334,7 @@ def plan_first_wave(page: Page) -> None:
     expect(go).to_have_attribute("data-step", "running")
     tap(page, GO)
     expect(go).to_have_attribute("data-step", "paused")
-    board = page.locator(".siege-board")
-    box = board.bounding_box()
-    log("tap-ground", x=435, y=290)
-    board.tap(position=dict(x=box["width"]*435/900, y=box["height"]*290/576))
+    walk(page, 435, 290)
     expect(page.locator(".siege-note")).to_contain_text("move queued")
     tap(page, siege_site(5))
     expect(page.get_by_role("button", name="Move queued")).to_be_visible()
@@ -1351,15 +1359,78 @@ def plan_first_wave(page: Page) -> None:
     tap(page, ".siege-close")
 
 
+def walk(page: Page, x: int, y: int) -> None:
+    board = page.locator(".siege-board")
+    box = board.bounding_box()
+    log("tap-ground", x=x, y=y)
+    board.tap(position=dict(x=box["width"]*x/900, y=box["height"]*y/576))
+
+
+def merge(page: Page, pad: int, partner: int) -> bool:
+    """Turn two identical trained squads into a platoon on the first site."""
+    tap(page, siege_site(pad))
+    tap(page, ".siege-join")
+    expect(page.locator(siege_site(partner))).to_have_attribute("data-partner", "")
+    capture(page, "platoon-partners")
+    tap(page, siege_site(partner))
+    expect(page.locator(siege_site(pad))).to_have_accessible_name(re.compile(" platoon"))
+    expect(page.locator(siege_site(partner))).to_have_accessible_name(re.compile(r"\. Empty$"))
+    capture(page, "platoon")
+    return True
+
+
+def free_pinned(page: Page) -> bool:
+    """Walk to the pinned squad. Only the hero's own rescue shows the note this waits for."""
+    note = page.locator(".siege-note")
+    pinned = page.locator(".siege-pad[aria-label*=pinned]")
+    if not pinned.count() or not page.locator(".siege-beacon").is_visible():
+        return False
+    pinned.first.tap()
+    capture(page, "pinned")
+    try:
+        expect(note).to_contain_text("Freed", timeout=3500)
+    except AssertionError:
+        return False
+    log("freed-by-hero")
+    return True
+
+
+def nuke(page: Page) -> None:
+    button = page.locator(".siege-nuke")
+    squads = page.locator(".siege-pad:not([aria-label$=Empty])")
+    held = squads.count()
+    tap(page, ".siege-nuke")
+    expect(page.locator(".siege-fallout")).to_contain_text("You lose these 2 squads")
+    expect(page.locator("#siege")).to_have_attribute("data-moment", "paused")
+    capture(page, "nuke-confirm")
+    page.locator(".siege-board").tap(position=dict(x=5, y=5))
+    expect(page.locator(".siege-fallout")).to_have_count(0)
+    expect(squads).to_have_count(held)
+    expect(page.locator(GO)).to_have_attribute("data-step", "running")
+    tap(page, ".siege-nuke")
+    expect(button).to_have_accessible_name("Confirm the nuke")
+    # A double tap must not fire it, so the confirming tap comes a moment later.
+    page.wait_for_timeout(450)
+    tap(page, ".siege-nuke")
+    expect(page.locator(".siege-rebuild .siege-card")).to_have_count(2)
+    expect(button).to_be_hidden()
+    capture(page, "nuke-rebuild")
+
+
 def win_standard(page: Page) -> None:
     go = page.locator(GO)
     # The rift opens on the top stretch at wave 6, so squads behind it come before the last front upgrades.
-    orders = [(1,"Infantry"), (1,"Science"), (0,"Infantry"), (0,"Gunner"), (5,"Infantry"), (5,"Marksman"), (8,"Infantry"), (8,"Gunner"),
-              (2,"Mortar"), (1,"Tesla"), (6,"Infantry"), (6,"Demolition"), (5,"Railgun"), (8,"MG Nest"), (6,"Mortar")]
+    orders = [(1,"Infantry"), (1,"Science"), (0,"Infantry"), (0,"Gunner"), (5,"Infantry"), (5,"Marksman"), (6,"Infantry"), (6,"Marksman"),
+              "merge", (8,"Infantry"), (8,"Gunner"), (2,"Mortar"), (1,"Tesla"), (6,"Infantry"), (6,"Demolition"), (8,"MG Nest"),
+              (6,"Mortar"), (0,"Minigun")]
     choices = ["Signals", "Rally point"]
     # Each campaign offers its own three upgrades.
     upgrades = page.locator('.siege-decision:has(h2:text-is("Claim one alien upgrade")) .siege-card')
+    contract = page.locator(".siege-contract button")
+    rebuild = page.locator(".siege-rebuild .siege-card:not([aria-disabled])")
     bosses = {5:"Shield Captain", 10:"Rift Titan"}
+    power = page.locator(".siege-power")
+    signed = freed = False
     tap(page, ".siege-pace")
     tap(page, ".siege-pace")
     expect(page.locator(".siege-pace")).to_have_text("3×")
@@ -1371,32 +1442,84 @@ def win_standard(page: Page) -> None:
                 tap(page, siege_card(name))
                 expect(page.locator(siege_card(name))).to_be_hidden()
                 choices.remove(name)
-        if upgrades.count():
+        while upgrades.count():
             log("claim-upgrade", name=upgrades.first.locator("b").inner_text())
             upgrades.first.tap()
             expect(upgrades).to_have_count(0)
-        while orders and train(page, *orders[0]):
+        while rebuild.count():
+            rebuild.first.tap()
+            page.wait_for_timeout(200)
+        while orders and (merge(page, 5, 6) if orders[0] == "merge" else train(page, *orders[0])):
             orders.pop(0)
         if page.locator(".siege-close").is_visible():
             tap(page, ".siege-close")
+        expect(page.locator(".siege-brief")).to_be_visible()
+        if wave >= 6:
+            # From here the hero stands behind the rift, where the front squads can't reach.
+            walk(page, 600, 200)
+        if wave == 5:
+            expect(page.locator(".siege-forecast")).to_contain_text("the rift opens")
+        if not signed and contract.count():
+            signed = True
+            contract.tap()
+            expect(page.locator(".siege-contract")).to_have_attribute("data-accepted", "")
+            capture(page, "contract")
+        owned = page.locator(".siege-loot p").count()
+        fought = page.locator(".siege-contract[data-accepted]").count()
+        if wave == 5:
+            # From here no squad is guarded and every front squad is under two seconds' walk away.
+            walk(page, 340, 340)
+            tap(page, ".siege-pace")
         tap(page, GO)
         expect(go).to_have_attribute("data-step", "running")
+        if wave == 5:
+            deadline = time.monotonic() + 25
+            while not freed and time.monotonic() < deadline:
+                freed = free_pinned(page)
+                page.wait_for_timeout(40)
+            assert freed, "the hero freed no squad"
+            tap(page, ".siege-pace")
+            tap(page, ".siege-pace")
+        if wave == 6:
+            expect(page.locator(".siege-note")).to_contain_text("through the rift", timeout=30000)
+            capture(page, "rift-open")
         if wave == 7:
             tap(page, ".siege-call")
             expect(page.locator(".siege-call")).to_contain_text("Stand down")
-            expect(upgrades).to_have_count(3, timeout=40000)
+            expect(page.locator(".siege-prompt")).to_contain_text("alien upgrade", timeout=40000)
+            tap(page, ".siege-prompt")
+            expect(upgrades).to_have_count(3)
             capture(page, "alien-tech")
+            upgrades.first.tap()
+            expect(go).to_have_attribute("data-step", "running")
+        if wave == 9:
+            page.wait_for_timeout(5000)
+            nuke(page)
         if wave in bosses:
             expect(page.locator(".siege-threat b")).to_have_text(bosses[wave], timeout=30000)
             capture(page, f"siege-boss-{wave}")
-        expect(go).not_to_have_attribute("data-step", "running", timeout=60000)
+        deadline = time.monotonic() + 90
+        while go.get_attribute("data-step") == "running" and time.monotonic() < deadline:
+            if power.get_attribute("data-state") in ("ready", "breaker"):
+                power.tap()
+            if freed and slow:
+                slow = False
+                tap(page, ".siege-pace")
+                tap(page, ".siege-pace")
+            page.wait_for_timeout(60)
         expect(go).to_have_attribute("data-step", "won" if wave == 10 else "ready")
         log("wave-cleared", wave=wave, hud=page.locator(".siege-hud").inner_text().splitlines())
         if wave == 1:
             expect(page.locator(".siege-hero h3")).not_to_contain_text("Private")
-    assert not choices, choices
+        if fought:
+            expect(upgrades).to_have_count(3)
+            assert page.locator(".siege-loot p").count() == owned
+    assert signed and freed, dict(signed=signed, freed=freed)
+    assert not choices and "merge" not in orders, (choices, orders)
     expect(page.locator(siege_site(2))).to_have_accessible_name(re.compile("Mortar"))
     expect(page.locator(".siege-result")).to_contain_text("Vega Rift is safe")
+    expect(page.locator(".siege-medals [data-state=earned]").first).to_be_visible()
+    expect(page.locator(".siege-goal")).to_be_visible()
     capture(page, "siege-victory")
 
 
