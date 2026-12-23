@@ -346,6 +346,7 @@ const Game = (function withRules(rules) {
     const route = routes.get(sector(s))[ship.lane]
     for (let i = 0; i < count; i++) {
       const escort = spawn(s, type, ship.lane, Math.max(0, ship.distanceAlongPath - i*27))
+      if (ship.unpaid) escort.unpaid = true
       move(escort, 0, route)
     }
     s.waveTotal += count

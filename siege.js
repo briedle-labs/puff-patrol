@@ -164,7 +164,9 @@ const Siege = (() => {
 
   const orders = {
     build(run, { pad }) {
-      return Number.isInteger(pad) && run.game.towers[pad] === null && enlist(run, pad, 'infantry', { cooldown: 0 })
+      if (!Number.isInteger(pad) || run.game.towers[pad] !== null || !enlist(run, pad, 'infantry', { cooldown: 0 })) return false
+      run.tally[pad] = null
+      return true
     },
     upgrade(run, { pad, id }) {
       const { mode, game } = run
@@ -181,7 +183,7 @@ const Siege = (() => {
       towers[from] = null
       return true
     },
-    sell: ({ mode, game }, { pad }) => engine(mode).sell(game, pad),
+    sell: ({ mode, game, nuking }, { pad }) => !nuking && engine(mode).sell(game, pad),
     aim: ({ mode, game }, { pad, id }) => engine(mode).aim(game, pad, id),
     move(run, { x, y }) {
       const { hero, game } = run

@@ -469,6 +469,16 @@ test('a retried first wave keeps its seed and its count through a reload', () =>
   assert.deepEqual([run.seed,run.retries],[1,1])
 })
 
+test('reloading after a loss counts as a retry, once', () => {
+  const { session, again } = elsewhere('standard')
+  clear(session,2)
+  lose(session)
+  assert.equal(again().run.retries,1)
+  assert.equal(Siege.medals(session.run).find(({ id }) => id === 'first').state,'lost')
+  session.retry()
+  assert.equal(again().run.retries,1)
+})
+
 test('restarting deals a new campaign and the record outlives it', () => {
   const { disk, session } = elsewhere('standard')
   assert.deepEqual(SiegeSave.record('standard',disk),{ shields:0, medals:[] })
