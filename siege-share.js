@@ -93,10 +93,19 @@ const SiegeShare = (() => {
     } catch { return false }
   }
 
+  // The way back to earlier waves stays on the device. It would make every link several times as long.
+  function slim(text) {
+    const run = JSON.parse(text)
+    if (!('earlier' in run || 'falls' in run)) return text
+    delete run.earlier
+    delete run.falls
+    return JSON.stringify(run)
+  }
+
   // Without a run to share this is the plain campaign link.
   function link(mode, text) {
     const campaign = home + '?campaign=' + mode
-    return saved(text) ? campaign + '#run=' + version + pack(text) : campaign
+    return saved(text) ? campaign + '#run=' + version + pack(slim(text)) : campaign
   }
 
   function read(hash) {

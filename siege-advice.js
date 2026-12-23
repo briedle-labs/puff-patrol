@@ -237,6 +237,15 @@ const SiegeAdvice = (() => {
     return (behind.length ? behind : open).reduce((a, b) => gap(b) <= gap(a) ? b : a)
   }
 
+  // The latest earlier wave that began with nearly the most shields, so going back undoes the damage and little else.
+  // `lead` says that carrying on is the worse bet: too few shields to spare, or two losses already.
+  function wayBack({ shields, falls, waves }, full) {
+    const most = Math.max(...waves.map(wave => wave.shields))
+    if (!waves.length || most <= shields && falls < 2) return null
+    const { wave, shields: then } = waves.findLast(wave => wave.shields >= most - full * .15)
+    return then > shields || falls > 1 ? { wave, shields: then, lead: falls > 1 || shields <= full * .4 } : null
+  }
+
   // What a squad cost to train, cheapest step first.
   function lineage(unit) {
     const parent = Object.keys(forces.units).find(id => forces.units[id].next.includes(unit))
@@ -261,7 +270,7 @@ const SiegeAdvice = (() => {
     return { id: next.id, text: 'Next, try ' + next.name + '. ' + how[next.id] }
   }
 
-  return { threat, counter, footprint, along, site, rear, lineage, goal }
+  return { threat, counter, footprint, along, site, rear, wayBack, lineage, goal }
 })()
 
 if (typeof module !== 'undefined') module.exports = SiegeAdvice

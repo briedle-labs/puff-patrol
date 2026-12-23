@@ -1175,6 +1175,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-army { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px 3px }
 .siege-army>* { position: relative; height: 48px; border-radius: 10px }
 .siege-chip canvas { width: 38px; margin-top: -4px }
+#siege .siege-chip>:is(b, small) { display: none }
 .siege-worth { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 4px; border-radius: 2px; overflow: hidden; background: #0b1329 }
 .siege-worth span { display: block; height: 100%; border-radius: 2px; background: var(--cyan) }
 .siege-chip[data-pinned] { border-color: #ff5f7d; background: #57152b }
@@ -1358,6 +1359,10 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-actions[data-nuke=armed] .siege-power { display: none }
 #siege[data-moment=lost] .siege-actions { grid-template-columns: .7fr 1.3fr }
 #siege[data-moment=won] .siege-go { grid-column: 1/-1 }
+.siege-actions[data-detour] { height: auto }
+.siege-back { grid-column: 1/-1; border-color: var(--hero); color: #ffe9a6 }
+[data-detour=lead] .siege-back { order: -1; color: #15260c; background: linear-gradient(#ceff7b,#a3eb43); border-color: #d4ff8a }
+[data-detour=lead] .siege-go { color: #dfe9ff; background: #22304f; border-color: var(--border) }
 .siege-nuke { gap: 6px; padding: 0 6px; color: #ffc4b0; background: #43203a; border-color: #8a4a60 }
 .siege-nuke svg { flex: none; width: 24px; height: 24px }
 .siege-nuke[aria-disabled=true] { opacity: .5 }
@@ -1399,6 +1404,50 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .siege-cycle { display: flex }
 }
 @container panel (max-height: 400px) and (max-width: 390px) { .siege-minor { display: none } }
+/* A tall panel has room to say what each squad does. The order below the squads is the same in every phase, so nothing moves when a wave starts. */
+@container panel (min-height: 401px) and (min-width: 280px) {
+  .siege-panel>.siege-hero { order: 1 }
+  .siege-panel>:not(.siege-rail, .siege-army, .siege-hero) { order: 2 }
+  .siege-panel>.siege-army { grid-template-columns: 1fr 1fr; gap: 6px }
+  .siege-panel>.siege-army>:is(.siege-chip, .siege-enlist:not(:only-child)) { height: 58px }
+  .siege-panel .siege-chip { display: grid; grid-template: "icon name" auto "icon deeds" auto / 48px minmax(0, 1fr); align-content: center; justify-content: stretch; gap: 0 8px; padding: 2px 8px 9px 6px; text-align: left; line-height: 1.2 }
+  .siege-panel .siege-chip canvas { grid-area: icon; width: 48px; margin: 0 }
+  #siege .siege-chip>:is(b, small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+  .siege-panel .siege-chip>b { grid-area: name; font-size: 15px; font-weight: 800 }
+  .siege-panel .siege-chip>small { grid-area: deeds; font: 500 13px/1.2 var(--prose); color: #a9bbdd }
+  .siege-panel .siege-chip[data-pinned]>small { color: #ffb0bf }
+  .siege-panel .siege-worth { left: 8px; right: 8px; bottom: 5px }
+  .siege-panel .siege-enlist:not(:only-child) { grid-column: auto; gap: 0 10px; justify-content: start; padding: 0 10px; text-align: left }
+  .siege-panel .siege-enlist:not(:only-child)>canvas { width: 40px }
+  .siege-panel .siege-enlist:not(:only-child) b { font-size: 15px }
+  .siege-hero { padding: 10px 12px; border-radius: 12px; background: #1a2645; gap: 4px 12px }
+  .siege-medal { width: 66px; height: 66px }
+  .siege-medal canvas { width: 50px }
+  #siege .siege-hero h3 { font-size: 18px }
+  .siege-merit { font-size: 14px }
+}
+/* From the fourth squad the cards slim down, so the coming threat still fits below them while planning. */
+@container panel (min-height: 401px) and (max-height: 560px) and (min-width: 280px) {
+  .siege-rail:has(+[data-crowded]) { display: none }
+  .siege-panel>.siege-army[data-crowded] { gap: 5px 6px }
+  .siege-panel>.siege-army[data-crowded]>:is(.siege-chip, .siege-enlist) { height: 46px }
+  .siege-panel>.siege-army[data-crowded] .siege-chip { grid-template: "icon name deeds" / 38px minmax(0, 1fr) auto; gap: 0 6px }
+  .siege-panel>.siege-army[data-crowded] .siege-chip canvas { width: 38px }
+  .siege-panel>.siege-army[data-crowded] .siege-chip>b { font-size: 14px }
+  .siege-panel>.siege-army[data-crowded] .siege-chip>small { font-size: 12px }
+  .siege-panel>.siege-army[data-crowded] .siege-enlist { grid-template: "icon copy price" / 34px minmax(0, 1fr) auto; justify-content: stretch }
+  .siege-panel>.siege-army[data-crowded] .siege-enlist .siege-price { justify-self: end }
+  .siege-panel>.siege-army[data-crowded] .siege-enlist>canvas { width: 34px }
+  [data-crowded]~.siege-hero { padding: 6px 10px }
+  [data-crowded]~.siege-hero .siege-medal { width: 54px; height: 54px }
+  [data-crowded]~.siege-hero .siege-medal canvas { width: 40px }
+}
+@container panel (min-height: 401px) and (max-width: 350px) {
+  .siege-panel .siege-chip { grid-template-columns: 40px minmax(0, 1fr) }
+  .siege-panel .siege-chip canvas { width: 40px }
+  .siege-panel .siege-chip>b { font-size: 14px }
+}
+@container panel (max-height: 400px) { #siege[data-moment=running] .siege-loot, .siege-kept { display: none } }
 /* On the shortest panels an offer below the fold would go unseen. */
 @container panel (max-height: 230px) { .siege-contract:not([data-accepted]) { order: -1 } }
 @container dock (max-width: 240px) {
@@ -1475,7 +1524,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-list small { font: 500 12px/1.2 var(--prose); color: #a9bbdd }
 .siege-list button:disabled { opacity: .45 }
 .siege-arrival .siege-list { grid-template-columns: 1fr }
-#siege .siege-danger { background: #6b1f3a; border-color: #ff6b93 }
+#siege .siege-danger { grid-column: 1/-1; background: #6b1f3a; border-color: #ff6b93 }
 .siege-lessons { display: grid; gap: 10px }
 .siege-lessons div { display: flex; align-items: center; gap: 12px }
 .siege-lessons :is(canvas, svg) { flex: none; width: 44px; height: 44px; padding: 0 }

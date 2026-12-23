@@ -500,3 +500,91 @@ test('restarting deals a new campaign and the record outlives it', () => {
   }
   assert.deepEqual(SiegeSave.record('standard',null),{ shields:0, medals:[] })
 })
+
+test('going back reopens an earlier wave exactly as it began, as one retry, even after a reload', () => {
+  const disk = memory()
+  const again = () => SiegeSave.open('standard',disk)
+  let session = SiegeSave.open('standard',disk,1)
+  accept(session,build(2),build(0))
+  const starts = {}
+  for (let wave = 2; wave <= 7; wave++) {
+    clear(session)
+    starts[wave] = view(session.run)
+    if (wave === 6) accept(session,build(5),{ kind:'aim', pad:2, id:'last' })
+  }
+  assert.deepEqual(session.past().waves.map(({ wave }) => wave),[4,5,6])
+  assert.deepEqual(again().past(),session.past())
+  lose(session)
+  assert.equal(session.past().falls,1)
+
+  session = again()
+  assert.deepEqual([session.past().falls,session.run.retries],[1,1])
+  assert.equal(session.back(3),false)
+  assert.equal(session.back(7),false)
+  assert.deepEqual(view(session.run),starts[7],'a refused way back changes nothing')
+  assert.equal(session.back(5),true)
+  for (const { run, past } of [session,again()]) {
+    assert.deepEqual(view(run),starts[5])
+    assert.equal(run.retries,2,'one for the loss before the reload and one for going back')
+    assert.deepEqual([past().falls,past().waves.map(({ wave }) => wave)],[0,[4]])
+  }
+  clear(session)
+  assert.deepEqual(again().past().waves.map(({ wave }) => wave),[4,5])
+})
+
+test('going back straight from a loss is one retry, and it returns the nuke, upgrades and contracts', () => {
+  const disk = memory()
+  const session = SiegeSave.open('standard',disk,1)
+  accept(session,build(2))
+  clear(session,5)
+  Object.assign(session.run,{ salvage:1, contracts:1 })
+  clear(session)
+  const before = view(session.run)
+  accept(session,{ kind:'tech', id:Siege.salvageChoices(session.run)[0] },{ kind:'start' })
+  while (!Siege.canNuke(session.run)) session.step()
+  accept(session,{ kind:'nuke' })
+  session.step()
+  session.run.game.queue.length = 0
+  while (session.run.game.phase === 'running') session.step()
+  assert.equal(session.run.nuked,true)
+  lose(session)
+  assert.equal(session.back(7),true)
+  assert.deepEqual(view(session.run),before)
+  assert.deepEqual([session.run.retries,session.run.nuked,session.run.salvage,session.run.contracts],[1,false,1,1])
+  assert.deepEqual(view(SiegeSave.open('standard',disk).run),before)
+})
+
+test('losses count toward one wave, survive both retries and a reload, and end with the wave', () => {
+  const disk = memory()
+  const session = SiegeSave.open('veteran',disk)
+  clear(session)
+  lose(session)
+  session.retry({ keep:true })
+  lose(session)
+  session.retry()
+  accept(session,build(1))
+  session.undo()
+  assert.equal(session.past().falls,2)
+  assert.equal(SiegeSave.open('veteran',disk).past().falls,2)
+  clear(session)
+  assert.equal(session.past().falls,0)
+})
+
+test('saves without earlier starts load, and damaged ones lose only the way back', () => {
+  const disk = memory()
+  const session = SiegeSave.open('standard',disk,1)
+  accept(session,build(2))
+  clear(session,4)
+  const now = view(session.run)
+  const [key] = disk.data.keys()
+  const saved = JSON.parse(disk.getItem(key))
+  const waves = earlier => {
+    const opened = SiegeSave.open('standard',memory({ [key]:JSON.stringify({ ...saved, earlier }) }))
+    assert.deepEqual(view(opened.run),now)
+    return opened.past().waves.map(({ wave }) => wave)
+  }
+  const [a, b, c] = saved.earlier
+  assert.deepEqual(waves(undefined),[])
+  for (const broken of [null,7,'x',{},[null,3,{}]]) assert.deepEqual(waves(broken),[])
+  assert.deepEqual(waves([c,{ ...b, lives:-1 },a,{ ...a },saved.start]),[2,4])
+})

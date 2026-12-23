@@ -1301,6 +1301,58 @@ def arrival(page: Page) -> None:
         assert not requests, requests
 
 
+def retreat(page: Page) -> None:
+    """Lose with too few squads, go back to a better wave and reload there."""
+    page.set_viewport_size(dict(width=390, height=844))
+    page.goto(page.url.split("?")[0] + "?campaign=standard")
+    go, shields = page.locator(GO), page.locator(".siege-shields b")
+    wave, back = page.locator(".siege-wave b"), page.locator(".siege-back")
+    tap(page, ".siege-enlist")
+    tap(page, ".siege-pace")
+    tap(page, ".siege-pace")
+    starts = {}
+    for number in range(1, 11):
+        expect(wave).to_have_text(f"Wave {number}/10")
+        starts[number] = (shields.inner_text(), page.locator(".siege-gold b").inner_text())
+        expect(go).to_be_enabled()
+        army = page.locator(".siege-army").bounding_box()
+        tap(page, GO)
+        expect(go).to_have_attribute("data-step", "running")
+        assert page.locator(".siege-army").bounding_box() == army, "The squads moved when the wave started"
+        expect(go).not_to_have_attribute("data-step", "running", timeout=60000)
+        if go.get_attribute("data-step") == "lost":
+            break
+    assert number > 1 and go.get_attribute("data-step") == "lost", starts
+    if back.is_hidden():
+        # One loss that began with plenty of shields offers nothing yet. A second one leads with the way back.
+        expect(go).to_be_enabled()
+        tap(page, GO)
+        expect(go).to_have_attribute("data-step", "ready")
+        expect(go).to_be_enabled()
+        tap(page, GO)
+        expect(go).to_have_attribute("data-step", "lost", timeout=60000)
+        expect(page.locator(".siege-actions")).to_have_attribute("data-detour", "lead")
+    expect(back).to_have_text(re.compile(r"^Go back to wave \d+ with \d+ shields?$"))
+    target, held = map(int, re.findall(r"\d+", back.inner_text()))
+    log("way-back", lost=number, target=target, shields=held, starts=starts)
+    assert target < number and starts[target][0] == str(held)
+    expect(back).to_be_enabled()
+    capture(page, "way-back")
+    tap(page, ".siege-back")
+    for _ in range(2):
+        expect(wave).to_have_text(f"Wave {target}/10")
+        expect(shields).to_have_text(starts[target][0])
+        expect(page.locator(".siege-gold b")).to_have_text(starts[target][1])
+        expect(go).to_have_attribute("data-step", "ready")
+        log("reload")
+        page.reload()
+    tap(page, ".siege-more")
+    tap(page, '.siege-menu button:has-text("Tell the makers")')
+    sent = page.locator(".siege-link").input_value()
+    log("link", characters=len(sent.splitlines()[-1]))
+    assert len(sent.splitlines()[-1]) < 400, sent
+
+
 def plan_first_wave(page: Page) -> None:
     go, gold = page.locator(GO), page.locator(".siege-gold b")
     site = page.locator(siege_site(2))
@@ -1642,7 +1694,7 @@ def run() -> None:
             page.on("download", lambda d: log("download", name=d.suggested_filename))
             try:
                 url = (args.root.resolve() / "index.html").as_uri()
-                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz", "guide", "visibility", "team", "performance", "experimental", "arrival") and not args.live:
+                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz", "guide", "visibility", "team", "performance", "experimental", "arrival", "retreat") and not args.live:
                     url = local_files(page)
                 page.goto((LIVE if args.live else url) + CLASSIC)
                 doctor(page)
@@ -1668,7 +1720,7 @@ if __name__ == "__main__":
     journeys = {"layout": layout, "placement": placement, "towers": towers, "offline": offline,
                 "battle": battle, "campaign": campaign, "swarm": swarm,
                 "targeting": targeting, "research": research, "sectors": sectors,
-                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide, "visibility": visibility, "team": team, "performance": performance, "experimental": experimental, "arrival": arrival}
+                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide, "visibility": visibility, "team": team, "performance": performance, "experimental": experimental, "arrival": arrival, "retreat": retreat}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["launch", "doctor", "drive"])
     parser.add_argument("feature", choices=journeys, nargs="?")
