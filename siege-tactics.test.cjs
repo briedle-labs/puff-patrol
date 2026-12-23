@@ -1,114 +1,67 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const Siege = require('./siege.js')
+const { load, commander, armies, tiers, pairs, squad } = require('./lab/siege-sim.cjs')
 
-const build = pad => ({ kind: 'build', pad })
-const train = (pad, id) => ({ kind: 'upgrade', pad, id })
+const parts = load()
+const { Siege } = parts
+const play = (name, options) => commander(parts, { plan: armies[name], ...options })
+const veteran = { mode: 'veteran', ...tiers.sharp }
 
-const formations = {
-  'Mortar and Tesla': [
-    build(2), train(2, 'demolition'), build(1), train(1, 'science'), build(0), train(0, 'gunner'), build(5),
-    train(2, 'mortar'), train(1, 'tesla'), train(0, 'minigun'), train(5, 'marksman'), train(5, 'sniper')
-  ],
-  'Railgun and Cryo': [
-    build(2), train(2, 'marksman'), build(1), train(1, 'gunner'), build(0), train(0, 'science'), build(5),
-    train(2, 'railgun'), train(1, 'nest'), train(0, 'cryo'), train(5, 'demolition'), train(5, 'rocket')
-  ]
-}
-
-const enlist = (mode, name) => ({ run: Siege.create(mode), shopping: [...formations[name]], kills: [], spent: 0 })
-
-function fight(side, react = () => {}) {
-  const { run, shopping, kills } = side
-  for (const id of ['signals', 'point']) Siege.order(run, { kind: 'skill', id })
-  const before = run.game.gold
-  while (shopping.length && Siege.order(run, shopping[0])) shopping.shift()
-  side.spent += before - run.game.gold
-  assert.ok(Siege.order(run, { kind: 'start' }))
-  while (run.game.phase === 'running') {
-    if (run.frame % 60 === 0) react(run)
-    for (const { kind, type } of Siege.step(run)) if (kind === 'pop') kills.push(type)
+test('a front-only plan with a parked hero falls after the rift opens, and rear squads hold it', () => {
+  for (const opening of ['Mortar', 'Railgun']) {
+    const front = play(opening + ' front', {})
+    assert.equal(front.won, false)
+    assert.ok(front.wave > 5)
+    assert.equal(front.report[3].lives, 20, 'the waves before the Captain are safe')
+    const rear = play(opening + ' + rear', {})
+    assert.ok(rear.won && rear.lives > 10, rear.text)
   }
-  return side
-}
-
-function play(side, waves, react) {
-  while (side.run.game.phase === 'ready' && side.run.game.wave < waves) fight(side, react)
-  return side
-}
-
-function breakBarrier(run) {
-  const { game: { enemies }, hero } = run
-  const boss = enemies.find(enemy => enemy.barrier > 0)
-  if (boss && Math.hypot(boss.x - hero.x, boss.y - hero.y) <= Siege.kit(run).strike?.radius) {
-    Siege.order(run, { kind: 'barrage' })
-  }
-}
-
-function intercept(run, wanted) {
-  if (run.intercept !== wanted) Siege.order(run, { kind: 'intercept' })
-}
-
-const chase = run => intercept(run, true)
-const blinksFirst = run => intercept(run, !run.game.enemies.some(enemy => enemy.type === 'blink'))
-const chaseAndBarrage = second => run => {
-  chase(run)
-  if (run.frame === second * 60) assert.ok(Siege.order(run, { kind: 'barrage' }))
-}
-
-for (const name of Object.keys(formations)) {
-  test(`${name} beats both bosses hands-off on Standard and with timed barrages on Veteran`, () => {
-    const standard = play(enlist('standard', name), 10)
-    const handsOff = play(enlist('veteran', name), 10)
-    const timed = play(enlist('veteran', name), 10, breakBarrier)
-    for (const { run, kills } of [standard, timed]) {
-      assert.equal(run.game.phase, 'won')
-      assert.deepEqual(kills.filter(type => type === 'boss' || type === 'titan'), ['boss', 'titan'])
-      assert.deepEqual(run.game.tech, [], 'the win must not need alien technology')
-    }
-    assert.ok(handsOff.run.game.lives < standard.run.game.lives, 'Veteran punishes the same plan')
-    assert.ok(handsOff.run.game.lives < timed.run.game.lives, 'timing the barrage saves shields')
-  })
-}
-
-test('two timed air strikes save a 495-credit defense without any alien tech', () => {
-  const side = enlist('standard', 'Railgun and Cryo')
-  side.shopping = side.shopping.slice(0, 8)
-  play(side, 9)
-  const { game } = side.run
-  assert.equal(side.shopping.length, 0)
-  assert.equal(side.spent, 495)
-  assert.equal(game.lives, 20)
-  assert.deepEqual(game.tech, [])
-  assert.equal(game.strikes, 0)
-  const idle = fight(structuredClone(side))
-  assert.equal(idle.run.game.phase, 'lost')
-  fight(side, breakBarrier)
-  assert.equal(game.strikes, 2)
-  assert.equal(game.phase, 'won')
-  assert.equal(game.lives, 20)
 })
 
-test('the wave-seven ship trades shields for salvage unless someone watches the Blinks', () => {
-  const before = play(enlist('veteran', 'Mortar and Tesla'), 6)
-  const { lives } = before.run.game
-  const seven = react => fight(structuredClone(before), react)
-
-  const ignored = seven()
-  assert.equal(ignored.run.game.lives, lives)
-  assert.equal(ignored.run.salvage, false)
-
-  const greedy = seven(chase)
-  assert.ok(greedy.run.game.lives < lives, 'squads firing at the ship let a Blink through')
-  assert.equal(greedy.run.salvage, true)
-
-  for (const react of [blinksFirst, chaseAndBarrage(16), chaseAndBarrage(17), chaseAndBarrage(18)]) {
-    const { run } = seven(react)
-    assert.equal(run.game.lives, lives)
-    assert.equal(run.salvage, true)
+test('a hero who moves saves the same front-only squads, even with a person\'s delay', () => {
+  for (const delay of [1, 1.5]) {
+    const { won, lives, seconds } = play('Mortar front', { ...tiers.moving, delay })
+    assert.ok(won && lives > 10)
+    assert.ok(seconds >= 240, 'four minutes of combat')
   }
+})
 
-  assert.ok(Siege.order(greedy.run, { kind: 'tech', id: 'winter' }))
-  assert.equal(play(greedy, 10).run.game.phase, 'won')
-  assert.equal(play(ignored, 10).run.game.phase, 'lost')
+test('Veteran beats every hands-off plan', () => {
+  for (const name of Object.keys(armies)) assert.equal(play(name, { mode: 'veteran' }).won, false, name)
+})
+
+test('four different armies win on Veteran with a moving hero and barrages, none of them untouched', () => {
+  for (const name of ['Mortar + rear', 'Chemical', 'Bends', 'Platoons']) {
+    const { won, lives, text } = play(name, veteran)
+    assert.ok(won && lives < 20, name + ' ' + text)
+  }
+})
+
+test('merging squads wins one Veteran campaign and loses another', () => {
+  const both = (front, back) => Object.values(pairs(front, back)).map(plan => commander(parts, { plan, ...veteran, live: true }).won)
+  assert.deepEqual(both('chemical', 'science'), [true, false])
+  assert.deepEqual(both('demolition', 'demolition'), [false, true])
+})
+
+test('the nuke and contracts each save a lost campaign and cost a safe one', () => {
+  const wins = (name, options, change) => [options, { ...options, ...change }].map(o => play(name, o).won)
+  assert.deepEqual(wins('Cheap and wide', { ...tiers.sharp }, { nuke: true }), [false, true])
+  assert.deepEqual(wins('Mortar + rear', { ...veteran, delay: 1 }, { nuke: true }), [true, false])
+  assert.deepEqual(wins('Cheap and wide', { ...tiers.sharp }, { contracts: true }), [false, true])
+  assert.deepEqual(wins('Platoons', { ...veteran, delay: 1.5, seed: 3 }, { contracts: true }), [true, false])
+})
+
+test('no first squad costs shields on Standard before the Captain', () => {
+  for (const id of ['gunner', 'demolition', 'marksman', 'chemical', 'science']) {
+    const { report } = commander(parts, { plan: [...squad(2, id), ...squad(1, id), ...squad(0, id)], waves: 4 })
+    assert.equal(report.at(-1).lives, 20, id)
+  }
+})
+
+test('the wave-seven ship still trades shields for salvage', () => {
+  const [ignored, chased] = [false, true].map(ufo => play('Mortar + rear', { ...veteran, ufo, tech: [], waves: 7 }))
+  assert.equal(ignored.run.salvage, 0)
+  assert.equal(chased.run.salvage, 1)
+  assert.ok(chased.run.game.lives < ignored.run.game.lives)
+  assert.equal(Siege.salvageChoices(chased.run).length, 3)
 })

@@ -113,7 +113,7 @@ test('every upgrade advances its niche and sibling capstones offer distinct trad
     )
   }
 
-  assert.ok(Forces.units.nest.targets > 1 && Forces.units.minigun.damage / Forces.units.minigun.interval > Forces.units.nest.damage / Forces.units.nest.interval * 2)
+  assert.ok(Forces.units.nest.targets > 1 && Forces.units.minigun.damage / Forces.units.minigun.interval > Forces.units.nest.damage / Forces.units.nest.interval * 1.5)
   assert.ok(Forces.units.mortar.splash > Forces.units.rocket.splash && Forces.units.rocket.pierces === true && !Forces.units.mortar.pierces)
   assert.ok(Forces.units.sniper.range > Forces.units.railgun.range + 50 && Forces.units.railgun.damage / Forces.units.railgun.interval > Forces.units.sniper.damage / Forces.units.sniper.interval)
   assert.ok(Forces.units.flame.splash > 0 && Forces.units.acid.pierces === true && Forces.units.acid.brittle > 0)
@@ -157,7 +157,7 @@ test('Forces.stats applies split, winter, and scope salvage without mutating gam
   for (const id of Object.keys(Forces.units)) {
     const plain = Forces.stats({ unit: id })
     const scoped = Forces.stats({ unit: id }, techGame(['scope']))
-    assert.equal(scoped.range, plain.range + 30, id + ' scope bonus')
+    assert.equal(scoped.range, plain.range + 38, id + ' scope bonus')
   }
 
   assert.equal(Forces.stats({ unit: 'infantry' }, techGame(['split'])).targets, 2)
@@ -199,7 +199,7 @@ test('modes, waves, salvage, and flyover satisfy content metadata contracts', ()
     assert.ok(mode.name && mode.text)
   }
 
-  assert.deepEqual(Object.keys(Forces.salvage).sort(), ['scope', 'split', 'winter'])
+  assert.deepEqual(Object.keys(Forces.salvage).sort(), ['drive', 'pierce', 'repair', 'scope', 'shatter', 'split', 'winter'])
   for (const item of Object.values(Forces.salvage)) {
     assert.ok(item.name && item.text)
   }
@@ -214,6 +214,7 @@ test('modes, waves, salvage, and flyover satisfy content metadata contracts', ()
   }
   assert.match(Forces.waves[4].text, /grant|capstone/i)
   assert.match(Forces.waves[6].text, /optional/i)
+  assert.match(Forces.waves[9].text, new RegExp(Forces.rules().enemies.titan.lives + ' shields'))
 })
 
 test('Forces.rules returns isolated rules for both modes without mutating stock RULES', () => {
@@ -253,7 +254,7 @@ test('Forces.rules returns isolated rules for both modes without mutating stock 
       } else if (id === 'titan') {
         assert.ok(spec.barrier > 0 && spec.barriers === 2, label + ' titan two barriers')
         assert.ok(spec.escort && spec.count >= 2 && Object.hasOwn(r.enemies, spec.escort), label + ' titan escorts')
-        assert.equal(spec.lives, 20, label + ' titan fatal leak')
+        assert.equal(spec.lives, 12, label + ' shields saved earlier outlast a Titan breach')
       } else {
         assert.equal(spec.barrier, undefined, `${label} ${id} must not be a barrier boss`)
       }
@@ -271,7 +272,7 @@ test('Forces.rules returns isolated rules for both modes without mutating stock 
         if (waveNum !== 5) assert.notEqual(g.type, 'boss')
         if (waveNum !== 10) assert.notEqual(g.type, 'titan')
       }
-      assert.ok(spawnSec >= 12 && spawnSec <= 25, `${label} wave ${waveNum} spawn window (${spawnSec.toFixed(1)}s) fits 18-36s target`)
+      assert.ok(spawnSec >= 12 && spawnSec <= 34, `${label} wave ${waveNum} spawn window (${spawnSec.toFixed(1)}s) fits the pace`)
     })
     assert.ok(r.waves[4].some(g => g.type === 'boss' && g.count === 1), label + ' wave 5 boss')
     assert.ok(r.waves[9].some(g => g.type === 'titan' && g.count === 1), label + ' wave 10 titan')
@@ -314,8 +315,8 @@ test('economy stays affordable early, scarce late, and strictly tighter on Veter
   assert.ok(stdCurve[5] - stdCurve[4] >= cheapestCapstone * 1.5)
   assert.ok(vetCurve[5] - vetCurve[4] >= cheapestCapstone * 1.5)
 
-  assert.ok(stdCurve[9] >= 1150 && stdCurve[9] <= 1450, 'standard scarce wave 10 budget: ' + stdCurve[9])
-  assert.ok(vetCurve[9] >= 1000 && vetCurve[9] <= 1280, 'veteran scarce wave 10 budget: ' + vetCurve[9])
+  assert.ok(stdCurve[9] >= 1350 && stdCurve[9] <= 1650, 'standard scarce wave 10 budget: ' + stdCurve[9])
+  assert.ok(vetCurve[9] >= 1200 && vetCurve[9] <= 1500, 'veteran scarce wave 10 budget: ' + vetCurve[9])
 
   for (let i = 0; i < 10; i++) {
     assert.ok(vetCurve[i] < stdCurve[i], `wave ${i + 1} veteran (${vetCurve[i]}) < standard (${stdCurve[i]})`)

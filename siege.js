@@ -389,7 +389,9 @@ const Siege = (() => {
     const k = Officer.arm(run, kit(run))
     const events = run.queued ? Officer.barrage(run, k, combat) : []
     run.queued = false
+    // A barrage in the same moment can leave the nuke nothing to hit. It stays in hand.
     if (run.nuking && game.enemies.length) events.push(...detonate(run))
+    else if (run.nuking) run.nuked = false
     run.nuking = false
     Officer.walk(hero, k.speed)
     const { rank } = run

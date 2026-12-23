@@ -1241,9 +1241,12 @@ def plan_first_wave(page: Page) -> None:
 
 def win_standard(page: Page) -> None:
     go = page.locator(GO)
-    orders = [(1,"Infantry"), (1,"Science"), (0,"Infantry"), (0,"Gunner"), (5,"Infantry"), (5,"Marksman"),
-              (2,"Mortar"), (1,"Tesla"), (0,"Minigun"), (5,"Sniper")]
-    choices = ["Signals", "Rally point", "Cryo Shells"]
+    # The rift opens on the top stretch at wave 6, so squads behind it come before the last front upgrades.
+    orders = [(1,"Infantry"), (1,"Science"), (0,"Infantry"), (0,"Gunner"), (5,"Infantry"), (5,"Marksman"), (8,"Infantry"), (8,"Gunner"),
+              (2,"Mortar"), (1,"Tesla"), (6,"Infantry"), (6,"Demolition"), (5,"Railgun"), (8,"MG Nest"), (6,"Mortar")]
+    choices = ["Signals", "Rally point"]
+    # Each campaign offers its own three upgrades.
+    upgrades = page.locator('.siege-decision:has(h2:text-is("Claim one alien upgrade")) .siege-card')
     bosses = {5:"Shield Captain", 10:"Rift Titan"}
     tap(page, ".siege-pace")
     tap(page, ".siege-pace")
@@ -1256,6 +1259,10 @@ def win_standard(page: Page) -> None:
                 tap(page, siege_card(name))
                 expect(page.locator(siege_card(name))).to_be_hidden()
                 choices.remove(name)
+        if upgrades.count():
+            log("claim-upgrade", name=upgrades.first.locator("b").inner_text())
+            upgrades.first.tap()
+            expect(upgrades).to_have_count(0)
         while orders and train(page, *orders[0]):
             orders.pop(0)
         if page.locator(".siege-close").is_visible():
@@ -1265,7 +1272,7 @@ def win_standard(page: Page) -> None:
         if wave == 7:
             tap(page, ".siege-call")
             expect(page.locator(".siege-call")).to_contain_text("Stand down")
-            expect(page.locator(siege_card("Cryo Shells"))).to_be_visible(timeout=40000)
+            expect(upgrades).to_have_count(3, timeout=40000)
             capture(page, "alien-tech")
         if wave in bosses:
             expect(page.locator(".siege-threat b")).to_have_text(bosses[wave], timeout=30000)

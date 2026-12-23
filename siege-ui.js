@@ -320,7 +320,7 @@ const SiegeScreen = (() => {
 
     function chooseSkill(id) {
       if (!command({ kind: 'skill', id })) return
-      say(Command.skills[id].name + ' chosen')
+      say(Forces.skills[id].name + ' chosen')
       chime(523, 659, 784)
       settle(400)
     }
@@ -493,6 +493,8 @@ const SiegeScreen = (() => {
       const shot = (tower, tech) => JSON.stringify(engine.stats(tower, { ...game, tech }))
       const squads = game.towers.filter(Boolean)
       const better = squads.filter(tower => shot(tower, game.tech) !== shot(tower, [...game.tech, id]))
+      // The other upgrades work without changing a squad's own numbers.
+      if (!['split', 'winter', 'scope'].includes(id)) return ''
       return el('span', '', 'Improves ' + better.length + ' of ' + plural(squads.length, 'squad'))
     }
 
@@ -501,18 +503,18 @@ const SiegeScreen = (() => {
       const skills = Siege.choices(run)
       if (run.salvage) {
         list.push(decision('Claim one alien upgrade', 'It lasts the whole campaign. Choose now or later.',
-          Object.entries(Forces.salvage).map(([id, { name, text }]) =>
-            card({ icon: techIcon(id), name, text, detail: facts(upgraded(run, id)), act: () => claimTech(id) }))))
+          Siege.salvageChoices(run).map(id =>
+            card({ ...Forces.salvage[id], icon: techIcon(id), detail: facts(upgraded(run, id)), act: () => claimTech(id) }))))
       }
       if (skills.length) {
         const rank = Command.ranks.find(r => r.choice === run.skills.length)
         const now = Siege.kit(run)
         list.push(decision(rank.name + '. ' + rank.perk, 'It lasts the whole campaign. Choose now or later.',
           skills.map(id => {
-            const then = Command.outfit(run.rank, [...run.skills, id])
+            const then = Siege.outfit(run, [...run.skills, id])
             const changes = gains.filter(([key]) => now[key] !== then[key])
               .map(([key, label, show]) => change(label, show(now[key]), show(then[key])))
-            const { name, text } = Command.skills[id]
+            const { name, text } = Forces.skills[id]
             return card({ name, text, detail: facts(...changes), act: () => chooseSkill(id) })
           })))
       }

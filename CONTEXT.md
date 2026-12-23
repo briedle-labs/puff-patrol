@@ -37,3 +37,19 @@ The wave five enemy that tests the defense before the final boss.
 **Bonus mothership**
 
 An optional flyover that awards alien technology when destroyed. Letting it escape costs no shields.
+
+**Rift**
+
+A second portal on the top stretch of the road. From wave six some ships arrive there, behind the front squads.
+
+**Pinned squad**
+
+A squad a Gunship has stopped from firing. It recovers in a few seconds, or at once when the hero stands beside it.
+
+**Platoon**
+
+Two identical trained squads merged into one stronger squad on a single site. It cannot take an advanced weapon.
+
+**Contract**
+
+An offer to face extra ships in one wave for an alien upgrade.
