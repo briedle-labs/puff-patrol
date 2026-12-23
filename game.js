@@ -358,18 +358,6 @@ const Game = (function withRules(rules) {
     return Math.round(s.weapon.damage * scale)
   }
 
-  // Squads firing at one ship within the window. A burn already on the ship is not another squad.
-  function mark(enemy, pad) {
-    enemy.marks ??= {}
-    enemy.marks[pad] = rules.crossfire.window
-    enemy.crossfire = Object.keys(enemy.marks).length
-  }
-
-  function fade(enemy, dt) {
-    for (const pad in enemy.marks) if ((enemy.marks[pad] -= dt) <= 0) delete enemy.marks[pad]
-    enemy.crossfire = Object.keys(enemy.marks).length
-  }
-
   function score(s, pad, damage, kills) {
     const unit = s.towers[pad]?.unit
     const row = s.tally[pad] ??= { unit, damage: 0, kills: 0 }
@@ -381,10 +369,6 @@ const Game = (function withRules(rules) {
   function hit(s, enemy, shot, events, pad) {
     const spec = rules.enemies[enemy.type]
     let damage = shot === s.weapon ? strikePower(s) : shot.damage
-    if (rules.crossfire && pad !== undefined) {
-      if (shot !== enemy.burn) mark(enemy, pad)
-      damage *= 1 + rules.crossfire.bonus * Math.max(0, enemy.crossfire - rules.crossfire.free)
-    }
     if (enemy.chill > 0 && s.tech.includes('shatter')) damage *= 1 + tech.shatter.extraDamage
     if (enemy.brittle) damage *= 1 + enemy.brittle
     const breaker = s.tech.includes('pierce')
@@ -419,7 +403,7 @@ const Game = (function withRules(rules) {
     if (shot !== s.weapon) s.charge = Math.min(s.weapon.charge, s.charge + 1)
     s.pops++
     if (s.blitz) blitzRules.kill(s.blitz)
-    s.gold += rules.enemies[type].gold
+    if (!enemy.unpaid) s.gold += rules.enemies[type].gold
     events.push({ kind: 'pop', type, x, y, pad })
     if (spec.hatch) launchEscorts(s,enemy,'drone',spec.hatch)
   }
@@ -572,6 +556,7 @@ const Game = (function withRules(rules) {
       const group = s.queue.shift()
       const lane = s.launched % lanes.length
       const ship = spawn(s, group.type, lane, group.at)
+      if (group.unpaid) ship.unpaid = true
       if (group.at) {
         // Arriving through the rift is the jump.
         delete ship.jumpAt
@@ -587,7 +572,6 @@ const Game = (function withRules(rules) {
     let keep = 0
     let sorted = true
     for (const enemy of enemies) {
-      if (enemy.marks) fade(enemy, dt)
       if (move(enemy, dt, lanes[enemy.lane ?? 0], events)) {
         if (keep && enemies[keep - 1].remaining > enemy.remaining) sorted = false
         enemies[keep++] = enemy

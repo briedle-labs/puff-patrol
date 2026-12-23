@@ -244,7 +244,7 @@ const Siege = (() => {
   }
 
   function reinforce(game, ships) {
-    const late = ships.flatMap(({ type, count }) => Array(count).fill({ type, gap: forces.contracts.gap }))
+    const late = ships.flatMap(({ type, count }) => Array(count).fill({ type, gap: forces.contracts.gap, unpaid: true }))
     game.queue.splice(Math.ceil(game.queue.length / 2), 0, ...late)
     game.waveTotal = game.queue.length
   }

@@ -21,7 +21,7 @@ const Forces = (() => {
       text: 'Rapid fire struggles against armor.',
       cost: 55, type: 'dart', level: 2,
       next: ['nest', 'minigun'],
-      damage: 5, range: 155, interval: 0.25
+      damage: 8, range: 155, interval: 0.4
     },
     demolition: {
       name: 'Demolition',
@@ -39,42 +39,42 @@ const Forces = (() => {
     },
     chemical: {
       name: 'Chemical',
-      text: 'Sets nearby ships on fire for 2.5s.',
+      text: 'Sets nearby ships on fire for 2.5s. The fire eats through armor.',
       cost: 60, type: 'cannon', level: 2,
       next: ['flame', 'acid'],
-      damage: 8, range: 140, interval: 0.85, splash: 62, burn: 5, ticks: 5
+      damage: 8, range: 140, interval: 0.85, splash: 62, burn: 5, ticks: 5, pierces: true
     },
     science: {
       name: 'Science',
       text: 'Slows two ships with one shot.',
       cost: 60, type: 'frost', level: 2,
       next: ['cryo', 'tesla'],
-      damage: 7, range: 155, interval: 0.7, chain: 2, reach: 100, slow: 0.35, duration: 1.5
+      damage: 9, range: 155, interval: 0.7, chain: 2, reach: 100, slow: 0.35, duration: 1.5
     },
 
     nest: {
       name: 'MG Nest',
-      text: 'Sweeps up fast drones in groups of three.',
+      text: 'Fires at three ships at once.',
       cost: 125, type: 'dart', level: 3, next: [],
-      damage: 8, range: 175, interval: 0.3, targets: 3
+      damage: 14, range: 180, interval: 0.35, targets: 3
     },
     minigun: {
       name: 'Minigun',
       text: 'Pours fire into a single hull or barrier.',
       cost: 135, type: 'dart', level: 3, next: [],
-      damage: 10, range: 150, interval: 0.16
+      damage: 11, range: 150, interval: 0.16
     },
     mortar: {
       name: 'Mortar',
       text: 'Hits a wide area from a distance.',
       cost: 140, type: 'cannon', level: 3, next: [],
-      damage: 48, range: 245, interval: 1.6, splash: 125
+      damage: 60, range: 250, interval: 1.55, splash: 130
     },
     rocket: {
       name: 'Rocket',
       text: 'Pierces armor and hits nearby escorts.',
       cost: 145, type: 'cannon', level: 3, next: [],
-      damage: 66, range: 195, interval: 1.2, splash: 68, pierces: true
+      damage: 62, range: 195, interval: 1.2, splash: 60, pierces: true
     },
     sniper: {
       name: 'Sniper',
@@ -90,9 +90,9 @@ const Forces = (() => {
     },
     flame: {
       name: 'Flamethrower',
-      text: 'Burns whole packs at close range.',
+      text: 'Burns whole packs at close range, armor and all.',
       cost: 130, type: 'cannon', level: 3, next: [],
-      damage: 16, range: 142, interval: 0.6, splash: 86, burn: 9, ticks: 5
+      damage: 22, range: 150, interval: 0.6, splash: 86, burn: 9, ticks: 5, pierces: true
     },
     acid: {
       name: 'Acid',
@@ -110,7 +110,7 @@ const Forces = (() => {
       name: 'Tesla',
       text: 'Arcs between scattered ships.',
       cost: 145, type: 'storm', level: 3, next: [],
-      damage: 24, range: 175, interval: 0.65, chain: 5, reach: 145
+      damage: 28, range: 175, interval: 0.65, chain: 5, reach: 145
     }
   })
 
@@ -141,7 +141,7 @@ const Forces = (() => {
     winterFrostRadius: 90,
     winterExtraRadius: 28,
     winterExtraDuration: 0.6,
-    scopeRange: 45
+    scopeRange: 38
   })
 
   const salvage = freeze({
@@ -155,11 +155,11 @@ const Forces = (() => {
     },
     scope: {
       name: 'Long Sight',
-      text: 'Adds 45 range to every squad, so each one covers more of the road.'
+      text: 'Adds 38 range to every squad, so each one covers more of the road.'
     },
     shatter: {
       name: 'Resonance',
-      text: 'Slowed ships take 40% more damage. Pair it with Science, Cryo or Acid squads.'
+      text: 'Slowed ships take 60% more damage. Pair it with Science, Cryo or Acid squads.'
     },
     pierce: {
       name: 'Phase Rounds',
@@ -167,11 +167,11 @@ const Forces = (() => {
     },
     drive: {
       name: 'Overcharge',
-      text: 'Each barrage makes every squad fire twice as fast for 6s.'
+      text: 'Each barrage makes every squad fire twice as fast for 8s.'
     },
     repair: {
       name: 'Repair Drones',
-      text: 'Restores 2 shields now and 2 more after every wave.'
+      text: 'Restores a shield now and another after every wave.'
     }
   })
 
@@ -212,16 +212,16 @@ const Forces = (() => {
     gap: 0.8,
     draws: [{ waves: [3, 4], count: 1 }, { waves: [6, 8, 9], count: 2 }],
     early: [
-      { name: 'Smuggler run', text: 'Six Speeders join the wave.', ships: [{ type: 'yellow', count: 6 }] },
-      { name: 'Armored escort', text: 'Three Bulwarks join the wave.', ships: [{ type: 'bulwark', count: 3 }] },
-      { name: 'Stray brood', text: 'Two Carriers join the wave.', ships: [{ type: 'carrier', count: 2 }] }
+      { name: 'Smuggler run', text: 'Nine Speeders join the wave.', ships: [{ type: 'yellow', count: 9 }] },
+      { name: 'Armored escort', text: 'Four Bulwarks join the wave.', ships: [{ type: 'bulwark', count: 4 }] },
+      { name: 'Stray brood', text: 'Four Carriers join the wave.', ships: [{ type: 'carrier', count: 4 }] }
     ],
     late: [
-      { name: 'Reaver hunt', text: 'Three Reavers join the wave.', ships: [{ type: 'reaver', count: 3 }] },
-      { name: 'Blink cell', text: 'Five Blinks join the wave.', ships: [{ type: 'blink', count: 5 }] },
-      { name: 'Siege column', text: 'Four Bulwarks and a Mender join the wave.', ships: [{ type: 'bulwark', count: 4 }, { type: 'mender', count: 1 }] },
-      { name: 'Gunship wing', text: 'Four Gunships join the wave and pin squads.', ships: [{ type: 'green', count: 4 }] },
-      { name: 'Brood convoy', text: 'Four Carriers join the wave.', ships: [{ type: 'carrier', count: 4 }] }
+      { name: 'Reaver hunt', text: 'Six Reavers join the wave.', ships: [{ type: 'reaver', count: 6 }] },
+      { name: 'Blink cell', text: 'Nine Blinks join the wave.', ships: [{ type: 'blink', count: 9 }] },
+      { name: 'Siege column', text: 'Seven Bulwarks and two Menders join the wave.', ships: [{ type: 'bulwark', count: 7 }, { type: 'mender', count: 2 }] },
+      { name: 'Gunship wing', text: 'Seven Gunships join the wave and pin squads.', ships: [{ type: 'green', count: 7 }] },
+      { name: 'Brood convoy', text: 'Six Carriers join the wave.', ships: [{ type: 'carrier', count: 6 }] }
     ]
   })
 
@@ -252,7 +252,7 @@ const Forces = (() => {
     green:   { hp: 92,   speed: 66,  gold: 7,   lives: 3 },
     carrier: { hp: 78,   speed: 72,  gold: 6,   lives: 3, hatch: 2 },
     drone:   { hp: 18,   speed: 156, gold: 2,   lives: 1 },
-    bulwark: { hp: 108,  speed: 64,  gold: 8,   lives: 3, armor: 6 },
+    bulwark: { hp: 108,  speed: 64,  gold: 8,   lives: 3, armor: 4 },
     mender:  { hp: 94,   speed: 80,  gold: 7,   lives: 2, heal: 22, radius: 120, interval: 1.9 },
     blink:   { hp: 104,  speed: 112, gold: 7,   lives: 2, jump: 240 },
     reaver:  { hp: 235,  speed: 74,  gold: 10,  lives: 4, rush: 1.75 },
@@ -266,38 +266,59 @@ const Forces = (() => {
     yellow:  { gold: 3 },
     green:   { gold: 6 },
     carrier: { gold: 5 },
-    bulwark: { armor: 7, gold: 7 },
+    bulwark: { armor: 6, gold: 7 },
     mender:  { heal: 26, gold: 6 },
     blink:   { gold: 5 },
     reaver:  { gold: 8 },
     boss:    { barrier: 310, gold: 42 },
-    titan:   { barrier: 580, count: 3 }
+    titan:   { hp: 1600, barrier: 480, count: 3 }
   })
 
   const standardWaves = freeze([
     [{ type: 'red', count: 10, gap: 1.25 }, { type: 'blue', count: 3, gap: 1.7 }],
-    [{ type: 'blue', count: 4, gap: 1.4 }, { type: 'yellow', count: 8, gap: 0.9 }, { type: 'blue', count: 3, gap: 1.4 }],
-    [{ type: 'red', count: 6, gap: 0.7 }, { type: 'bulwark', count: 3, gap: 1.7 }, { type: 'green', count: 3, gap: 1.4 }],
-    [{ type: 'carrier', count: 3, gap: 1.95 }, { type: 'mender', count: 2, gap: 1.55 }, { type: 'blue', count: 6, gap: 0.9 }, { type: 'carrier', count: 2, gap: 1.75 }],
-    [{ type: 'green', count: 2, gap: 1.2 }, { type: 'blue', count: 3, gap: 0.85 }, { type: 'boss', count: 1, gap: 1.2 }, { type: 'green', count: 1, gap: 1.2 }, { type: 'yellow', count: 8, gap: 0.75 }],
-    [{ type: 'bulwark', count: 4, gap: 1.35 }, { type: 'blue', count: 4, gap: 1.0, at: rift.at }, { type: 'blink', count: 6, gap: 1.05 }, { type: 'mender', count: 2, gap: 1.25 }, { type: 'blink', count: 3, gap: 0.95 }],
-    [{ type: 'green', count: 4, gap: 1.2 }, { type: 'yellow', count: 5, gap: 0.52 }, { type: 'yellow', count: 5, gap: 0.52, at: rift.at }, { type: 'carrier', count: 2, gap: 1.55 }, { type: 'reaver', count: 1, gap: 0.5 }, { type: 'blink', count: 2, gap: 0.5 }, { type: 'carrier', count: 2, gap: 1.55 }, { type: 'bulwark', count: 3, gap: 1.3 }],
-    [{ type: 'bulwark', count: 5, gap: 1.2 }, { type: 'mender', count: 3, gap: 1.15 }, { type: 'reaver', count: 2, gap: 1.4 }, { type: 'reaver', count: 2, gap: 1.4, at: rift.at }, { type: 'green', count: 4, gap: 1.05, at: rift.at }],
-    [{ type: 'blink', count: 7, gap: 0.92 }, { type: 'reaver', count: 3, gap: 1.2 }, { type: 'reaver', count: 2, gap: 1.2, at: rift.at }, { type: 'carrier', count: 1, gap: 1.35 }, { type: 'carrier', count: 2, gap: 1.35, at: rift.at }, { type: 'mender', count: 3, gap: 1.1 }],
-    [{ type: 'bulwark', count: 4, gap: 0.95 }, { type: 'titan', count: 1, gap: 1.25 }, { type: 'mender', count: 3, gap: 1.1 }, { type: 'blink', count: 4, gap: 0.82 }, { type: 'blink', count: 3, gap: 0.82, at: rift.at }, { type: 'yellow', count: 2, gap: 0.65 }, { type: 'yellow', count: 4, gap: 0.65, at: rift.at }]
+    [{ type: 'blue', count: 4, gap: 1.4 }, { type: 'yellow', count: 8, gap: 0.9 }, { type: 'blue', count: 5, gap: 1.4 }],
+    [{ type: 'red', count: 6, gap: 0.8 }, { type: 'bulwark', count: 3, gap: 1.8 }, { type: 'green', count: 3, gap: 1.5 }, { type: 'blue', count: 3, gap: 1.2 }],
+    [{ type: 'carrier', count: 3, gap: 1.95 }, { type: 'mender', count: 2, gap: 1.55 }, { type: 'blue', count: 6, gap: 1.0 }, { type: 'carrier', count: 2, gap: 1.75 },
+      { type: 'red', count: 5, gap: 0.7 }],
+    [{ type: 'green', count: 2, gap: 1.3 }, { type: 'blue', count: 4, gap: 1.0 }, { type: 'red', count: 6, gap: 0.6 }, { type: 'boss', count: 1, gap: 1.3 },
+      { type: 'green', count: 2, gap: 1.3 }, { type: 'yellow', count: 9, gap: 0.8 }],
+    [{ type: 'bulwark', count: 4, gap: 1.4 }, { type: 'blue', count: 4, gap: 1.1, at: rift.at }, { type: 'blink', count: 6, gap: 1.15 }, { type: 'mender', count: 2, gap: 1.35 },
+      { type: 'blue', count: 3, gap: 1.1, at: rift.at }, { type: 'blink', count: 4, gap: 1.1 }],
+    [{ type: 'green', count: 4, gap: 1.3 }, { type: 'yellow', count: 5, gap: 0.65 }, { type: 'yellow', count: 5, gap: 0.65, at: rift.at }, { type: 'carrier', count: 2, gap: 1.65 },
+      { type: 'reaver', count: 1, gap: 0.5 }, { type: 'blink', count: 2, gap: 0.5 }, { type: 'carrier', count: 2, gap: 1.65 }, { type: 'yellow', count: 4, gap: 0.65, at: rift.at },
+      { type: 'bulwark', count: 3, gap: 1.4 }, { type: 'blue', count: 2, gap: 1.1 }],
+    [{ type: 'bulwark', count: 5, gap: 1.3 }, { type: 'mender', count: 2, gap: 1.25 }, { type: 'reaver', count: 2, gap: 1.5 }, { type: 'green', count: 2, gap: 1.2, at: rift.at },
+      { type: 'reaver', count: 2, gap: 1.5, at: rift.at }, { type: 'bulwark', count: 4, gap: 1.3 }, { type: 'mender', count: 1, gap: 1.25 }, { type: 'green', count: 2, gap: 1.2, at: rift.at }],
+    [{ type: 'blink', count: 7, gap: 1.0 }, { type: 'reaver', count: 3, gap: 1.3 }, { type: 'reaver', count: 2, gap: 1.3, at: rift.at }, { type: 'carrier', count: 1, gap: 1.45 },
+      { type: 'carrier', count: 2, gap: 1.45, at: rift.at }, { type: 'mender', count: 3, gap: 1.2 }, { type: 'blink', count: 4, gap: 1.0 }, { type: 'carrier', count: 1, gap: 1.45, at: rift.at },
+      { type: 'reaver', count: 1, gap: 1.3 }],
+    [{ type: 'bulwark', count: 4, gap: 1.05 }, { type: 'titan', count: 1, gap: 1.35 }, { type: 'mender', count: 3, gap: 1.2 }, { type: 'blink', count: 4, gap: 0.95 },
+      { type: 'blink', count: 3, gap: 0.95, at: rift.at }, { type: 'yellow', count: 2, gap: 0.75 }, { type: 'yellow', count: 4, gap: 0.75, at: rift.at }, { type: 'green', count: 3, gap: 1.3 },
+      { type: 'bulwark', count: 4, gap: 1.2 }]
   ])
 
   const veteranWaves = freeze([
     [{ type: 'red', count: 10, gap: 1.15 }, { type: 'blue', count: 4, gap: 1.55 }],
-    [{ type: 'blue', count: 4, gap: 1.3 }, { type: 'yellow', count: 10, gap: 0.78 }, { type: 'blue', count: 3, gap: 1.3 }],
-    [{ type: 'red', count: 6, gap: 0.65 }, { type: 'bulwark', count: 3, gap: 1.55 }, { type: 'mender', count: 1, gap: 1.35 }, { type: 'green', count: 3, gap: 1.35 }],
-    [{ type: 'carrier', count: 4, gap: 1.7 }, { type: 'mender', count: 2, gap: 1.35 }, { type: 'yellow', count: 6, gap: 0.75 }, { type: 'carrier', count: 2, gap: 1.55 }],
-    [{ type: 'green', count: 2, gap: 1.1 }, { type: 'blue', count: 3, gap: 0.8 }, { type: 'boss', count: 1, gap: 1.1 }, { type: 'mender', count: 2, gap: 1.0 }, { type: 'green', count: 2, gap: 1.1 }, { type: 'yellow', count: 8, gap: 0.65 }],
-    [{ type: 'bulwark', count: 5, gap: 1.2 }, { type: 'blue', count: 4, gap: 1.0, at: rift.at }, { type: 'blink', count: 7, gap: 0.95 }, { type: 'mender', count: 3, gap: 1.1 }, { type: 'blink', count: 3, gap: 0.85 }],
-    [{ type: 'green', count: 4, gap: 1.1 }, { type: 'yellow', count: 7, gap: 0.45 }, { type: 'yellow', count: 5, gap: 0.45, at: rift.at }, { type: 'carrier', count: 2, gap: 1.4 }, { type: 'reaver', count: 1, gap: 0.5 }, { type: 'blink', count: 2, gap: 0.5 }, { type: 'carrier', count: 3, gap: 1.4 }, { type: 'bulwark', count: 3, gap: 1.2 }],
-    [{ type: 'bulwark', count: 6, gap: 1.1 }, { type: 'mender', count: 3, gap: 1.05 }, { type: 'reaver', count: 3, gap: 1.25 }, { type: 'reaver', count: 2, gap: 1.25, at: rift.at }, { type: 'green', count: 1, gap: 0.95 }, { type: 'green', count: 4, gap: 0.95, at: rift.at }],
-    [{ type: 'blink', count: 8, gap: 0.82 }, { type: 'reaver', count: 4, gap: 1.1 }, { type: 'reaver', count: 2, gap: 1.1, at: rift.at }, { type: 'carrier', count: 2, gap: 1.2 }, { type: 'carrier', count: 2, gap: 1.2, at: rift.at }, { type: 'mender', count: 3, gap: 1.0 }],
-    [{ type: 'bulwark', count: 5, gap: 0.85 }, { type: 'titan', count: 1, gap: 1.15 }, { type: 'mender', count: 3, gap: 1.0 }, { type: 'blink', count: 5, gap: 0.72 }, { type: 'blink', count: 3, gap: 0.72, at: rift.at }, { type: 'reaver', count: 1, gap: 1.0 }, { type: 'reaver', count: 1, gap: 1.0, at: rift.at }]
+    [{ type: 'blue', count: 4, gap: 1.3 }, { type: 'yellow', count: 10, gap: 0.8 }, { type: 'blue', count: 5, gap: 1.3 }],
+    [{ type: 'red', count: 6, gap: 0.75 }, { type: 'bulwark', count: 3, gap: 1.65 }, { type: 'mender', count: 1, gap: 1.4 }, { type: 'green', count: 3, gap: 1.4 },
+      { type: 'blue', count: 3, gap: 1.1 }],
+    [{ type: 'carrier', count: 4, gap: 1.7 }, { type: 'mender', count: 2, gap: 1.4 }, { type: 'yellow', count: 6, gap: 0.8 }, { type: 'carrier', count: 2, gap: 1.6 },
+      { type: 'blue', count: 4, gap: 1.0 }],
+    [{ type: 'green', count: 2, gap: 1.2 }, { type: 'blue', count: 4, gap: 0.9 }, { type: 'red', count: 6, gap: 0.55 }, { type: 'boss', count: 1, gap: 1.2 },
+      { type: 'mender', count: 2, gap: 1.1 }, { type: 'green', count: 2, gap: 1.2 }, { type: 'yellow', count: 9, gap: 0.75 }],
+    [{ type: 'bulwark', count: 5, gap: 1.25 }, { type: 'blue', count: 5, gap: 0.7, at: rift.at }, { type: 'blink', count: 7, gap: 1.05 }, { type: 'mender', count: 2, gap: 1.2 },
+      { type: 'reaver', count: 1, gap: 1.0, at: rift.at }, { type: 'blue', count: 4, gap: 0.7, at: rift.at }, { type: 'blink', count: 4, gap: 1.0 }, { type: 'mender', count: 1, gap: 1.0 }],
+    [{ type: 'green', count: 4, gap: 1.2 }, { type: 'yellow', count: 7, gap: 0.55 }, { type: 'yellow', count: 5, gap: 0.55, at: rift.at }, { type: 'carrier', count: 2, gap: 1.5 },
+      { type: 'reaver', count: 1, gap: 0.5 }, { type: 'blink', count: 2, gap: 0.5 }, { type: 'carrier', count: 3, gap: 1.5 }, { type: 'yellow', count: 5, gap: 0.55, at: rift.at },
+      { type: 'bulwark', count: 3, gap: 1.3 }, { type: 'blue', count: 3, gap: 1.0 }],
+    [{ type: 'bulwark', count: 6, gap: 1.2 }, { type: 'mender', count: 3, gap: 1.15 }, { type: 'reaver', count: 3, gap: 1.35 }, { type: 'green', count: 3, gap: 1.1, at: rift.at },
+      { type: 'reaver', count: 3, gap: 1.35, at: rift.at }, { type: 'bulwark', count: 3, gap: 1.2 }, { type: 'mender', count: 1, gap: 1.1, at: rift.at }, { type: 'green', count: 2, gap: 1.1, at: rift.at },
+      { type: 'yellow', count: 6, gap: 0.35, at: rift.at }],
+    [{ type: 'blink', count: 8, gap: 0.9 }, { type: 'reaver', count: 4, gap: 1.2 }, { type: 'reaver', count: 3, gap: 1.2, at: rift.at }, { type: 'carrier', count: 2, gap: 1.3 },
+      { type: 'carrier', count: 3, gap: 1.3, at: rift.at }, { type: 'mender', count: 2, gap: 1.1 }, { type: 'blink', count: 4, gap: 0.9 }, { type: 'reaver', count: 2, gap: 1.2, at: rift.at }],
+    [{ type: 'bulwark', count: 5, gap: 0.95 }, { type: 'titan', count: 1, gap: 1.25 }, { type: 'mender', count: 3, gap: 1.1 }, { type: 'blink', count: 4, gap: 0.85 },
+      { type: 'blink', count: 4, gap: 0.85, at: rift.at }, { type: 'reaver', count: 2, gap: 1.1, at: rift.at }, { type: 'green', count: 3, gap: 1.2 }, { type: 'bulwark', count: 3, gap: 1.1 },
+      { type: 'reaver', count: 1, gap: 1.1, at: rift.at }, { type: 'yellow', count: 6, gap: 0.35, at: rift.at }]
   ])
 
   const modeConfig = freeze({
@@ -306,7 +327,7 @@ const Forces = (() => {
       waveBonus: 16,
       evolveCost: 135,
       hull: 1,
-      reinforcements: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1.08, 7: 1.15, 8: 1.22, 9: 1.28, 10: 1.34 },
+      reinforcements: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1.12, 7: 1.2, 8: 1.3, 9: 1.38, 10: 1.45 },
       hold: 3,
       waves: standardWaves,
       enemyDelta: {}
@@ -316,7 +337,7 @@ const Forces = (() => {
       waveBonus: 10,
       evolveCost: 110,
       hull: 1.18,
-      reinforcements: { 1: 1, 2: 1, 3: 1, 4: 1.04, 5: 1.14, 6: 1.2, 7: 1.28, 8: 1.36, 9: 1.44, 10: 1.52 },
+      reinforcements: { 1: 1, 2: 1, 3: 1, 4: 1.04, 5: 1.14, 6: 1.26, 7: 1.36, 8: 1.5, 9: 1.6, 10: 1.66 },
       hold: 4,
       barrierPins: true,
       waves: veteranWaves,
@@ -401,12 +422,12 @@ const Forces = (() => {
       drafts: [],
       tech: cloneValue({
         ...baseRules.tech,
-        shatter: { ...baseRules.tech.shatter, extraDamage: 0.4 },
+        shatter: { ...baseRules.tech.shatter, extraDamage: 0.6 },
         pierce: { ...baseRules.tech.pierce, extraDamage: 0.3 },
-        drive: { ...baseRules.tech.drive, duration: 6 }
+        drive: { ...baseRules.tech.drive, duration: 8 },
+        repair: { ...baseRules.tech.repair, shields: 1 }
       }),
       pin: { type: 'green', from: 5, range: 170, aim: 1.5, rest: 3.5, guard: 70, hold: cfg.hold, barriers: !!cfg.barrierPins },
-      crossfire: { window: 2, free: 3, bonus: 0.15 },
       towers: cloneValue(baseRules.towers),
       evolutions: cloneValue(baseRules.evolutions),
       upgrades: {
