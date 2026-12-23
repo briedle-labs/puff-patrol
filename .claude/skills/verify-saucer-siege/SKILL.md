@@ -20,7 +20,9 @@ uv run --no-project --with playwright==1.61.0 playwright install chromium --only
 uv run --no-project --with playwright==1.61.0 playwright install webkit
 ```
 
-Every command opens a fresh headless profile, checks readiness, saves `start.png` and closes the browser. Expect a painted map, four towers, ten sites, 150 credits, 20 shields and Start wave enabled on wave 1/30.
+Every command opens a fresh headless profile, checks readiness, saves `start.png` and closes the browser. Expect a painted map, four towers, ten sites, 150 credits, 20 shields and Start wave enabled on wave 1/30. These checks open Classic with `?campaign=classic`, because the bare address opens the campaign. `drive arrival` covers the bare address.
+
+If an engine reports missing system libraries on Linux, add `--with-deps` to its install command.
 
 ## Doctor
 

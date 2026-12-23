@@ -45,6 +45,9 @@ async function offlineGame(settings) {
   bundle ??= await gameFiles()
   const page = new DOMParser().parseFromString(bundle.html,'text/html')
   page.getElementById('download').remove()
+  for (const link of page.querySelectorAll('link[rel=manifest],link[rel=apple-touch-icon]')) link.remove()
+  // A copy of a remix keeps its edited rules even when no new settings are chosen.
+  if (settings || document.documentElement.dataset.campaign) page.documentElement.dataset.campaign = 'classic'
 
   const style = page.createElement('style')
   style.id = 'packedStyle'
@@ -64,8 +67,12 @@ async function offlineGame(settings) {
     let source = bundle.sources.get(path)
     if (path === 'rules.js' && settings) source = Remix.source(source,settings)
     inline.textContent = source.replace(/<\/script/gi, '<\\/script')
-    script.remove()
-    page.body.append(inline,'\n')
+    // This one hides Classic before the page paints, so it stays in the head.
+    if (path === 'experimental.js') script.replaceWith(inline)
+    else {
+      script.remove()
+      page.body.append(inline,'\n')
+    }
   }
   return new Blob(['<!doctype html>\n',page.documentElement.outerHTML],{type:'text/html;charset=utf-8'})
 }

@@ -22,6 +22,8 @@ body {
   display: grid;
   place-items: center;
   padding: 20px 2.4vw;
+  border: solid transparent;
+  border-width: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1 }
 main { width: min(95.2vw, max(720px, 168svh - 79px), 2120px); max-width: 100%; container-type: inline-size }
@@ -215,7 +217,7 @@ footer { padding: 1.12cqw .35cqw 0; gap: 1cqw; font-size: clamp(13px,1.14cqw,17p
 .tools { gap: 1.24em }
 .tools button { color: #cfddf8; border: none; background: none; white-space: nowrap; min-height: 34px }
 .tools svg { color: var(--lime) }
-dialog { padding: 27px; width: min(460px,93vw); max-height: 94svh; border-radius: 24px; color: #f2f6ff; overscroll-behavior: contain }
+dialog { padding: 27px; width: min(460px,93vw); max-height: min(94svh, 100svh - 2*max(env(safe-area-inset-top), env(safe-area-inset-bottom))); border-radius: 24px; color: #f2f6ff; overscroll-behavior: contain }
 dialog::backdrop { background: #030718bd; backdrop-filter: blur(5px) }
 dialog h2 { font-size: 27px; margin-bottom: 18px }
 #close { position: absolute; top: 15px; right: 15px }
@@ -387,8 +389,8 @@ dialog h2 { font-size: 27px; margin-bottom: 18px }
 /* Short landscape screens keep both hands in reach of the battlefield. */
 @media (min-aspect-ratio: 5/4) and (max-height: 555px),
        (min-aspect-ratio: 5/4) and (max-width: 760px) {
-  body { padding: 3px max(1vw, env(safe-area-inset-left), env(safe-area-inset-right)) }
-  main { width: min(98vw, max(510px, 224svh - 182px)) }
+  body { padding: 3px 1vw }
+  main { width: min(98vw, max(510px, 224svh - 182px - 2.3*env(safe-area-inset-bottom, 0px))) }
   header { flex-wrap: nowrap; margin: 0 0 4px; gap: 1cqw }
   h1 { font-size: clamp(16px,2.75cqw,22px) }
   nav { gap: .8cqw }
@@ -822,6 +824,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   font: 500 15px/1.45 system-ui,sans-serif; height: 8.8em; resize: vertical;
   border: 1px solid #465775; background: #090f24; color: #d2e7ff;
 }
+#inviteChoices:has(button + [aria-pressed=true]) + #inviteText { height: 11.8em }
 .inviting #content #shareNote { margin: 0; font-size: 14px }
 .inviting #actions .primary,.inviting #actions>:last-child:nth-child(even) { grid-column: 1/-1 }
 .inviting #actions>* { padding: .7em .32em; min-height: 42px; text-align: center }
@@ -839,7 +842,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .inviting #actions>*,#inviteChoices button { padding: .42em .2em; min-height: 34px; font-size: 14px }
   .inviting #actions { grid-template-columns: repeat(auto-fit,minmax(118px,1fr)) }
   .inviting #actions .primary,.inviting #actions>:last-child:nth-child(even) { grid-column: auto }
-  #inviteText { margin-block: 7px; height: 8.3em; font-size: 14px; line-height: 1.34 }
+  #inviteText, #inviteChoices:has(button + [aria-pressed=true]) + #inviteText { margin-block: 7px; height: 9.8em; font-size: 14px; line-height: 1.34 }
   .inviting #content #shareNote { font-size: 13px }
 }
 
@@ -847,7 +850,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .inviting #actions { gap: 7px; margin-top: 10px }
   .inviting #actions>* { font-size: 14px; padding: .6em .25em }
   #inviteText { height: 9em; margin-block: 10px; font-size: 14px }
-  #inviteChoices:has(button + [aria-pressed=true]) + #inviteText { height: min(14.8em,38svh) }
+  #inviteChoices:has(button + [aria-pressed=true]) + #inviteText { height: min(16.3em,43svh) }
   .inviting #content #shareNote { font-size: 13px }
 }
 
@@ -1065,8 +1068,8 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 
 .siege-stage {
-  --hud: 44px; --strip: 38px;
-  --board: min(100cqw, (100cqh - 340px) * 1.5625);
+  --hud: 46px; --strip: 44px;
+  --board: min(100cqw, (100cqh - 348px) * 1.5625);
   position: relative; height: 100%; display: flex; flex-direction: column;
 }
 .siege-front { container: front / inline-size; flex: none; width: 100%; display: flex; flex-direction: column; align-items: center }
@@ -1080,12 +1083,12 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-mode { font-size: 12px; color: var(--cyan) }
 #siege[data-mode=veteran] .siege-mode { color: #ff9f6b }
 .siege-tools { display: flex; gap: 4px; margin-left: auto }
-.siege-icon { width: 42px; height: 40px; font-size: 18px }
+.siege-icon { width: 44px; height: 44px; font-size: 18px }
 .siege-tools .siege-sound { display: none }
 @container front (max-width: 369px) {
   .siege-hud { gap: 3px }
-  .siege-stat { padding: 0 5px }
-  .siege-icon { width: 40px }
+  .siege-stat { padding: 0 4px; font-size: 16px }
+  .siege-stat canvas { width: 17px }
 }
 @container front (min-width: 480px) { .siege-tools .siege-sound { display: flex } }
 .siege-sound[aria-pressed=true] .siege-off, .siege-sound[aria-pressed=false] .siege-on { display: none }
@@ -1106,6 +1109,19 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   background: var(--lime); clip-path: polygon(50% 0, 100% 52%, 70% 52%, 70% 100%, 30% 100%, 30% 52%, 0 52%);
 }
 @keyframes siege-beckon { from { transform: scale(.75); opacity: 1 } to { transform: scale(1.35); opacity: 0 } }
+#siege .siege-pad[data-partner]::before { content: ''; position: absolute; inset: 2px; border: 3px solid var(--lime); border-radius: 50%; animation: siege-beckon 1.2s ease-out infinite }
+.siege-mover { position: absolute; translate: -50% -50%; pointer-events: none }
+.siege-mover canvas { width: 54px }
+.siege-beacon { position: absolute; width: 0; height: 0; pointer-events: none; color: #2b1d00 }
+.siege-beacon i { position: absolute; display: grid; place-items: center; width: 40px; height: 40px; translate: -50% -50%; border-radius: 50%; background: var(--hero); font-size: 23px; box-shadow: 0 0 0 3px #1c1503, 0 0 14px 5px #ffd35c90 }
+.siege-beacon i::before { content: ''; position: absolute; inset: -3px; border: 3px solid var(--hero); border-radius: 50%; animation: siege-beckon 1.2s ease-out infinite }
+.siege-beacon b { position: absolute; top: 26px; left: 0; translate: -50% 0; padding: 2px 9px; border-radius: 10px; white-space: nowrap; font-size: 14px; font-weight: 800; color: #ffe9a6; background: #1c1503e8 }
+.siege-beacon[data-side=left] b { translate: -88% 0 }
+.siege-beacon[data-side=right] b { translate: -12% 0 }
+.siege-beacon[data-kind=strike] { color: #fff }
+.siege-beacon[data-kind=strike] i { background: #ff7350c0; box-shadow: 0 0 0 3px #3a0d10, 0 0 14px 5px #ff735090 }
+.siege-beacon[data-kind=strike] i::before { border-color: #ffb08a }
+.siege-beacon[data-kind=strike] b { color: #ffe3d6; background: #3a0d10e8 }
 .siege-reach { position: absolute; aspect-ratio: 1; translate: -50% -50%; border: 2px dashed var(--hero); border-radius: 50%; background: #ffd35c1f; pointer-events: none }
 .siege-note {
   position: absolute; left: 50%; top: 5px; translate: -50% 0; width: max-content; max-width: 96%;
@@ -1116,11 +1132,12 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-note[data-low] { top: auto; bottom: 5px }
 .siege-note[data-big] {
   top: 50%; bottom: auto; translate: -50% -50%; padding: .3em .9em; border-radius: .7em; color: var(--lime);
-  font-size: clamp(22px, 6cqw, 52px); font-weight: 800; box-shadow: inset 0 0 0 2px var(--lime);
+  white-space: pre-line; font-size: clamp(20px, 5.4cqw, 46px); font-weight: 800; box-shadow: inset 0 0 0 2px var(--lime);
 }
 #siege[data-moment=lost] .siege-note[data-big] { color: #ff8fae; box-shadow: inset 0 0 0 2px #ff6b93 }
 #siege[data-moment=paused] .siege-board { outline: 3px solid var(--hero); outline-offset: -3px }
 
+#siege:is([data-moment=won], [data-moment=lost]) .siege-strip { display: none }
 .siege-strip { width: 100%; height: var(--strip); display: flex; align-items: center; gap: 8px; padding: 0 6px 0 9px; font-size: 14px; white-space: nowrap; background: #0c142b }
 .siege-left { color: #a6b6d7 }
 .siege-fleet { flex: 1; min-width: 0; display: flex; gap: 7px; overflow: hidden }
@@ -1128,6 +1145,10 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-fleet canvas { width: 23px }
 .siege-fleet [data-gone] { opacity: .35 }
 .siege-fleet b { font-variant-numeric: tabular-nums }
+@media (max-width: 380px) {
+  .siege-strip:has(.siege-fleet>:nth-child(7)) { gap: 5px }
+  .siege-strip:has(.siege-fleet>:nth-child(7)) .siege-left { display: none }
+}
 .siege-strip:not([data-show=fleet]) .siege-fleet { display: none }
 .siege-strip[data-show=boss] .siege-left { display: none }
 .siege-threat { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px }
@@ -1141,7 +1162,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-threat[data-shielded] .siege-health { color: var(--cyan) }
 .siege-strip[data-show=ufo] .siege-hull { background: var(--cyan) }
 .siege-strip[data-show=ufo] .siege-threat b { display: none }
-.siege-call { flex: none; flex-direction: column; gap: 0; height: 34px; padding: 0 12px; font-size: 14px; line-height: 1.1; color: #1c1503; background: linear-gradient(#ffe48c,#ffc93f); border-color: #fff0b4 }
+.siege-call { flex: none; flex-direction: column; gap: 0; height: 44px; padding: 0 12px; font-size: 14px; line-height: 1.1; color: #1c1503; background: linear-gradient(#ffe48c,#ffc93f); border-color: #fff0b4 }
 .siege-call b { font-weight: 800 }
 .siege-call small { font: 600 12px/1.1 var(--prose) }
 .siege-call small:empty { display: none }
@@ -1155,9 +1176,14 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-price { display: inline-flex; align-items: center; gap: 2px; color: #ffdb66; font-weight: 800; font-size: 14px; line-height: 1 }
 #siege .siege-price canvas { width: 13px }
 
-.siege-army { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px }
-.siege-army>* { position: relative; height: 46px; border-radius: 10px }
-.siege-chip canvas { width: 40px }
+.siege-army { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px 3px }
+.siege-army>* { position: relative; height: 48px; border-radius: 10px }
+.siege-chip canvas { width: 38px; margin-top: -4px }
+#siege .siege-chip>:is(b, small) { display: none }
+.siege-worth { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 4px; border-radius: 2px; overflow: hidden; background: #0b1329 }
+.siege-worth span { display: block; height: 100%; border-radius: 2px; background: var(--cyan) }
+.siege-chip[data-pinned] { border-color: #ff5f7d; background: #57152b }
+.siege-chip[data-pinned] canvas { opacity: .55 }
 .siege-chip[data-rallied] { border-color: var(--hero); background: radial-gradient(#6b5218, #2a2417 75%) }
 .siege-enlist { grid-column: span 2; display: grid; grid-template: "icon copy" auto "icon price" auto / auto auto; align-content: center; gap: 0 4px; line-height: 1.15 }
 .siege-enlist>canvas { grid-area: icon; width: 28px }
@@ -1171,6 +1197,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-enlist:only-child small { font: 500 13px/1.25 var(--prose); color: #d5f7c0 }
 .siege-enlist:only-child .siege-price { margin-left: auto; font-size: 18px }
 #siege .siege-enlist:only-child .siege-price canvas { width: 17px }
+.siege-prompt { justify-content: center; min-height: 46px; font-size: 15px; font-weight: 800; color: #241a02; background: linear-gradient(#ffe48c,#ffc93f); border-color: #fff0b4 }
 .siege-enlist:only-child:not([aria-disabled]) { animation: siege-glow 1.6s ease-in-out infinite alternate }
 
 .siege-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 5px }
@@ -1182,6 +1209,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-card:not(:has(.siege-side)) :is(.siege-copy, .siege-text) { grid-column: 1/-1 }
 .siege-copy b { font-weight: 800 }
 .siege-facts { display: flex; flex-wrap: wrap; gap: 0 8px; font: 600 12px/1.25 var(--prose); color: #9fe9ff }
+.siege-facts:empty { display: none }
 .siege-facts strong { font-weight: 700; color: #fff }
 .siege-facts .siege-lock { flex-basis: 100%; color: #ffd98a }
 .siege-text { grid-column: 1/-1; font: 400 13px/1.35 var(--prose); color: #c9d7f0; padding-bottom: 2px }
@@ -1208,9 +1236,25 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-decision .siege-cards:has(.siege-side) { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) }
 .siege-decision .siege-side~.siege-text { grid-column: 2 }
 
-#siege .siege-brief p { margin-top: 2px }
-#siege .siege-recap { color: #ffb0bf }
-#siege .siege-perfect { color: var(--lime) }
+#siege .siege-brief>p { margin-top: 2px }
+#siege .siege-brief h2 svg { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -.22em; margin-right: .25em; color: var(--hero) }
+.siege-warning { display: flex; align-items: center; gap: 10px; padding: 6px 10px 7px 8px; border-radius: 10px; background: #3a1a33 }
+.siege-brief .siege-warning { margin-top: 5px }
+.siege-warning :is(canvas, svg) { flex: none; width: 38px; height: auto }
+#siege .siege-warning h3 { font-size: 15px; color: #ffc2d4 }
+#siege .siege-warning p { font-size: 13px; line-height: 1.35; color: #ecdcec }
+.siege-forecast { background: #0f3a33 }
+#siege .siege-forecast h3 { color: #8dffd2 }
+.siege-contract { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 6px 8px 7px 10px; border-radius: 10px; background: #2a2150 }
+.siege-contract[data-accepted] { background: #234d3a }
+#siege .siege-contract h2 { font-size: 15px; color: #d9c8ff }
+#siege .siege-contract[data-accepted] h2 { color: var(--lime) }
+#siege .siege-contract p { font-size: 13px; line-height: 1.35 }
+#siege .siege-contract p canvas { display: inline-block; width: 22px; vertical-align: -6px; margin-right: 4px }
+.siege-contract .siege-tool { min-width: 84px }
+.siege-rebuild h2 { color: var(--lime); margin-bottom: 4px }
+.siege-rebuild .siege-card { border-color: var(--lime); background: linear-gradient(160deg,#2b4a3a,#1b2f3a) }
+.siege-rebuild .siege-copy { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px }
 .siege-rail { display: grid; grid-template-columns: repeat(10, 1fr); align-items: center; position: relative }
 .siege-rail::before { content: ''; position: absolute; left: 5%; right: 5%; top: 50%; border-top: 2px dashed #4a5b86 }
 .siege-rail li { position: relative; justify-self: center; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #1c2747; color: #a6b6d7; font-size: 13px; font-weight: 800 }
@@ -1226,7 +1270,8 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 #siege .siege-rally { font-size: 13px }
 #siege .siege-rally[data-active] { color: var(--hero) }
 #siege .siege-next { grid-column: 1/-1; font-size: 13px }
-#siege .siege-loot { display: flex; align-items: center; gap: 9px; font-size: 13px }
+#siege .siege-loot h3 { margin-bottom: 4px }
+#siege .siege-loot p { display: flex; align-items: center; gap: 9px; font-size: 13px; margin-bottom: 5px }
 .siege-loot canvas { width: 34px; flex: none }
 .siege-loot b { display: block; color: #fff }
 .siege-manifest li { display: flex; align-items: center; gap: 9px; min-height: 38px; font: 400 13px/1.3 var(--prose); color: #c9d7f0 }
@@ -1243,15 +1288,27 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 #siege .siege-squad>p { grid-area: stats; display: flex; flex-wrap: wrap; gap: 0 9px; font-size: 13px; line-height: 1.25 }
 .siege-rate { font-variant-numeric: tabular-nums }
 .siege-rate[data-active] { color: var(--hero); font-weight: 700 }
-.siege-cycle { grid-area: cycle; display: none; flex-direction: column; gap: 0; width: 74px; height: 40px; font-size: 14px; line-height: 1.1 }
+.siege-cycle { grid-area: cycle; display: none; flex-direction: column; gap: 0; width: 72px; height: 44px; font-size: 14px; line-height: 1.1 }
 .siege-cycle span { font: 500 12px/1.1 var(--prose); color: #a9bbdd }
-.siege-close { grid-area: close; flex: none; width: 40px; height: 40px; font-size: 17px }
+.siege-close { grid-area: close; flex: none; width: 44px; height: 44px; font-size: 17px }
 .siege-aim { display: grid; grid-template-columns: auto repeat(3, 1fr); align-items: center; gap: 5px; font-size: 14px }
 .siege-aim span { color: #a6b6d7; padding-right: 3px }
-.siege-aim button { height: 42px }
+.siege-aim button { height: 44px }
 .siege-aim [aria-pressed=true] { background: #234d63; border-color: var(--cyan); color: #e2fdff }
 .siege-mastered { padding: 8px 10px; border-radius: 10px; background: #1a2645 }
 .siege-mastered .siege-facts { font-size: 14px }
+#siege .siege-record { font-size: 13px; color: var(--cyan) }
+.siege-record:empty { display: none }
+.siege-join { color: #dff8b9; border-color: var(--lime) }
+.siege-pact { display: flex; align-items: center; gap: 12px }
+.siege-pact>canvas { flex: none; width: 76px }
+.siege-pact .siege-facts { font-size: 15px }
+.siege-partner { border-color: var(--lime); background: #2b4a3a }
+.siege-fallout { display: grid; gap: 5px; text-align: center }
+.siege-fallout h2 { color: #ffb3c2 }
+.siege-fallout .siege-roster { gap: 18px; margin-top: 2px }
+.siege-fallout .siege-roster span { display: grid; justify-items: center; font-size: 13px; color: #ffd9e0 }
+.siege-fallout .siege-roster canvas { width: 54px }
 .siege-tray { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px }
 .siege-tool { min-height: 44px; padding: 4px 8px; font-size: 14px; font-weight: 700; line-height: 1.15 }
 .siege-summon[aria-disabled=true] { color: var(--hero); background: none; border-color: #6d5a24; cursor: default }
@@ -1260,19 +1317,65 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-paths canvas { width: 38px }
 
 .siege-result { display: grid; justify-items: center; gap: 4px; text-align: center }
-.siege-result canvas { width: 58px }
+.siege-result canvas { width: 50px }
 #siege .siege-result h2 { font-size: 22px }
 .siege-victory h2 { color: var(--lime) }
 .siege-roster { display: flex; flex-wrap: wrap; justify-content: center; align-items: end; gap: 2px }
-.siege-roster canvas:not(:first-child) { width: 40px }
-.siege-tally { display: flex; justify-content: center; gap: 22px }
-.siege-tally div { display: flex; flex-direction: column-reverse; align-items: center }
-.siege-tally dt { font: 500 13px/1.2 var(--prose); color: #a9bbdd }
-.siege-tally dd { font-size: 19px; font-weight: 800 }
+.siege-roster canvas:not(:first-child) { width: 36px }
+.siege-leaks { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px }
+.siege-leaks li { display: flex; align-items: center; gap: 4px; font-size: 15px }
+.siege-leaks li>canvas { width: 34px }
+.siege-leaks .siege-cost { margin-left: 3px; font-size: 13px; color: #ffb0bf }
+.siege-counter { padding: 7px 12px 9px; border-radius: 10px; background: #33290f }
+.siege-counter h3 { color: var(--hero) }
+#siege .siege-counter p { color: #fff4d2; font-size: 15px }
+#siege .siege-best { display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 13px }
+.siege-best canvas { width: 38px }
+.siege-best b { display: block; color: #fff; font-size: 14px }
+.siege-ask h3 { margin-bottom: 5px }
+#siege .siege-ask h3 { font-size: 14px; color: #a9bbdd }
+.siege-verdicts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px }
+.siege-verdicts button { min-height: 44px; padding: 3px 4px; font-size: 13px; font-weight: 700; line-height: 1.1 }
+.siege-verdicts [aria-pressed=true] { background: #234d63; border-color: var(--cyan); color: #e2fdff }
+#siege .siege-goal { text-align: center; color: var(--lime); font-weight: 600 }
 
-.siege-actions { flex: none; height: 58px; display: grid; grid-template-columns: minmax(36px, .5fr) 1.35fr 1fr; gap: 6px; padding: 6px 8px; background: #0c142b }
+.siege-medals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none }
+.siege-medals li { display: grid; justify-items: center; align-content: start; gap: 3px; font: 600 12px/1.1 Oxanium, sans-serif; text-align: center; color: #8794b8 }
+.siege-medals svg { width: 38px; height: 38px; padding: 8px; border: 2px dashed #46557f; border-radius: 50%; color: #5e6d97; overflow: visible }
+.siege-medals [data-state=earned] { color: #ffe08a }
+.siege-medals [data-state=earned] svg { border: 2px solid #fff0b4; color: #3a2700; background: radial-gradient(circle at 35% 28%,#fff2b8,#ffc93f 45%,#d98a1c) }
+.siege-medals [data-state=kept] { color: #c9b27a }
+.siege-medals [data-state=kept] svg { border: 2px solid #a88535; color: #ffe08a; background: #4a3a17 }
+.siege-victory~.siege-medals [data-state=earned] svg { animation: siege-award .5s backwards cubic-bezier(.2,1.6,.4,1) }
+.siege-victory~.siege-medals li:nth-child(2) svg { animation-delay: .12s }
+.siege-victory~.siege-medals li:nth-child(3) svg { animation-delay: .24s }
+.siege-victory~.siege-medals li:nth-child(4) svg { animation-delay: .36s }
+.siege-victory~.siege-medals li:nth-child(5) svg { animation-delay: .48s }
+@keyframes siege-award { from { transform: scale(0) } }
+.campaignCard .siege-medals { width: 100%; grid-template-columns: repeat(5, auto); justify-content: start }
+.campaignCard .siege-medals span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.campaignCard .siege-medals svg { width: 24px; height: 24px; padding: 4px; border-width: 1px }
+
+.siege-actions { flex: none; height: 58px; display: grid; grid-template-columns: minmax(44px, .5fr) 1.35fr 1fr; gap: 6px; padding: 6px 8px; background: #0c142b }
 .siege-actions>* { height: 46px; font-size: 15px; font-weight: 800; line-height: 1.1 }
-.siege-pace[hidden]+.siege-go { grid-column: 1/-1 }
+.siege-actions[data-nuke=held] { grid-template-columns: 44px 1fr 1fr 44px }
+.siege-actions[data-nuke=urgent] { grid-template-columns: 44px .8fr .9fr 1.1fr }
+.siege-actions[data-nuke=armed] { grid-template-columns: 1fr 1.6fr }
+.siege-actions[data-nuke=armed] .siege-power { display: none }
+#siege[data-moment=lost] .siege-actions { grid-template-columns: .7fr 1.3fr }
+#siege[data-moment=won] .siege-go { grid-column: 1/-1 }
+.siege-actions[data-detour] { height: auto }
+.siege-back { grid-column: 1/-1; border-color: var(--hero); color: #ffe9a6 }
+[data-detour=lead] .siege-back { order: -1; color: #15260c; background: linear-gradient(#ceff7b,#a3eb43); border-color: #d4ff8a }
+[data-detour=lead] .siege-go { color: #dfe9ff; background: #22304f; border-color: var(--border) }
+.siege-nuke { gap: 6px; padding: 0 6px; color: #ffc4b0; background: #43203a; border-color: #8a4a60 }
+.siege-nuke svg { flex: none; width: 24px; height: 24px }
+.siege-nuke[aria-disabled=true] { opacity: .5 }
+[data-nuke=held] .siege-nuke b { display: none }
+:is([data-nuke=urgent], [data-nuke=armed]) .siege-nuke { color: #fff; background: linear-gradient(#ff7350,#c7283d); border-color: #ffd0a0 }
+[data-nuke=urgent] .siege-nuke:not([aria-disabled]) { animation: siege-alarm .8s ease-in-out infinite alternate }
+@keyframes siege-alarm { from { box-shadow: 0 0 0 0 #ff735000 } to { box-shadow: 0 0 0 4px #ff7350a0 } }
+[data-nuke=armed] .siege-go { color: #dfe9ff; background: #22304f; border-color: var(--border) }
 .siege-go { gap: 8px; min-height: 46px; color: #15260c; background: linear-gradient(#ceff7b,#a3eb43); border-color: #d4ff8a; font-weight: 800 }
 .siege-go i { flex: none; font-size: 18px }
 .siege-go span { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .3em }
@@ -1292,6 +1395,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-power[data-state=ready] .siege-charge { background: #a94a22 }
 .siege-power[data-state=breaker] { border-color: #d5feff; box-shadow: 0 0 0 3px #50f7ff90 }
 .siege-power[data-state=breaker] .siege-charge { background: #14708f }
+.siege-power[data-state=far] { border-color: var(--hero) }
 .siege-power[data-state=queued] { border-color: var(--hero); border-style: dashed }
 
 @container panel (max-height: 560px) and (min-width: 230px) {
@@ -1300,14 +1404,60 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .siege-units[data-many] .siege-card:nth-child(-n+3) { grid-column: span 2; grid-template: "icon price" auto "name name" auto "facts facts" auto "text text" auto / 1fr auto }
 }
 @container panel (max-height: 400px) {
-  .siege-units[data-many] .siege-text, .siege-rail, .siege-aim, .siege-next, .siege-decision>p { display: none }
+  .siege-units[data-many] .siege-text, .siege-rail, .siege-aim, .siege-decision>p { display: none }
+  #siege[data-moment=ready] .siege-next { display: none }
   .siege-cycle { display: flex }
 }
-@container panel (max-height: 400px) and (max-width: 358px) { .siege-minor { display: none } }
+@container panel (max-height: 400px) and (max-width: 390px) { .siege-minor { display: none } }
+/* A tall panel has room to say what each squad does. The order below the squads is the same in every phase, so nothing moves when a wave starts. */
+@container panel (min-height: 401px) and (min-width: 280px) {
+  .siege-panel>.siege-hero { order: 1 }
+  .siege-panel>:not(.siege-rail, .siege-army, .siege-hero) { order: 2 }
+  .siege-panel>.siege-army { grid-template-columns: 1fr 1fr; gap: 6px }
+  .siege-panel>.siege-army>:is(.siege-chip, .siege-enlist:not(:only-child)) { height: 58px }
+  .siege-panel .siege-chip { display: grid; grid-template: "icon name" auto "icon deeds" auto / 48px minmax(0, 1fr); align-content: center; justify-content: stretch; gap: 0 8px; padding: 2px 8px 9px 6px; text-align: left; line-height: 1.2 }
+  .siege-panel .siege-chip canvas { grid-area: icon; width: 48px; margin: 0 }
+  #siege .siege-chip>:is(b, small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+  .siege-panel .siege-chip>b { grid-area: name; font-size: 15px; font-weight: 800 }
+  .siege-panel .siege-chip>small { grid-area: deeds; font: 500 13px/1.2 var(--prose); color: #a9bbdd }
+  .siege-panel .siege-chip[data-pinned]>small { color: #ffb0bf }
+  .siege-panel .siege-worth { left: 8px; right: 8px; bottom: 5px }
+  .siege-panel .siege-enlist:not(:only-child) { grid-column: auto; gap: 0 10px; justify-content: start; padding: 0 10px; text-align: left }
+  .siege-panel .siege-enlist:not(:only-child)>canvas { width: 40px }
+  .siege-panel .siege-enlist:not(:only-child) b { font-size: 15px }
+  .siege-hero { padding: 10px 12px; border-radius: 12px; background: #1a2645; gap: 4px 12px }
+  .siege-medal { width: 66px; height: 66px }
+  .siege-medal canvas { width: 50px }
+  #siege .siege-hero h3 { font-size: 18px }
+  .siege-merit { font-size: 14px }
+}
+/* From the fourth squad the cards slim down, so the coming threat still fits below them while planning. */
+@container panel (min-height: 401px) and (max-height: 560px) and (min-width: 280px) {
+  .siege-rail:has(+[data-crowded]) { display: none }
+  .siege-panel>.siege-army[data-crowded] { gap: 5px 6px }
+  .siege-panel>.siege-army[data-crowded]>:is(.siege-chip, .siege-enlist) { height: 46px }
+  .siege-panel>.siege-army[data-crowded] .siege-chip { grid-template: "icon name deeds" / 38px minmax(0, 1fr) auto; gap: 0 6px }
+  .siege-panel>.siege-army[data-crowded] .siege-chip canvas { width: 38px }
+  .siege-panel>.siege-army[data-crowded] .siege-chip>b { font-size: 14px }
+  .siege-panel>.siege-army[data-crowded] .siege-chip>small { font-size: 12px }
+  .siege-panel>.siege-army[data-crowded] .siege-enlist { grid-template: "icon copy price" / 34px minmax(0, 1fr) auto; justify-content: stretch }
+  .siege-panel>.siege-army[data-crowded] .siege-enlist .siege-price { justify-self: end }
+  .siege-panel>.siege-army[data-crowded] .siege-enlist>canvas { width: 34px }
+  [data-crowded]~.siege-hero { padding: 6px 10px }
+  [data-crowded]~.siege-hero .siege-medal { width: 54px; height: 54px }
+  [data-crowded]~.siege-hero .siege-medal canvas { width: 40px }
+}
+@container panel (min-height: 401px) and (max-width: 350px) {
+  .siege-panel .siege-chip { grid-template-columns: 40px minmax(0, 1fr) }
+  .siege-panel .siege-chip canvas { width: 40px }
+  .siege-panel .siege-chip>b { font-size: 14px }
+}
+@container panel (max-height: 400px) { #siege[data-moment=running] .siege-loot, .siege-kept { display: none } }
+/* On the shortest panels an offer below the fold would go unseen. */
+@container panel (max-height: 230px) { .siege-contract:not([data-accepted]) { order: -1 } }
 @container dock (max-width: 240px) {
   .siege-army { grid-template-columns: repeat(4, 1fr) }
-  .siege-army>* { height: 44px }
-  .siege-chip canvas { width: 36px }
+  .siege-chip canvas { width: 34px }
   .siege-enlist:only-child { gap: 4px; padding-inline: 5px }
   .siege-enlist:only-child>canvas { width: 32px }
   .siege-enlist:only-child b { font-size: 16px }
@@ -1315,8 +1465,8 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .siege-enlist:only-child .siege-price { flex-shrink: 0; font-size: 15px }
   .siege-squad { grid-template: "name close" auto "stats cycle" auto / minmax(0, 1fr) auto }
   .siege-squad>canvas { display: none }
-  .siege-close { height: 32px; justify-self: end }
-  .siege-actions { grid-template-columns: 36px 1fr 1fr; gap: 5px; padding-inline: 4px }
+  .siege-close { justify-self: end }
+  .siege-actions { grid-template-columns: 44px 1fr 1fr; gap: 5px; padding-inline: 4px }
   .siege-actions>* { font-size: 13px }
   .siege-go i { display: none }
   .siege-undo svg { display: none }
@@ -1329,6 +1479,19 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .siege-board { width: 100% }
   .siege-dock { flex: 1 1 0; min-width: 0; max-width: 480px; height: 100% }
 }
+/* A phone held sideways puts the counters and the fleet in one row to leave the height to the board. */
+@media (min-aspect-ratio: 23/20) and (min-width: 560px) and (max-height: 599px) {
+  .siege-stage {
+    --hud: 44px; --board: min(100cqw - var(--dock), (100cqh - var(--hud)) * 1.5625);
+    display: grid; grid-template: var(--hud) minmax(0, 1fr) / max-content minmax(0, 1fr);
+  }
+  .siege-front { display: contents }
+  .siege-hud { grid-area: 1/1; width: auto; background: #0c142b }
+  .siege-strip { grid-area: 1/2; width: auto; height: auto }
+  .siege-board { grid-area: 2/1/3/3; width: var(--board); align-self: center }
+  .siege-dock { grid-area: 2/1/3/3; width: auto; max-width: none; align-self: auto; margin-left: var(--board) }
+}
+@container dock (max-width: 310px) { .siege-go i { display: none } }
 @media (min-aspect-ratio: 23/20) and (min-width: 1000px) and (min-height: 600px) {
   .siege-stage { --hud: 60px; --strip: 48px; --dock: 358px; --board: min(100cqw - var(--dock), (100cqh - var(--hud) - var(--strip) - 24px) * 1.5625); gap: 14px; padding: 12px }
   .siege-hud { gap: 8px; padding: 0 0 10px }
@@ -1342,14 +1505,13 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .siege-fleet { gap: 16px }
   .siege-fleet canvas { width: 30px }
   .siege-meter { height: 18px; border-radius: 9px }
-  .siege-call { height: 38px }
   .siege-note { top: 12px; font-size: 17px; padding: 6px 16px }
   .siege-note[data-low] { bottom: 12px }
   .siege-dock { border-radius: 14px; overflow: hidden }
   .siege-panel { padding: 12px 14px; gap: 10px }
   .siege-army { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)) }
   .siege-army>* { height: 54px }
-  .siege-chip canvas { width: 48px }
+  .siege-chip canvas { width: 46px }
   #siege h2 { font-size: 21px }
   .siege-actions { height: 72px; padding: 8px 12px; gap: 8px }
   .siege-actions>* { height: 56px; font-size: 17px }
@@ -1366,14 +1528,22 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-list .siege-sound { flex-direction: row; gap: 8px }
 .siege-list small { font: 500 12px/1.2 var(--prose); color: #a9bbdd }
 .siege-list button:disabled { opacity: .45 }
-#siege .siege-danger { background: #6b1f3a; border-color: #ff6b93 }
+.siege-arrival .siege-list { grid-template-columns: 1fr }
+#siege .siege-danger { grid-column: 1/-1; background: #6b1f3a; border-color: #ff6b93 }
 .siege-lessons { display: grid; gap: 10px }
 .siege-lessons div { display: flex; align-items: center; gap: 12px }
 .siege-lessons :is(canvas, svg) { flex: none; width: 44px; height: 44px; padding: 0 }
 .siege-lessons svg { padding: 9px; color: var(--hero) }
 .siege-lessons b { display: block; font: 800 16px/1.3 Oxanium, sans-serif; color: #fff }
 #siege .siege-keys { margin-top: 12px; font-size: 13px }
-.siege-link { width: 100%; margin-top: 12px; padding: 10px; font: 500 14px var(--prose); color: #e8f4ff; background: #0b132a; border: 1px solid var(--border); border-radius: 8px }
+.siege-words, .siege-link { display: block; resize: none; user-select: text; -webkit-user-select: text }
+.siege-words { width: 100%; margin-top: 10px; padding: 10px; font: 500 16px var(--prose); color: #fff; background: #1a2645; border: 1px solid var(--border); border-radius: 8px }
+.siege-send { color: #15260c; background: linear-gradient(#ceff7b,#a3eb43); border-color: #d4ff8a }
+.siege-tray button:disabled { opacity: .45 }
+.siege-menu .siege-medals { margin-top: 10px }
+#siege .siege-bests { margin-top: 8px; color: #ffe08a }
+.siege-list .siege-home { grid-column: 1/-1; border-color: var(--cyan) }
+.siege-link { width: 100%; margin-top: 10px; padding: 10px; font: 500 14px var(--prose); color: #e8f4ff; background: #0b132a; border: 1px solid var(--border); border-radius: 8px }
 .siege-menu output { display: block; min-height: 1.4em; margin-top: 6px; font-size: 14px; color: var(--lime) }
 @media (hover: none) { #siege .siege-keys { display: none } }
 @media (max-height: 420px) {
@@ -1384,6 +1554,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .siege-lessons svg { padding: 4px }
 }
 @media (prefers-reduced-motion: reduce) {
-  .siege-pad[data-suggest=first]::before, .siege-go[data-suggest], .siege-enlist:only-child:not([aria-disabled]) { animation: none }
+  .siege-pad[data-suggest=first]::before, .siege-pad[data-partner]::before, .siege-beacon i::before, .siege-medals svg, .siege-nuke, .siege-go[data-suggest], .siege-enlist:only-child:not([aria-disabled]) { animation: none !important }
   .siege-go[data-suggest] { box-shadow: 0 0 0 4px #b6ff5c70 }
 }

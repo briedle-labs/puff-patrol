@@ -1,17 +1,22 @@
 # Saucer Siege
 
-[Play in your browser](https://briedle-labs.github.io/saucer-siege/) · [Play the missions](https://briedle-labs.github.io/saucer-siege/missions.html) · [Saucer Siege Lab](https://briedle-labs.github.io/saucer-siege/lab.html) · [Build together](https://briedle-labs.github.io/saucer-siege/build.html) · [Download source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip)
+[Play in your browser](https://briedle-labs.github.io/saucer-siege/) · [Classic](https://briedle-labs.github.io/saucer-siege/?campaign=classic) · [Play the missions](https://briedle-labs.github.io/saucer-siege/missions.html) · [Saucer Siege Lab](https://briedle-labs.github.io/saucer-siege/lab.html) · [Build together](https://briedle-labs.github.io/saucer-siege/build.html) · [Download source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip)
 
-**Making this with a friend?** Open [the Cannon lab](https://briedle-labs.github.io/saucer-siege/build.html). Try hitting 12 aliens in one shot. **Share** opens with a link to play. Choose **Build together** to include the game first and the Cannon configuration page second. Pick your Cannon, comet trails or a new idea and copy one prompt for Claude Code or Codex. Play your change locally, refine it in the same chat and reply **publish** when you want it live. Invited teammates can [push straight to the game](CONTRIBUTING.md) with Claude Code or the GitHub editor.
+Lead one soldier from Private to General, train your squads and hold Vega Rift for ten waves. The link opens the campaign you last played on that device, and new players start on Standard. On a phone, add it to your Home Screen to play full screen. The Home Screen copy may start its own save.
+
+**Making this with a friend?** Open [the Cannon lab](https://briedle-labs.github.io/saucer-siege/build.html). Try hitting 12 aliens in one shot. In Classic, **Share** opens with a link to play. Choose **Build together** to include the game first and the Cannon configuration page second. Pick your Cannon, comet trails or a new idea and copy one prompt for Claude Code or Codex. Play your change locally, refine it in the same chat and reply **publish** when you want it live. Invited teammates can [push straight to the game](CONTRIBUTING.md) with Claude Code or the GitHub editor.
 
 ## Play a campaign
 
 [Saucer Siege Experimental · Standard](https://briedle-labs.github.io/saucer-siege/?campaign=standard) and [Veteran](https://briedle-labs.github.io/saucer-siege/?campaign=veteran) bring the hero, branching squads and alien salvage together in **ten waves** on Vega Rift. Each difficulty keeps its own save. Standard gives you more room to try a new formation. Veteran sends tougher fleets on a tighter budget. You can pause and give orders on either one.
 
-1. Tap **Recruit Infantry** to build at the glowing site, or tap any **+** to pick a spot. Tap the squad or its portrait to train it as Gunner, Demolition, Marksman, Chemical or Science. Each path has two advanced weapons.
-2. Tap the ground to move the Private. Cover a squad and a bend in the lane with the gold ring. Troops inside fire faster. Kills by the hero and rallied troops earn promotions. Choose a doctrine at Sergeant and a rally order at Captain. Reach General to call an air strike.
-3. Watch for the barrier on wave five. Clear the wave to unlock advanced weapons. On wave seven, **Intercept** diverts fire to the research ship. **Stand down** returns fire to the lane. Destroy the ship to choose one alien upgrade for the rest of the run. Letting it go costs no shields.
-4. Prepare for the Rift Titan on wave ten. It raises two barriers and launches escorts.
+1. Tap **Recruit Infantry**, then tap the footprint to walk your hero there. Squads inside the gold ring fire faster, and their kills promote you. **Follow the fight.** That's your job all game.
+2. Tap a squad to train it as Gunner, Demolition, Marksman, Chemical or Science. Before each wave the panel names the threat that matters most against the squads you have. The bar under each portrait shows its share of the damage.
+3. Two identical trained squads can **form a platoon**. They hit harder from one site but never take an advanced weapon. From wave five Gunships pin your best squad. Stand beside it to free it.
+4. Beat the Shield Captain on wave five to unlock advanced weapons and **one nuke**. The first tap shows the two squads it would cost you. The second tap fires it. From wave six some ships arrive through a **rift** behind your front squads.
+5. Earn alien upgrades by clearing a **contract**, which adds ships to a wave, or by shooting down the research ship on wave seven. Then face the Rift Titan on wave ten and see which of five medals you earned.
+
+If the base falls, you see what got through and one thing to try. **Retry with my plan** gives you the same setup to adjust. When shields run low, you can go back up to three waves instead. On a keyboard, **N** readies the nuke and **M** forms a platoon. **How to play** lists the rest.
 
 [Classic](https://briedle-labs.github.io/saucer-siege/?campaign=classic) has three maps with **30 waves each**. Try Vega Rift first. Pick a Cannon, tap a **+** near a bend, then press **Start wave**. The tower fires on its own. Tap it again to upgrade it. The number below it shows its level.
 
@@ -87,6 +92,8 @@ Press **Blitz** or **B** for today's fleet. It changes at midnight UTC. **Shuffl
 Reloading restarts a Blitz. Pause and choose **Back to campaign** to restore your regular defense.
 
 ## Pick up where you left off
+
+A shared run plays from memory and leaves your own campaign alone. Reload to start it over from the link.
 
 In Experimental, your browser remembers your plan at launch. Reload to try that plan again. Retry returns you to the last cleared wave, before the latest purchases. You can undo planning orders even after reopening a run. Consecutive moves count as one walk.
 

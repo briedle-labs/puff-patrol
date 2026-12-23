@@ -22,6 +22,6 @@ The first download needs a web origin.
 
 No drive writes to the clipboard, sends an invitation or commits anything.
 
-The downloaded file omits the main Download button. Save another copy from Make it yours. Shared URLs carry only the four settings and an optional Cannon blast radius.
+A plain copy opens like the bare address. A remix always opens Classic, where its settings apply. The downloaded file omits the main Download button. Save another copy from Make it yours. Shared URLs carry only the four settings and an optional Cannon blast radius.
 
 Chrome and Chromium use browser offline mode. Playwright WebKit rejects even local files in that mode, so its drive aborts every HTTP and HTTPS request instead. All engines fail if the game attempts a web request.

@@ -353,7 +353,7 @@ test('Classic Glacier keeps a ship vulnerable after the Prism tower is sold', ()
 })
 
 test('mid-wave tech grant updates cached shots in place and preserves phase, cooldown and priority', () => {
-  const campaign = Siege.create('standard')
+  const campaign = Siege.create('standard', 113)
   const engine = Siege.engine('standard')
   const { pads } = engine.sector(campaign.game)
   Object.assign(campaign.game, { wave: 7, gold: 1000, lives: 20 })
@@ -372,7 +372,7 @@ test('mid-wave tech grant updates cached shots in place and preserves phase, coo
   campaign.game.enemies = [ship]
   assert.deepEqual(engine.aimedAt(campaign.game, 2), [])
 
-  campaign.salvage = true
+  campaign.salvage = 1
   assert.ok(Siege.order(campaign, { kind: 'pause' }))
   assert.ok(Siege.order(campaign, { kind: 'tech', id: 'scope' }))
   assert.equal(campaign.game.phase, 'running')

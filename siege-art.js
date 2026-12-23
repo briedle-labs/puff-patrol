@@ -2,7 +2,6 @@ const SiegeArt = (() => {
   const gold = '#ffd35c'
   const cyan = '#6ef3ff'
   const warmAmber = '#ff9f4d'
-  const techColors = { split: '#c68aff', winter: '#54eeff', scope: '#9fff6d' }
 
   const UNITS = {
     infantry:   { color: '#b6ff5c', plate: '#4c6d4a', trim: '#d7ff99', rotate: true,  flip: true  },
@@ -21,6 +20,25 @@ const SiegeArt = (() => {
     science:    { color: '#78b8ff', plate: '#3e477d', trim: '#c4e0ff', rotate: false, flip: false },
     cryo:       { color: '#54eeff', plate: '#295e8f', trim: '#c4fcff', rotate: false, flip: false },
     tesla:      { color: '#c68aff', plate: '#4d3282', trim: '#edd1ff', rotate: false, flip: false }
+  }
+
+  const weapons = {
+    infantry: 'tracer', gunner: 'tracer', nest: 'tracer', minigun: 'tracer',
+    marksman: 'precise', sniper: 'precise', railgun: 'rail', demolition: 'lob', mortar: 'lob', rocket: 'rocket',
+    chemical: 'spray', flame: 'fire', acid: 'acid', science: 'frost', cryo: 'frost', tesla: 'bolt'
+  }
+  const weapon = unit => weapons[unit] || 'tracer'
+  const endings = { lob: 'blast', rocket: 'blast', spray: 'fire', fire: 'fire', acid: 'fire', frost: 'cold' }
+  const ending = unit => endings[weapons[unit]] || 'bullet'
+
+  // A platoon fires from its lead squad and both flanks in turn.
+  const formation = [[0, -13], [-32, 11], [32, 11]]
+
+  const wrecks = {
+    bullet: { parts: 4, tint: null, speed: 40, fall: 46, spin: 1.8, seconds: .55 },
+    blast: { parts: 7, tint: '#ff8a3c66', speed: 104, fall: 30, spin: 5, seconds: .6 },
+    cold: { parts: 8, tint: '#9ff4ffc0', speed: 58, fall: 62, spin: 3, seconds: .6 },
+    fire: { parts: 3, tint: '#1c0f14c8', speed: 15, fall: 20, spin: .7, seconds: .75 }
   }
 
   let sharedSprites = null
@@ -432,6 +450,187 @@ const SiegeArt = (() => {
     drawUnitWeapon(c, id)
   }))
 
+  const pinnedHead = once(id => surface(128, 128, c => {
+    c.drawImage(unitHead(id), 0, 0, 128, 128)
+    c.globalCompositeOperation = 'source-atop'
+    c.fillStyle = '#1a1838b8'
+    c.fillRect(0, 0, 128, 128)
+  }))
+
+  function drawPlatoonPlatform(c, id) {
+    c.save()
+    c.scale(1.22, 1.16)
+    drawUnitPlatform(c, id)
+    c.restore()
+    mirrored(c, () => shape(c, 'M36 36L56 24L56 31L36 43Z', gold, ink, 2))
+    for (const x of [-9, 0, 9]) star(c, x, 45, 5.4, '#fff3a8', ink, 1.4)
+  }
+
+  function drawFormation(c, id, angle) {
+    for (const i of [1, 2, 0]) {
+      const [x, y] = formation[i]
+      c.save()
+      c.translate(x, y - 6)
+      if (i) c.scale(.72, .72)
+      if (UNITS[id].rotate) c.rotate(angle)
+      drawUnitWeapon(c, id)
+      c.restore()
+    }
+  }
+
+  const platoonBase = once(id => surface(168, 156, c => {
+    c.translate(84, 80)
+    drawPlatoonPlatform(c, id)
+  }))
+
+  const silhouette = once(type => surface(100, 100, c => {
+    c.drawImage(Art[type], 0, 0, 100, 100)
+    c.globalCompositeOperation = 'source-in'
+    c.fillStyle = '#fff'
+    c.fillRect(0, 0, 100, 100)
+  }, 1))
+
+  const flameFrames = 10
+  const flames = once(frame => surface(64, 64, c => {
+    const t = frame / flameFrames * Math.PI * 2
+    c.translate(32, 42)
+    softGlow(c, 0, -2, 25, '#ff6d2458')
+    for (let i = -1; i <= 1; i++) {
+      const x = i * 10 + Math.sin(t + i * 2.1) * 2.4
+      const h = (i ? 13 : 19) + Math.cos(t + i) * 3.5
+      shape(c, `M${x - 6} 4Q${x - 4} ${-h * .6} ${x} ${-h}Q${x + 4} ${-h * .6} ${x + 6} 4Z`, '#ff6d24d8', ink, 1.4)
+      shape(c, `M${x - 3} 3Q${x} ${-h * .65} ${x + 3} 3Z`, '#ffe878')
+    }
+  }))
+
+  const puffs = { smoke: ['#6b6883', '#b9b6cc'], steam: ['#b9c0d2', '#e8ecf5'], cloud: ['#4b2f35', '#8d5a4a'], fireball: ['#ff7a24', '#fff0a8'] }
+  const puff = once(name => surface(64, 64, c => {
+    const [dark, light] = puffs[name]
+    for (const [x, y, size] of [[32, 32, 30], [22, 36, 19], [43, 35, 19], [30, 22, 19], [40, 44, 16]]) glow(c, x, y, size, dark + 'b0')
+    if (name === 'smoke' || name === 'steam') for (const [x, y, size] of [[24, 35, 11], [38, 34, 12], [31, 26, 11]]) oval(c, x, y, size, size, light + '70')
+    glow(c, 27, 24, 17, light + '90')
+  }))
+
+  function drawPuff(c, name, x, y, size) {
+    c.drawImage(puff(name), x - size, y - size, size * 2, size * 2)
+  }
+
+  const cone = once(name => surface(128, 80, c => {
+    const [hot, warm, edge] = name === 'fire' ? ['#fff6b8', '#ff9a2e', '#ff3d1c'] : ['#f0ffc0', '#a6f24a', '#3f9a34']
+    const fill = (from, to, ...stops) => {
+      const g = c.createLinearGradient(from, 0, to, 0)
+      stops.forEach((color, i) => g.addColorStop(i / (stops.length - 1), color))
+      return g
+    }
+    shape(c, 'M0 40Q50 25 86 8Q92 18 108 12Q104 24 126 26Q114 34 128 41Q112 47 124 58Q106 55 108 70Q92 62 84 73Q50 55 0 40Z', fill(0, 128, warm, edge + 'e0', edge + '50'))
+    shape(c, 'M0 40Q48 31 82 20Q86 32 104 32Q96 40 106 48Q88 48 82 61Q48 49 0 40Z', fill(0, 106, hot, warm, warm + '60'))
+    shape(c, 'M0 40Q36 35 62 32Q58 40 64 47Q36 45 0 40Z', hot)
+  }))
+
+  const splat = once(() => surface(72, 72, c => {
+    c.translate(36, 36)
+    glow(c, 0, 0, 34, '#69ff3d70')
+    shape(c, 'M-15 -4Q-20 -16 -7 -13Q-2 -27 5 -13Q17 -18 15 -5Q28 1 15 6Q17 19 5 13Q-1 25 -6 13Q-20 17 -15 5Q-27 0 -15 -4Z', '#5fe63a', '#1d5a22', 2)
+    shape(c, 'M-8 -5Q-6 -11 2 -9Q-3 -7 -4 -2Z', '#e9ffd0')
+    for (const [x, y, size] of [[-25, -14, 3.4], [23, -17, 2.6], [27, 13, 3.6], [-19, 23, 2.8], [8, 29, 2.4]]) oval(c, x, y, size, size, '#8dff52', '#1d5a22', 1.2)
+  }))
+
+  const icicles = once(() => surface(80, 80, c => {
+    c.translate(40, 40)
+    glow(c, 0, 0, 36, '#54eeff80')
+    for (let i = 0; i < 7; i++) {
+      shape(c, i % 2 ? 'M-3.5 -9L0 -27L3.5 -9L0 -5Z' : 'M-4.5 -10L0 -37L4.5 -10L0 -5Z', i % 2 ? '#a9f3ff' : '#f2ffff', '#1b64a6', 1.3)
+      c.rotate(Math.PI * 2 / 7)
+    }
+  }))
+
+  const mushroom = once(() => surface(280, 300, c => {
+    c.translate(140, 0)
+    const cap = [[-78, 104, 46], [78, 104, 46], [-44, 66, 50], [44, 66, 50], [0, 52, 48], [0, 100, 58]]
+    const skirt = [[-50, 262, 25], [50, 262, 25], [-20, 270, 26], [20, 270, 26]]
+    const stem = 'M-34 270Q-15 210 -27 130H27Q15 210 34 270Z'
+    for (const [x, y, size] of [...skirt, ...cap]) oval(c, x, y, size + 4, size + 4, ink)
+    shape(c, stem, ink, ink, 8)
+    const fire = gradient(c, 10, 290, '#ffe9b0', '#ff9b45', '#b83c2c', '#ff8a3c', '#fff0b0')
+    for (const [x, y, size] of skirt) oval(c, x, y, size, size, '#b5553a')
+    shape(c, stem, fire)
+    for (const [x, y, size] of cap) {
+      oval(c, x, y, size, size, gradient(c, y - size, y + size, '#ffd98c', '#e8693a', '#7c2436'))
+      const edge = new Path2D()
+      edge.arc(x, y, size - 9, Math.PI * 1.12, Math.PI * 1.55)
+      shape(c, edge, null, '#fff3cc', 4.5)
+    }
+    oval(c, 0, 138, 60, 13, '#58182c', '#ffb15c', 3)
+    shape(c, 'M-10 262Q-2 210 -9 156M9 256Q3 214 8 156', null, '#fff0b8', 4)
+  }))
+
+  const jet = once(shadow => surface(76, 60, c => {
+    c.translate(38, 30)
+    const body = shadow ? '#04071499' : gradient(c, -26, 26, '#8fa6cc', '#f2f7ff', '#8fa6cc')
+    const edge = shadow ? null : ink
+    shape(c, 'M34 0L12 -5L-4 -26H-14L-7 -5L-22 -4L-31 -14H-36L-31 0L-36 14H-31L-22 4L-7 5L-14 26H-4L12 5Z', body, edge, 2.4)
+    if (!shadow) shape(c, 'M22 0L10 -2.6V2.6Z', '#4fefff')
+  }))
+
+  const skull = once(() => surface(52, 52, c => {
+    c.translate(26, 25)
+    oval(c, 0, 0, 23, 23, '#2a0a18ee', '#ff4e63', 3)
+    shape(c, 'M-13 -3Q-13 -16 0 -16Q13 -16 13 -3Q13 3 8 6V13H-8V6Q-13 3 -13 -3Z', '#fff4ee', ink, 2)
+    mirrored(c, () => oval(c, 5.4, -2, 3.8, 4.3, ink))
+    shape(c, 'M0 3L-2 7H2ZM-3.6 9V13M0 9V13M3.6 9V13', ink, ink, 1.4)
+  }))
+
+  const crossfireMark = once(() => surface(24, 24, c => {
+    c.translate(12, 12)
+    oval(c, 0, 0, 10, 10, '#2e1206e6', warmAmber, 1.8)
+    shape(c, 'M-5 -5L5 5M5 -5L-5 5', null, '#ffe39d', 2.6)
+  }))
+
+  const scorch = once(() => surface(120, 84, c => {
+    c.translate(60, 44)
+    c.scale(1, .66)
+    glow(c, 0, 0, 56, '#0a0710f0')
+    glow(c, 0, 0, 38, '#0a0710f0')
+    for (let i = 0; i < 9; i++) {
+      c.rotate(.7)
+      shape(c, 'M8 0L46 -3L52 1L44 4Z', '#0c0912a0')
+    }
+    shape(c, 'M-18 8L-6 -2L4 6L18 -6M-8 -16L2 -8L14 -18', null, '#ff6a2ad0', 2.4)
+  }))
+
+  // Every ship breaks along the same jagged wedges, tinted by what killed it.
+  const wreckage = once(key => {
+    const [type, cause] = key.split(':')
+    const { parts, tint } = wrecks[cause]
+    const edge = j => {
+      const a = (j % parts) * Math.PI * 2 / parts + .5
+      return [[50 + Math.cos(a + .16) * 24, 50 + Math.sin(a + .16) * 24], [50 + Math.cos(a) * 72, 50 + Math.sin(a) * 72]]
+    }
+    return Array.from({ length: parts }, (_, i) => {
+      const [near, far] = edge(i), [nextNear, nextFar] = edge(i + 1)
+      const outline = [[50, 50], near, far, nextFar, nextNear]
+      const span = axis => {
+        const along = outline.map(point => Math.max(4, Math.min(96, point[axis])))
+        const from = Math.floor(Math.min(...along))
+        return [from, Math.ceil(Math.max(...along)) - from]
+      }
+      const [x, w] = span(0), [y, h] = span(1)
+      const image = surface(w, h, c => {
+        c.translate(-x, -y)
+        c.beginPath()
+        for (const point of outline) c.lineTo(...point)
+        c.closePath()
+        c.clip()
+        c.drawImage(Art[type], 0, 0, 100, 100)
+        if (!tint) return
+        c.globalCompositeOperation = 'source-atop'
+        c.fillStyle = tint
+        c.fillRect(0, 0, 100, 100)
+      }, 1)
+      return { image, x: x - 50, y: y - 50, w, h }
+    })
+  })
+
   function drawHeroIcon(c) {
     c.translate(48, 52)
     glow(c, 0, -6, 44, '#ffd35c58')
@@ -472,8 +671,15 @@ const SiegeArt = (() => {
     drawUnitWeapon(c, id)
   }))
 
-  function icon(id) {
-    const master = masterIcon(id)
+  const platoonIcon = once(id => surface(96, 96, c => {
+    c.translate(48, 48)
+    c.scale(.66, .66)
+    drawPlatoonPlatform(c, id)
+    drawFormation(c, id, -.48)
+  }))
+
+  function icon(id, { platoon = false } = {}) {
+    const master = platoon ? platoonIcon(id) : masterIcon(id)
     const copy = document.createElement('canvas')
     copy.width = master.width
     copy.height = master.height
@@ -485,7 +691,18 @@ const SiegeArt = (() => {
   function field(canvas) {
     const pose = { stride: 0, facing: -1, aim: 0, hold: 0, flash: 0 }
     const sparks = []
+    const volleys = []
+    const aims = []
+    const wounds = new WeakMap()
+    const pins = new WeakMap()
+    const scorched = new Map()
+    const layer = document.createElement('canvas')
+    let batches = new Map()
     let view
+    let earned = null
+    let lastCall = -Infinity
+    let heroFade = 1
+    let clock = null
     let mode, rules
     let time = 0
     let sway = 0
@@ -499,7 +716,6 @@ const SiegeArt = (() => {
 
     const base = battlefield(canvas, {
       rules: () => rules,
-      beamColor: tower => UNITS[tower.unit].color,
       beforePads: drawGround,
       drawTower,
       afterEnemies: drawFront
@@ -576,6 +792,372 @@ const SiegeArt = (() => {
       c.restore()
     }
 
+    // Each layer of shots shares one path per weapon family, so a full board costs a handful of strokes.
+    const trails = {
+      tracer(c, { items, color }, t) {
+        const tail = Math.min(.9, .1 + t)
+        c.beginPath()
+        for (const { from, x, y } of items) {
+          c.moveTo(from.x + (x - from.x) * tail, from.y + (y - from.y) * tail)
+          c.lineTo(x, y)
+        }
+        stroke(c, color + 'a0', (5 - 3 * t) * zoom)
+        stroke(c, '#fffbe0', 1.8 * zoom)
+        for (const { from, x, y } of items) {
+          if (t < .4) softGlow(c, from.x, from.y, 13, color + 'c0')
+          softGlow(c, x, y, 13 - 5 * t, '#fff3b0d0')
+        }
+      },
+      precise(c, { items, color }, t) {
+        lines(c, items)
+        stroke(c, color + '80', (6 * (1 - t) + 1) * zoom)
+        stroke(c, t < .35 ? '#ffffff' : color, (2 * (1 - t) + .6) * zoom)
+        for (const { from, x, y } of items) {
+          if (t < .3) softGlow(c, from.x, from.y, 22, color + 'd0')
+          softGlow(c, x, y, 19 * (1 - t), '#e0fcffe0')
+        }
+      },
+      rail(c, { items, color }, t) {
+        lines(c, items)
+        stroke(c, color + '70', (15 * (1 - t) + 1) * zoom)
+        stroke(c, '#ffffff', (4.5 * (1 - t) + .6) * zoom)
+        c.beginPath()
+        for (const { from, x, y } of items) {
+          const dx = x - from.x, dy = y - from.y, length = Math.hypot(dx, dy) || 1
+          for (let i = 0; i <= 18; i++) {
+            const swing = Math.sin(i * 1.7) * (4 + 13 * t)
+            const px = from.x + dx * i / 18 - dy / length * swing, py = from.y + dy * i / 18 + dx / length * swing
+            if (i) c.lineTo(px, py)
+            else c.moveTo(px, py)
+          }
+        }
+        stroke(c, '#ffe47a', 1.8 * zoom)
+        for (const { x, y } of items) softGlow(c, x, y, 34 * (1 - t), '#c8fbffe0')
+      },
+      lob(c, { items }, t) {
+        for (const { from, x, y, radius } of items) {
+          const lift = 34 + Math.hypot(x - from.x, y - from.y) * .32
+          for (let i = 1; i < 7; i++) {
+            const p = i / 6.6
+            drawPuff(c, 'steam', from.x + (x - from.x) * p, from.y + (y - from.y) * p - lift * 4 * p * (1 - p) - 7 * t, 5 + 7 * t + 2 * (i % 2))
+          }
+          const r = radius * Math.min(1, .35 + Math.sqrt(t))
+          c.drawImage(puff('fireball'), x - r * .8, y - r * .42, r * 1.6, r * .84)
+          oval(c, x, y, r, r * .5, '#ff91482e', '#ffd9a0', 4.5 * (1 - t) + .5)
+          for (let i = 0; i < 3; i++) {
+            const a = i * 2.1 + .4
+            drawPuff(c, 'smoke', x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .38 - 9 * t, 8 + 9 * t)
+          }
+        }
+      },
+      rocket(c, { items }, t) {
+        lines(c, items, Math.min(.92, .45 + t))
+        stroke(c, '#ff9a59', 5 * (1 - t) * zoom + .5)
+        for (const { from, x, y, radius } of items) {
+          for (let i = 1; i < 9; i++) {
+            const p = i / 9
+            drawPuff(c, 'steam', from.x + (x - from.x) * p, from.y + (y - from.y) * p + Math.sin(i * 2) * 4 * t, 4 + 9 * t * (1.3 - p))
+          }
+          const r = radius * Math.min(1, .4 + Math.sqrt(t))
+          c.drawImage(puff('fireball'), x - r * .8, y - r * .8, r * 1.6, r * 1.6)
+          oval(c, x, y, r, r, null, '#ffd0a0', 5 * (1 - t) + .5)
+        }
+      },
+      fire: (c, { items }, t) => sprayed(c, items, t, 'fire', .72),
+      spray: (c, { items }, t) => sprayed(c, items, t, 'spray', .46),
+      acid(c, { items, color }, t) {
+        c.beginPath()
+        for (const { from, x, y } of items) {
+          c.moveTo(from.x, from.y)
+          c.quadraticCurveTo((from.x + x) / 2, (from.y + y) / 2 - 26, x, y)
+        }
+        c.setLineDash([13 * (1 - t) + 2, 6 + 9 * t])
+        stroke(c, '#1d5a22', 7 * (1 - t) * zoom)
+        stroke(c, color, 4.4 * (1 - t) * zoom)
+        c.setLineDash([])
+        for (const { x, y } of items) {
+          const size = 58 + 26 * Math.min(1, t * 4)
+          c.drawImage(splat(0), x - size / 2, y - size / 2 + 8 * t, size, size)
+        }
+      },
+      frost(c, { items, color }, t) {
+        lines(c, items)
+        stroke(c, color + '70', (6 * (1 - t) + 1) * zoom)
+        stroke(c, '#f2ffff', 1.5 * zoom)
+        for (const { x, y, radius } of items) {
+          const size = 46 + 34 * t
+          c.save()
+          c.translate(x, y)
+          c.rotate(x + t * .5)
+          c.drawImage(icicles(0), -size / 2, -size / 2, size, size)
+          c.restore()
+          if (radius) oval(c, x, y, radius * (.55 + .45 * t), radius * (.55 + .45 * t), '#54eeff14', '#9cf5ff', 2.5 * (1 - t) + .4)
+        }
+      },
+      bolt(c, { items, color }, t) {
+        const beat = Math.floor(t * 5)
+        c.beginPath()
+        for (const { from, x, y } of items) {
+          c.moveTo(from.x, from.y)
+          for (let i = 1; i < 8; i++) {
+            c.lineTo(from.x + (x - from.x) * i / 8 + Math.sin(i * 9 + beat * 5) * 8, from.y + (y - from.y) * i / 8 + Math.cos(i * 7 + beat * 4) * 8)
+          }
+          c.lineTo(x, y)
+        }
+        stroke(c, color + '80', 8 * (1 - t) + 2)
+        stroke(c, '#ffffff', 2)
+        for (const { x, y } of items) softGlow(c, x, y, 24, color)
+      }
+    }
+    const trailSeconds = { tracer: .15, precise: .4, rail: .5, lob: .55, rocket: .45, fire: .32, spray: .32, acid: .55, frost: .32, bolt: .2 }
+
+    function stroke(c, color, width) {
+      c.strokeStyle = color
+      c.lineWidth = width
+      c.stroke()
+    }
+
+    function lines(c, items, tail = 0) {
+      c.beginPath()
+      for (const { from, x, y } of items) {
+        c.moveTo(from.x + (x - from.x) * tail, from.y + (y - from.y) * tail)
+        c.lineTo(x, y)
+      }
+    }
+
+    function sprayed(c, items, t, name, spread) {
+      for (const { from, x, y, radius } of items) {
+        const dx = x - from.x, dy = y - from.y, length = Math.hypot(dx, dy) + 22
+        const w = Math.max(40, length * spread) * (.75 + .5 * t)
+        c.save()
+        c.translate(from.x, from.y)
+        c.rotate(Math.atan2(dy, dx))
+        c.drawImage(cone(name), 0, -w / 2, length, w)
+        c.restore()
+        softGlow(c, x, y, radius * (.7 + .3 * t), name === 'fire' ? '#ff6d2470' : '#8dff4460')
+      }
+    }
+
+    function drawVolleys(c, step) {
+      batches = new Map()
+      let keep = 0
+      for (const volley of volleys) {
+        volley.age += step
+        if (volley.age >= volley.seconds) continue
+        volleys[keep++] = volley
+        const t = volley.age / volley.seconds
+        c.globalAlpha = 1 - t * t
+        trails[volley.family](c, volley, reducedMotion.matches ? .3 : t)
+      }
+      volleys.length = keep
+      c.globalAlpha = 1
+    }
+
+    function addShot({ pad, x, y, from, radius }, { game }) {
+      const tower = game.towers[pad]
+      if (!tower) return
+      const [px, py] = Game.sector(game).pads[pad]
+      const angle = Math.atan2(y - py + 6, x - px)
+      const turn = tower.platoon ? ((aims[pad]?.turn ?? -1) + 1) % 3 : 0
+      const [ox, oy] = tower.platoon ? formation[turn] : [0, 0]
+      aims[pad] = { angle, time, turn }
+      const start = from || { x: px + ox + Math.cos(angle) * 24, y: py - 6 + oy + Math.sin(angle) * 24 }
+      const { unit } = tower
+      if (!batches.has(unit)) {
+        const family = weapon(unit)
+        const volley = { family, color: UNITS[unit].color, seconds: trailSeconds[family], age: 0, items: [] }
+        batches.set(unit, volley)
+        volleys.push(volley)
+        if (volleys.length > 90) volleys.shift()
+      }
+      batches.get(unit).items.push({ from: start, x, y, radius: radius || 40 * (unit === 'science' ? 0 : 1) })
+    }
+
+    // Half a second of kills shares one number, so gold and merit never stack into an unreadable pile.
+    function addKill({ type, x, y, merit }) {
+      if (!earned || earned.age >= .5 || !sparks.includes(earned)) earned = addSpark({ kind: 'earned', x, y: y - 26, gold: 0, merit: 0, duration: 1.15 })
+      earned.gold += rules.enemies[type].gold
+      if (merit) earned.merit++
+    }
+
+    function addDeath(event, cause, { game }, strike) {
+      const { type, x, y, nuke } = event
+      const size = shipSizes[type] ?? 49
+      if (rules.enemies[type].barrier && !nuke) {
+        addSpark({ kind: 'bossFall', type, x, y, size, duration: 1.8, real: true })
+        shake(7, 520)
+      } else {
+        const blast = nuke && sparks.findLast(spark => spark.kind === 'nuke')
+        const delay = blast && !reducedMotion.matches ? .06 + Math.hypot(x - blast.x, y - blast.y) / 950 : 0
+        addSpark({ kind: 'wreck', type, x, y, size, cause, duration: wrecks[cause].seconds, delay, real: !!nuke })
+      }
+      if (nuke) return
+      addKill(strike ? { ...event, x: strike.x, y: strike.y + 66 } : event)
+      const [bx, by] = Game.sector(game).paths[0].at(-1)
+      if (Math.hypot(x - bx, y - by) > 115 || time - lastCall < 4) return
+      lastCall = time
+      addSpark({ kind: 'closeCall', x: bx - 26, y: by - 100, duration: 1.2 })
+    }
+
+    function shake(pixels, ms) {
+      if (reducedMotion.matches || !canvas.animate) return
+      const swings = Math.max(4, Math.round(ms / 45))
+      canvas.animate(Array.from({ length: swings + 1 }, (_, i) => {
+        const fade = pixels * (1 - i / swings)
+        const cover = 1 + 2 * fade / canvas.clientHeight
+        return { transform: `scale(${cover.toFixed(4)}) translate(${(Math.sin(i * 2.4) * fade).toFixed(1)}px,${(Math.cos(i * 3.1) * fade).toFixed(1)}px)` }
+      }), ms)
+    }
+
+    function drawDanger(c, state) {
+      let near = Infinity
+      for (const { remaining } of state.enemies) if (remaining < near) near = remaining
+      if (near > 240) return
+      const [x, y] = Game.sector(state).paths[0].at(-1)
+      const level = 1 - near / 240
+      const beat = reducedMotion.matches ? .7 : .5 + .5 * Math.sin(sway * (6 + 5 * level))
+      c.save()
+      c.globalAlpha = .35 + .5 * level
+      softGlow(c, x, y, 74 + 20 * beat, '#ff3d5fd0')
+      oval(c, x, y, 50 + 9 * beat, 50 + 9 * beat, null, '#ff7088', (2 + 2.5 * beat) * Math.min(1.35, zoom))
+      c.restore()
+    }
+
+    function drawScorched(c, state) {
+      for (const [pad, wave] of scorched) {
+        if (state.towers[pad] || state.wave > wave) {
+          scorched.delete(pad)
+          continue
+        }
+        const [x, y] = Game.sector(state).pads[pad]
+        c.drawImage(scorch(0), x - 60, y - 40, 120, 84)
+        softGlow(c, x, y + 4, 30 + 4 * Math.sin(sway * 3 + pad), '#ff5a1e80')
+      }
+    }
+
+    function drawSmolder(c, state) {
+      const { pads } = Game.sector(state)
+      for (const pad of scorched.keys()) {
+        const [x, y] = pads[pad]
+        plume(c, x, y - 4, 32, sway * .5 + pad * .3, 4, 74)
+        c.globalAlpha = 1
+        drawEnemyBurn(c, { x: x + 9, y: y + 10 }, 36)
+      }
+      c.globalAlpha = 1
+    }
+
+    function plume(c, x, y, size, phase, count, height) {
+      for (let i = 0; i < count; i++) {
+        const p = reducedMotion.matches ? (i + .5) / count : (phase + i / count) % 1
+        c.globalAlpha = Math.min(1, p * 6, 1.3 * (1 - p))
+        drawPuff(c, 'smoke', x + p * 13 + Math.sin(p * 6 + i) * 3, y - p * height, size * (.6 + p))
+      }
+    }
+
+    function crack(x, y, reach, seed, sides = 9) {
+      const beat = reducedMotion.matches ? 0 : Math.floor(sway * 11)
+      const path = new Path2D()
+      for (let i = 0; i <= sides; i++) {
+        const p = i / sides * 2 - 1
+        const jolt = Math.sin(i * 12.9 + beat * 7.3 + seed * 4.1) * 9 * (1 - p * p)
+        path.lineTo(x + jolt, y + p * reach)
+      }
+      return path
+    }
+
+    function drawRift(c, { x, y, open }) {
+      const beat = reducedMotion.matches ? .5 : .5 + .5 * Math.sin(sway * 4)
+      c.save()
+      if (open) {
+        softGlow(c, x, y, 82 + 8 * beat, '#1fff9cb0')
+        oval(c, x, y, 20 + 2 * beat, 50, '#06382eee', '#2dffa4', 5)
+        oval(c, x, y, 12, 40, '#5dffc0', '#eafff6', 2.5)
+        shape(c, crack(x, y, 48, 1), null, '#ffffff', 2.4)
+        shape(c, crack(x - 17, y, 44, 2), null, '#8dffd2', 2)
+        shape(c, crack(x + 17, y, 44, 3), null, '#8dffd2', 2)
+        const slide = reducedMotion.matches ? 0 : sway * 16 % 16
+        for (let i = 0; i < 3; i++) {
+          const ax = x + 36 + i * 16 + slide
+          c.globalAlpha = Math.max(0, .95 - (ax - x - 36) / 52)
+          shape(c, `M${ax - 6} ${y - 11}L${ax + 4} ${y}L${ax - 6} ${y + 11}`, null, '#5dffc0', 4)
+        }
+      } else {
+        c.globalAlpha = .62 + .22 * beat
+        softGlow(c, x, y, 50, '#1fff9c70')
+        shape(c, crack(x, y, 42, 1), null, '#0b5a43', 8)
+        shape(c, crack(x, y, 42, 1), null, '#4dffb8', 2.8)
+        shape(c, crack(x + 5, y - 6, 22, 5, 6), null, '#d6fff0', 1.6)
+      }
+      c.restore()
+      if (!open || view.run.game.phase === 'ready') drawPill(c, 'RIFT', x, y - 66, '#062a22e6', '#2dffa4', '#b8ffe2', 11)
+    }
+
+    function drawPartners(c, pads) {
+      const beat = reducedMotion.matches ? .5 : .5 + .5 * Math.sin(sway * 5)
+      for (const pad of view.marks.partners || []) {
+        const [x, y] = pads[pad]
+        softGlow(c, x, y + 2, 78 + 6 * beat, '#b6ff5cb0')
+        oval(c, x, y + 4, 56 + 4 * beat, 46 + 4 * beat, '#b6ff5c22', '#d7ff99', 3.4 * Math.min(1.35, zoom))
+      }
+    }
+
+    function drawDoomed(c, pads) {
+      const size = 46 * Math.min(1.35, zoom)
+      for (const pad of view.marks.doomed || []) {
+        const [x, y] = pads[pad]
+        softGlow(c, x, y - 6, size, '#ff2d4aa0')
+        c.drawImage(skull(0), x - size / 2, y - 6 - size / 2, size, size)
+      }
+    }
+
+    // The two edges close on the squad as the shot charges, and the arc around it empties at the same rate.
+    function drawAims(c, state) {
+      const { pads } = Game.sector(state)
+      for (const { aim, x, y } of state.enemies) {
+        if (!aim || !state.towers[aim.pad]) continue
+        const [px, py] = pads[aim.pad]
+        const left = Math.max(0, Math.min(1, aim.left / aim.total))
+        const dx = px - x, dy = py - y, length = Math.hypot(dx, dy) || 1
+        const w = 3 + 36 * left
+        const nx = -dy / length * w, ny = dx / length * w
+        const thick = Math.min(1.5, zoom)
+        c.save()
+        shape(c, `M${x} ${y}L${px + nx} ${py + ny}L${px - nx} ${py - ny}Z`, left < .35 ? '#ff2d5570' : '#ff2d5538')
+        c.beginPath()
+        c.moveTo(px + nx, py + ny)
+        c.lineTo(x, y)
+        c.lineTo(px - nx, py - ny)
+        stroke(c, ink, 5.5 * thick)
+        stroke(c, left < .35 ? '#ffd0d8' : '#ff5f7d', (2 + 1.4 * (1 - left)) * thick)
+        const r = 40 + 22 * left
+        oval(c, px, py, r, r, null, '#2a0a18c0', 7 * thick)
+        c.beginPath()
+        c.arc(px, py, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left)
+        stroke(c, '#ff5f7d', 4 * thick)
+        softGlow(c, x, y, 26, '#ff2d55c0')
+        c.restore()
+      }
+    }
+
+    function drawPin(c, tower, x, y, scale) {
+      const full = Math.max(pins.get(tower) || 0, tower.pin)
+      pins.set(tower, full)
+      const part = tower.pin / full
+      c.save()
+      c.translate(x, y - 2)
+      oval(c, 0, 0, 46 * scale, 40 * scale, '#ff2d5522', '#2a0a18', 7)
+      c.beginPath()
+      c.ellipse(0, 0, 46 * scale, 40 * scale, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part)
+      stroke(c, '#ff5f7d', 4)
+      const slip = reducedMotion.matches ? 0 : sway * 5
+      for (let i = 0; i < 3; i++) {
+        const a = slip + i * Math.PI * 2 / 3
+        star(c, Math.cos(a) * 24 * scale, (-30 + Math.sin(a) * 7) * scale, 6, '#ffd0d8', ink, 1.6)
+      }
+      c.restore()
+      drawPill(c, 'PINNED ' + Math.ceil(tower.pin) + 's', x, y + 34 * scale, '#3d0a1cf0', '#ff5f7d', '#ffe4e9', 12, 10.5)
+    }
+
     function drawGround(c, { state, focus }) {
       const { run, kit, rallied, preview } = view
       const { hero, ufo, queued } = run
@@ -585,6 +1167,10 @@ const SiegeArt = (() => {
       const armed = queued || Siege.canBarrage(run)
       const live = state.phase === 'running' && !run.paused
 
+      if (view.rift) drawRift(c, view.rift)
+      drawDanger(c, state)
+      drawScorched(c, state)
+      drawPartners(c, pads)
       if (ufo?.status === 'incoming' || ufo?.status === 'flying') drawSkyCorridor(c, ufo)
 
       c.save()
@@ -654,7 +1240,7 @@ const SiegeArt = (() => {
       c.restore()
     }
 
-    function drawTower(c, { tower, pad, x, y, scale, aim, time: now, focus, stamp }) {
+    function drawTower(c, { tower, pad, x, y, scale, focus, stamp }) {
       const { run, kit, rallied, uplinks } = view
       const { game } = run
       const sprites = getSharedSprites()
@@ -670,25 +1256,20 @@ const SiegeArt = (() => {
       if (uplinks.includes(pad)) stamp(sprites.interceptHalo, x, y + 2, 138 * scale)
       if (focus) oval(c, x, y + 2, 54 * scale, 48 * scale, '#12203e88', spec.color, 3 * scale)
 
-      stamp(unitBase(tower.unit), x, y, 122 * scale)
+      if (tower.platoon) stamp(platoonBase(tower.unit), x, y, 160 * scale, 149 * scale)
+      else stamp(unitBase(tower.unit), x, y, 122 * scale)
 
-      const [tech] = game.tech
-      if (tech) oval(c, x, y - 24 * scale, 4.8 * scale, 4.8 * scale, techColors[tech], ink, 1.8)
-
-      const kick = aim ? Math.max(0, 1 - (now - aim.time) * 7) : 0
-      c.save()
-      c.translate(x, y - 8 * scale)
-      if (spec.rotate) {
-        const angle = aim ? aim.angle : -.55
-        c.rotate(angle)
-        if (spec.flip && Math.cos(angle) < 0) c.scale(1, -1)
-        const s = 104 * scale
-        c.drawImage(unitHead(tower.unit), -5 * kick * scale - s / 2, -s / 2, s, s)
-      } else {
-        const s = 104 * scale * (1 + .05 * kick)
-        c.drawImage(unitHead(tower.unit), -s / 2, -4 * kick * scale - s / 2, s, s)
+      for (const [i, id] of game.tech.entries()) {
+        oval(c, x + (i - (game.tech.length - 1) / 2) * 11 * scale, y - 24 * scale, 4.8 * scale, 4.8 * scale, techColors[id], ink, 1.8)
       }
-      c.restore()
+
+      if (tower.platoon) {
+        for (const i of [1, 2, 0]) {
+          const [ox, oy] = formation[i]
+          drawHead(c, tower, x + ox * scale, y + (oy - 8) * scale, (i ? 78 : 100) * scale, aims[pad], i)
+        }
+      } else drawHead(c, tower, x, y - 8 * scale, 104 * scale, aims[pad], 0)
+      if (tower.pin > 0) drawPin(c, tower, x, y, scale)
 
       if (tower.target) {
         const accent = tower.target === 'weakest' ? '#ff7c96' : '#80e5ff'
@@ -703,19 +1284,64 @@ const SiegeArt = (() => {
       }
     }
 
-    function drawEnemyBurn(c, { x, y }, size) {
-      const t = reducedMotion.matches ? 0 : sway * 11 + x * .08
+    function drawHead(c, { unit, pin }, x, y, size, aim, turn) {
+      const { rotate, flip } = UNITS[unit]
+      const pinned = pin > 0
+      const image = pinned ? pinnedHead(unit) : unitHead(unit)
+      const kick = aim && !pinned && aim.turn === turn ? Math.max(0, 1 - (time - aim.time) * 7) : 0
       c.save()
-      c.translate(x, y - 4)
-      softGlow(c, 0, -2, size * .52, '#ff6d2458')
-      for (let i = -1; i <= 1; i++) {
-        const fx = i * size * .2 + Math.sin(t + i * 2.1) * 2.4
-        const h = size * (i ? .26 : .38) + Math.cos(t * 1.3 + i) * 3.5
-        shape(c, 'M' + (fx - 6) + ' 4Q' + (fx - 4) + ' ' + (-h * .6) + ' ' + fx + ' ' + (-h) +
-          'Q' + (fx + 4) + ' ' + (-h * .6) + ' ' + (fx + 6) + ' 4Z', '#ff6d24d8', ink, 1.4)
-        shape(c, 'M' + (fx - 3) + ' 3Q' + fx + ' ' + (-h * .65) + ' ' + (fx + 3) + ' 3Z', '#ffe878')
+      c.translate(x, y)
+      if (rotate) {
+        const angle = pinned ? .7 : aim ? aim.angle : -.55
+        c.rotate(angle)
+        if (flip && Math.cos(angle) < 0) c.scale(1, -1)
+        c.drawImage(image, -5 * kick - size / 2, -size / 2, size, size)
+      } else {
+        const s = size * (1 + .05 * kick)
+        c.drawImage(image, -s / 2, -4 * kick - s / 2, s, s)
       }
       c.restore()
+    }
+
+    function drawEnemyBurn(c, { x, y }, size, stamp) {
+      const frame = reducedMotion.matches ? 0 : Math.floor(sway * 18 + x * .13) % flameFrames
+      const w = size * 1.12
+      if (stamp) stamp(flames(frame), x, y - 4 - w * .16, w)
+      else c.drawImage(flames(frame), x - w / 2, y - 4 - w * .66, w, w)
+    }
+
+    function drawWounds(c, enemies, now) {
+      const still = reducedMotion.matches
+      const torn = []
+      for (const enemy of enemies) {
+        const { type, x, y, hp, maxHp } = enemy
+        const size = shipSizes[type] ?? 49
+        const health = hp + (enemy.barrier || 0)
+        let wound = wounds.get(enemy)
+        if (!wound) wounds.set(enemy, wound = { health, at: -1 })
+        if (health < wound.health && now - wound.at >= .34) wound.at = now
+        wound.health = health
+        if (now - wound.at < .09) {
+          c.globalAlpha = still ? .3 : .78
+          c.drawImage(silhouette(type), x - size / 2, y - 5 + Math.sin(now * 3 + x * .04) * 2 - size / 2, size, size)
+        }
+        if (hp < maxHp / 2) plume(c, x + size * .12, y - size * .3, size * .3, sway * 1.3 + maxHp * .37, 3, size * .75)
+        if (hp < maxHp / 4) torn.push(enemy)
+      }
+      c.globalAlpha = 1
+      if (!torn.length) return
+      const beat = still ? 0 : Math.floor(sway * 16)
+      c.beginPath()
+      for (const { type, x, y } of torn) {
+        const size = shipSizes[type] ?? 49
+        for (let i = 0; i < 4; i++) {
+          const a = beat * 2.4 + i * 1.7 + size, near = size * .16, far = size * (.32 + .13 * (i % 3))
+          c.moveTo(x + Math.cos(a) * near, y - 6 + Math.sin(a) * near)
+          c.lineTo(x + Math.cos(a + .2) * far, y - 6 + Math.sin(a + .2) * far)
+        }
+      }
+      stroke(c, '#ff8a2e', 3.2)
+      stroke(c, '#fff3a8', 1.3)
     }
 
     function drawBossBarrier(c, { type, x, y, barrier, phases }, full) {
@@ -865,15 +1491,43 @@ const SiegeArt = (() => {
       oval(c, hip + stride + 2, -2.5, 5, 3, '#1a2440', ink, 2)
     }
 
-    function drawFront(c, { state, focus }) {
+    function drawHero(c, run, kit) {
+      const { hero, game } = run
+      const covering = game.enemies.some(({ x, y }) => Math.abs(x - hero.x) < 34 * zoom && y > hero.y - 74 * zoom && y < hero.y + 12 * zoom)
+      heroFade += ((covering ? .55 : 1) - heroFade) * (reducedMotion.matches ? 1 : .16)
+      if (heroFade > .97) return drawSoldier(c, run, kit)
+      const sx = canvas.width / 900, sy = canvas.height / 576
+      const w = Math.ceil(200 * zoom * sx), h = Math.ceil(170 * zoom * sy)
+      if (layer.width !== w || layer.height !== h) Object.assign(layer, { width: w, height: h })
+      const left = Math.round((hero.x - 100 * zoom) * sx), top = Math.round((hero.y - 130 * zoom) * sy)
+      const pen = layer.getContext('2d')
+      pen.setTransform(1, 0, 0, 1, 0, 0)
+      pen.clearRect(0, 0, w, h)
+      pen.setTransform(sx, 0, 0, sy, -left, -top)
+      pen.lineJoin = pen.lineCap = 'round'
+      drawSoldier(pen, run, kit)
+      c.globalAlpha = heroFade
+      c.drawImage(layer, left / sx, top / sy, w / sx, h / sy)
+      c.globalAlpha = 1
+    }
+
+    function drawFront(c, { state, focus, time: now, stamp }) {
       const { run, kit, uplinks } = view
+      drawWounds(c, state.enemies, now)
       for (const enemy of state.enemies) {
         const { barrier } = rules.enemies[enemy.type]
-        if (enemy.heat) drawEnemyBurn(c, enemy, shipSizes[enemy.type] ?? 49)
+        if (enemy.heat) drawEnemyBurn(c, enemy, shipSizes[enemy.type] ?? 49, stamp)
         if (barrier) drawBossBarrier(c, enemy, barrier)
+        if (enemy.crossfire >= 3) {
+          const s = 19 * Math.min(1.4, zoom), half = (shipSizes[enemy.type] ?? 49) * .42
+          c.drawImage(crossfireMark(0), enemy.x + half - s / 2, enemy.y + half * .6 - s / 2, s, s)
+        }
       }
+      drawSmolder(c, state)
+      drawAims(c, state)
       if (focus != null && !uplinks.includes(focus)) drawTargetCue(c, run, focus)
-      drawSoldier(c, run, kit)
+      drawHero(c, run, kit)
+      drawDoomed(c, Game.sector(state).pads)
     }
 
     function drawUfo(c, { ufo, salvage, intercept, game }, uplinks) {
@@ -1004,24 +1658,11 @@ const SiegeArt = (() => {
       if (reducedMotion.matches) {
         softGlow(c, x, y, radius, air ? '#ffe9b0c0' : '#ffb15ca0')
         oval(c, x, y, radius, radius, null, air ? '#fff3c4' : '#ffb15c', 4)
-        if (air) drawLabel(c, 'AIR STRIKE!', x, Math.max(54, y - radius * .48), '#fff0a8', 24)
+        if (air) drawLabel(c, 'AIR STRIKE!', x, Math.max(54, y - radius * .66), '#fff0a8', 24)
         return
       }
-      if (air) {
-        c.globalAlpha = Math.max(0, 1 - t * 1.2)
-        for (let i = 0; i < 3; i++) {
-          const lead = Math.min(1, t * 1.8 - i * .08)
-          if (lead <= 0) continue
-          const jx = -80 + lead * 1060, jy = y - 70 + i * 34
-          shape(c, 'M' + (jx - 160) + ' ' + jy + 'L' + (jx - 20) + ' ' + jy, null, '#ffffffaa', 3)
-          c.save()
-          c.translate(jx, jy)
-          shape(c, 'M14 0L-10 -9L-5 0L-10 9Z', '#dfe9ff', ink, 2)
-          c.restore()
-        }
-      }
-      const boom = air ? Math.max(0, (t - .25) / .75) : t
-      if (!boom) return
+      if (air) drawJets(c, x + 60 + t * 2100, y)
+      const boom = t
       c.globalAlpha = 1 - boom
       softGlow(c, x, y, radius * (.6 + .75 * boom), air ? '#fff4c8d0' : '#ffb15cb0')
       for (let i = 0; i < 3; i++) {
@@ -1040,19 +1681,224 @@ const SiegeArt = (() => {
       }
       if (air) {
         c.globalAlpha = Math.min(1, 3 * (1 - boom))
-        drawLabel(c, 'AIR STRIKE!', x, Math.max(54, y - radius * .48), '#fff0a8', 24)
+        drawLabel(c, 'AIR STRIKE!', x, Math.max(54, y - radius * .66), '#fff0a8', 24)
+      }
+    }
+
+    function drawJets(c, x, y) {
+      for (const [back, side] of [[0, 0], [74, -46], [74, 46]]) {
+        const jx = x - back, jy = y - 34 + side
+        if (jx < -90 || jx > 990) continue
+        c.globalAlpha = .75
+        c.drawImage(jet(true), jx - 52, jy + 14, 76, 60)
+        c.globalAlpha = 1
+        shape(c, `M${jx - 150} ${jy}L${jx - 34} ${jy}`, null, '#ffffff70', 3.5)
+        c.drawImage(jet(false), jx - 38, jy - 30, 76, 60)
+      }
+    }
+
+    function drawFireball(c, x, y, size, t) {
+      c.globalAlpha = 1 - t
+      const r = size * (.45 + .75 * Math.sqrt(t))
+      drawPuff(c, 'fireball', x, y, r)
+      oval(c, x, y, r, r, null, '#fff0c0', 5 * (1 - t))
+    }
+
+    function drawWreck(c, { type, x, y, size, cause }, t) {
+      const { parts, speed, fall, spin } = wrecks[cause]
+      const still = reducedMotion.matches
+      const p = still ? .3 : t
+      const out = Math.sqrt(p) * speed * size / 49
+      const pieces = wreckage(type + ':' + cause)
+      if (cause === 'blast') drawFireball(c, x, y, size * .75, Math.min(1, p * 1.8))
+      else if (cause === 'cold') softGlow(c, x, y - 4, size * (1 - p), '#b8f8ffc0')
+      else softGlow(c, x, y - 4, size * .9 * (1 - p), cause === 'fire' ? '#ff6d24b0' : '#ffe6a0b0')
+      c.globalAlpha = 1 - t * t
+      const w = size * (cause === 'cold' ? 1 - .45 * p : 1)
+      for (let i = 0; i < parts; i++) {
+        const a = (i + .5) * Math.PI * 2 / parts + .5
+        const push = out * (1 + .35 * (i % 3 - 1))
+        c.save()
+        c.translate(x + Math.cos(a) * push, y - 5 + Math.sin(a) * push * .8 + fall * p * p)
+        c.rotate((i % 2 ? 1 : -1) * spin * p)
+        const { image, ...part } = pieces[i]
+        c.drawImage(image, part.x * w / 100, part.y * w / 100, part.w * w / 100, part.h * w / 100)
+        c.restore()
+      }
+      if (cause === 'fire') {
+        drawEnemyBurn(c, { x, y: y + 12 * p }, size * (1.1 - .5 * p))
+        c.fillStyle = '#ffb347'
+        for (let i = 0; i < 5; i++) c.fillRect(x - size * .3 + i * size * .15 + Math.sin(p * 7 + i) * 4, y - p * (24 + i * 9), 3.5, 3.5)
+      }
+    }
+
+    const swell = (age, from, to) => Math.max(0, Math.min(1, (age - from) / (to - from)))
+
+    function drawBossFall(c, spark) {
+      const { type, x, y, size, age } = spark
+      if (reducedMotion.matches) {
+        drawFireball(c, x, y, size, .4)
+        c.globalAlpha = 1 - age / spark.duration
+        return drawWreck(c, { ...spark, cause: 'blast' }, .3)
+      }
+      if (age < .72) {
+        c.globalAlpha = 1
+        c.drawImage(Art[type], x - size / 2 + Math.sin(age * 70) * 2.5, y - 5 - size / 2, size, size)
+      }
+      for (const [i, [dx, dy]] of [[-.36, .1], [.32, -.22], [-.1, -.36], [.24, .26]].entries()) {
+        const t = swell(age, i * .17, i * .17 + .4)
+        if (t && t < 1) drawFireball(c, x + dx * size, y + dy * size, size * .5, t)
+      }
+      const last = swell(age, .72, 1.8)
+      if (!last) return
+      c.globalAlpha = (1 - last) * .9
+      for (let i = 0; i < 3; i++) {
+        const r = (size * .7 + i * 38) * (.4 + 1.5 * Math.sqrt(last))
+        oval(c, x, y, r, r * .62, null, ['#fff', '#ffb15c', '#f08eff'][i], 7 * (1 - last))
+      }
+      drawWreck(c, { type, x, y, size, cause: 'blast' }, last)
+    }
+
+    function drawPlate(c, { name, seconds, duration, age }) {
+      const still = reducedMotion.matches
+      const inward = still ? 1 : 1 - (1 - swell(age, 0, .35)) ** 3
+      const outward = still ? 0 : swell(age, duration - .4, duration) ** 2
+      const size = textSize(40, 25), high = size * 2.05
+      const y = 268, x = 450 + (1 - inward) * 900 - outward * 900 - (still ? 0 : (age - duration / 2) * 26)
+      c.globalAlpha = still ? 1 - (age / duration) ** 4 : 1
+      shape(c, `M${x - 470} ${y - high / 2}H${x + 510}L${x + 470} ${y + high / 2}H${x - 510}Z`, '#1c0a30d8')
+      shape(c, `M${x - 470} ${y - high / 2}H${x + 510}M${x - 510} ${y + high / 2}H${x + 470}`, null, '#ff57d0', 3.5)
+      c.textAlign = 'center'
+      c.font = '700 ' + size * .4 + 'px Oxanium, sans-serif'
+      c.fillStyle = '#ff9ae6'
+      c.fillText('BOSS INCOMING', x, y - size * .42)
+      c.font = '800 ' + size + 'px Oxanium, sans-serif'
+      c.fillStyle = '#ffffff'
+      c.fillText(name.toUpperCase(), x, y + size * .56)
+    }
+
+    function drawPortalFlare(c, { x, y }, t) {
+      const p = reducedMotion.matches ? .4 : t
+      const px = Math.max(8, x)
+      softGlow(c, px, y, 90 + 130 * Math.sin(p * Math.PI), '#ff3dc8c0')
+      for (let i = 0; i < 3; i++) {
+        const r = 26 + 74 * Math.max(0, p - i * .12)
+        oval(c, px, y, r * .55, r, null, ['#ffffff', '#ff9af0', '#ff4fd0'][i], 6 * (1 - p))
+      }
+      for (let i = 0; i < 7; i++) {
+        const a = (i - 3) * .34, near = 40 + 60 * p, far = near + 60 * (1 - p)
+        shape(c, `M${px + Math.cos(a) * near} ${y + Math.sin(a) * near}L${px + Math.cos(a) * far} ${y + Math.sin(a) * far}`, null, '#ffc4f4', 4 * (1 - p) + .5)
+      }
+    }
+
+    function drawNuke(c, { x, y, age, duration, pads }) {
+      const still = reducedMotion.matches
+      const s = still ? .75 : age
+      const fade = 1 - swell(age, duration - .9, duration)
+      const rise = 1 - (1 - swell(s, .1, 1.5)) ** 2
+      const height = Math.max(70, Math.min(190, y - 70)) * rise
+      const wide = 70 + 62 * rise
+
+      c.globalAlpha = fade * .8
+      for (let i = 0; i < 10; i++) {
+        const a = i * Math.PI / 5, r = 40 + 210 * Math.sqrt(swell(s, .05, 1.4))
+        drawPuff(c, 'cloud', x + Math.cos(a) * r, y + Math.sin(a) * r * .34, 34 + 22 * rise)
+      }
+      if (!still) {
+        for (const [from, color, width] of [[0, '#ffffff', 16], [.14, '#ffcf6b', 11], [.3, '#ff7d4d', 7]]) {
+          const t = swell(s, from, from + 1.05)
+          if (!t || t === 1) continue
+          c.globalAlpha = 1 - t
+          oval(c, x, y, 980 * t, 980 * t, null, color, width * (1 - t) + 2)
+        }
+      } else {
+        c.globalAlpha = fade
+        oval(c, x, y, 250, 250, null, '#ffcf6b', 6)
+      }
+      const { pads: sites } = Game.sector(view.run.game)
+      c.globalAlpha = fade
+      for (const pad of pads || []) {
+        const [px, py] = sites[pad]
+        if (s < Math.hypot(px - x, py - y) / 950) continue
+        drawEnemyBurn(c, { x: px - 14, y: py + 8 }, 60)
+        drawEnemyBurn(c, { x: px + 15, y: py + 3 }, 74)
+      }
+      if (rise) {
+        const high = (height + 74) * 1.12, across = 280 * (.45 + .6 * rise)
+        softGlow(c, x, y - height, wide * 1.5, '#ff8a3cc0')
+        c.globalAlpha = fade
+        c.drawImage(mushroom(0), x - across / 2 + Math.sin(s * 3) * 2, y + 26 - high, across, high)
+        c.globalAlpha = fade * (1 - swell(s, .2, 1.6))
+        drawPuff(c, 'fireball', x, y - height, wide * 1.1)
+      }
+      const burst = 1 - swell(s, .12, .95)
+      if (burst) {
+        c.globalAlpha = burst
+        softGlow(c, x, y, 130 + 170 * swell(s, 0, .3), '#fffbe0')
       }
     }
 
     const effects = {
+      wreck: drawWreck,
+      bossFall: drawBossFall,
+      plate: drawPlate,
+      portal: drawPortalFlare,
+      nuke: drawNuke,
+      inbound: (c, { x, y }, t) => drawJets(c, -100 + (x + 160) * t, y),
+      earned(c, { x, y, gold: sum, merit }, t) {
+        c.globalAlpha = Math.min(1, 4 * (1 - t))
+        const text = '+' + sum + (merit ? ' ★' + (merit > 1 ? merit : '') : '')
+        drawLabel(c, text, x, y - (reducedMotion.matches ? 0 : 30 * Math.sqrt(t)), '#ffe27a', 17, 14)
+      },
+      closeCall(c, { x, y }, t) {
+        c.globalAlpha = Math.min(1, 4 * (1 - t))
+        drawLabel(c, 'CLOSE CALL', x, y - (reducedMotion.matches ? 0 : 10 * t), '#8dfff0', 17, 13)
+      },
+      leak(c, { x, y, lives }, t) {
+        const p = reducedMotion.matches ? .4 : Math.sqrt(t)
+        softGlow(c, x, y, 110 * (1 - p) + 20, '#ff3d5fd0')
+        for (const r of [40, 74]) oval(c, x, y, r * (.5 + p), r * (.5 + p), null, '#ff8fa4', 6 * (1 - p) + .5)
+        c.globalAlpha = Math.min(1, 4 * (1 - t))
+        drawLabel(c, '−' + lives, x - 8, y - 52, '#ff8fa4', 25, 19)
+      },
+      aiming(c, { x, y }, t) {
+        const r = reducedMotion.matches ? 66 : 96 - 34 * t
+        oval(c, x, y, r, r, null, '#ff5f7d', 5)
+      },
+      pin(c, { x, y }, t) {
+        const p = reducedMotion.matches ? .4 : t
+        softGlow(c, x, y, 70 * (1 - p) + 10, '#ff2d55d0')
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4 + .3, near = 34 + 26 * p, far = near + 22 * (1 - p)
+          shape(c, `M${x + Math.cos(a) * near} ${y + Math.sin(a) * near}L${x + Math.cos(a) * far} ${y + Math.sin(a) * far}`, null, '#ffb0c0', 4)
+        }
+      },
+      free(c, { x, y, by }, t) {
+        const p = reducedMotion.matches ? .5 : Math.sqrt(t)
+        const byHero = by === 'hero'
+        oval(c, x, y, 34 + 40 * p, 30 + 36 * p, null, byHero ? '#fff3a8' : '#b8c6e4', (byHero ? 7 : 3) * (1 - p) + .4)
+        if (!byHero) return
+        softGlow(c, x, y, 84 * (1 - t) + 6, '#ffd35cc0')
+        c.beginPath()
+        for (let i = 0; i < 10; i++) {
+          const a = i * Math.PI / 5, near = 40 + 34 * p, far = near + 22 * (1 - p) + 2
+          c.moveTo(x + Math.cos(a) * near, y + Math.sin(a) * near)
+          c.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far)
+        }
+        stroke(c, gold, 4)
+        c.globalAlpha = Math.min(1, 4 * (1 - t))
+        drawLabel(c, 'BACK UP!', x, y - 46 - (reducedMotion.matches ? 0 : 12 * p), '#ffe27a', 22, 17)
+      },
+      rift(c, { x, y }, t) {
+        const p = reducedMotion.matches ? .4 : t
+        softGlow(c, x, y, 120 * (1 - p) + 14, '#6dffc8e0')
+        for (const r of [44, 70]) oval(c, x, y, r * (.4 + .5 * p), r * (.7 + .6 * p), null, '#d6fff0', 6 * (1 - p) + .5)
+      },
       bolt(c, { from, x, y, pierces }, t) {
         const path = 'M' + from.x + ' ' + from.y + 'L' + x + ' ' + y
         shape(c, path, null, pierces ? '#8cf6ffaa' : '#ffd35c99', (6 * (1 - t) + 1.2) * zoom)
         shape(c, path, null, '#ffffff', 1.7 * zoom)
         softGlow(c, x, y, 14, pierces ? '#9cf8ffcc' : '#ffe58ccc')
-      },
-      merit(c, { x, y }, t) {
-        drawLabel(c, '★', x + 14, y - 22 - (reducedMotion.matches ? 0 : 24 * t), gold, 13.5)
       },
       promote: drawPromotion,
       barrage: drawBarrage,
@@ -1092,12 +1938,16 @@ const SiegeArt = (() => {
       }
     }
 
-    function drawSparks(c, step) {
+    function drawSparks(c, step, beat) {
       let keep = 0
       for (const spark of sparks) {
-        spark.age += step
+        spark.age += spark.real ? beat : step
         if (spark.age >= spark.duration) continue
         sparks[keep++] = spark
+        if (spark.age < 0) {
+          c.drawImage(Art[spark.type], spark.x - spark.size / 2, spark.y - 5 - spark.size / 2, spark.size, spark.size)
+          continue
+        }
         const t = spark.age / spark.duration
         c.save()
         c.globalAlpha = 1 - t
@@ -1108,8 +1958,10 @@ const SiegeArt = (() => {
     }
 
     function addSpark(spark) {
-      if (sparks.length >= 72) sparks.shift()
-      sparks.push({ age: 0, ...spark })
+      if (sparks.length >= 120) sparks.shift()
+      const added = { age: -(spark.delay || 0), ...spark }
+      sparks.push(added)
+      return added
     }
 
     function addUfoWreck({ kind, x, y }) {
@@ -1151,9 +2003,32 @@ const SiegeArt = (() => {
       useRules(run)
       const { hero } = run
       const shared = []
+      let source = 'bullet', strike = null
       for (const event of events) {
         const { kind, x, y } = event
-        if (kind === 'bolt') {
+        if (kind === 'shot') addShot(event, run)
+        else if (kind === 'pop') {
+          const killer = event.pad === undefined ? null : run.game.towers[event.pad]
+          addDeath(event, event.nuke ? 'blast' : killer ? ending(killer.unit) : source, run, event.pad === undefined && strike)
+        } else if (kind === 'leak') {
+          addSpark({ kind, x, y, lives: rules.enemies[event.type].lives, duration: .9 })
+          shake(4, 260)
+        } else if (kind === 'boss') {
+          addSpark({ kind: 'portal', x, y, duration: 1.1, real: true })
+          addSpark({ kind: 'plate', name: event.name, duration: 1.9, real: true })
+        } else if (kind === 'inbound') {
+          addSpark({ ...event, duration: event.seconds, real: true })
+        } else if (kind === 'nuke') {
+          addSpark({ ...event, duration: 3.4, real: true })
+          for (const pad of event.pads) scorched.set(pad, run.game.wave)
+          shake(10, 900)
+        } else if (kind === 'aiming' || kind === 'pin' || kind === 'rift') {
+          addSpark({ ...event, duration: .5 })
+        } else if (kind === 'free') {
+          addSpark({ ...event, duration: event.by === 'hero' ? 1.1 : .4 })
+        } else if (kind === 'bolt') {
+          source = 'bullet'
+          strike = null
           const kit = Siege.kit(run)
           const reach = rifleLength(kit)
           pose.facing = x < hero.x ? -1 : 1
@@ -1170,15 +2045,15 @@ const SiegeArt = (() => {
         } else if (kind === 'promote') {
           addSpark({ ...event, duration: event.rank === 6 ? 2.2 : 1.6 })
         } else if (kind === 'barrage') {
-          addSpark({ ...event, duration: event.air ? 1.45 : .95 })
+          source = 'blast'
+          strike = event
+          addSpark({ ...event, duration: event.air ? 1.1 : .95 })
+          if (event.air) shake(8, 420)
         } else if (kind === 'down') {
           addUfoWreck(event)
         } else if (kind === 'escape') {
           addSpark({ ...event, duration: .9 })
-        } else {
-          if (event.merit) addSpark({ kind: 'merit', x, y, duration: .75 })
-          shared.push(event)
-        }
+        } else shared.push(event)
       }
       base.animate(shared, run.game)
     }
@@ -1193,7 +2068,7 @@ const SiegeArt = (() => {
       }
       ufoHp = hp
 
-      const tech = game.tech[0] ?? null
+      const tech = game.tech.at(-1) ?? null
       if (tech && lastTech !== undefined && tech !== lastTech) addTechPulse(run, tech)
       lastTech = tech
     }
@@ -1210,9 +2085,13 @@ const SiegeArt = (() => {
       if (!pose.hold) pose.aim *= Math.max(0, 1 - step * 6)
     }
 
-    function draw(run, pad = null, dt = 0, preview = null) {
+    // marks.doomed and marks.partners list the pads to draw a skull or a glow over.
+    function draw(run, pad = null, dt = 0, preview = null, marks = {}) {
       if (!sized) resize()
       const step = run.paused ? 0 : Math.min(.1, dt)
+      const now = performance.now()
+      const beat = clock === null || !step ? 0 : Math.min(.1, (now - clock) / 1000)
+      clock = now
       time += step
       sway = reducedMotion.matches ? 0 : time
       ufoFlash = Math.max(0, ufoFlash - step)
@@ -1222,19 +2101,26 @@ const SiegeArt = (() => {
       useRules(run)
 
       view = {
-        run, preview,
+        run, preview, marks,
+        rift: typeof Siege.rift === 'function' ? Siege.rift(run) : null,
         kit: Siege.kit(run),
         rallied: Siege.rallied(run),
         uplinks: run.intercept ? [...run.game.towers.keys()].filter(i => Siege.canReachUfo(run, i)) : []
       }
       base.draw(run.game, pad, null, step, false)
       drawUfo(pen, run, view.uplinks)
-      drawSparks(pen, step)
+      drawVolleys(pen, step)
+      drawSparks(pen, step, beat)
     }
 
     function reset() {
       base.reset()
-      sparks.length = 0
+      sparks.length = volleys.length = aims.length = 0
+      batches = new Map()
+      scorched.clear()
+      earned = clock = null
+      lastCall = -Infinity
+      heroFade = 1
       Object.assign(pose, { stride: 0, facing: -1, aim: 0, hold: 0, flash: 0 })
       time = ufoFlash = ufoJolt = 0
       ufoHp = null
@@ -1245,7 +2131,7 @@ const SiegeArt = (() => {
     return { resize, draw, animate, reset }
   }
 
-  return { icon, field }
+  return { icon, field, weapon, ending }
 })()
 
 if (typeof module !== 'undefined') module.exports = SiegeArt

@@ -12,7 +12,8 @@ Run each drive as `uv run --script .agents/skills/verify-saucer-siege/control.py
 | [Play a one-wave score challenge](blitz.md) | `blitz`, `performance` |
 | [Try a perfect Swarm](swarm.md) | `swarm` |
 | [Choose tech, evolve towers and fight bosses](campaign.md) | `research`, `campaign` |
-| [Play Experimental and keep every save](experimental.md) | `experimental` |
+| [Play Experimental and keep every save](experimental.md) | `experimental`, `retreat` |
+| [Open a texted link, play a shared run and come back](arrival.md) | `arrival` |
 | [Switch and play sectors](sectors.md) | `sectors`, `bloom`, `ember` |
 | [Download, edit and share the game](offline.md) | `offline`, `workshop`, `team` |
 

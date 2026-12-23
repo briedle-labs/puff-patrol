@@ -269,6 +269,10 @@ const Game = (function withRules(rules) {
       if (enemy.brittleTime) enemy.brittleTime = Math.max(0, enemy.brittleTime - dt)
       if (!(enemy.brittleTime ?? enemy.chill)) enemy.brittle = 0
     }
+    return place(enemy, route)
+  }
+
+  function place(enemy, route) {
     let left = enemy.distanceAlongPath
     enemy.remaining = route.length - left
     for (const { x, y, dx, dy, length } of route.segments) {
@@ -281,6 +285,12 @@ const Game = (function withRules(rules) {
     }
     [enemy.x, enemy.y] = route.end
     return false
+  }
+
+  function locate(s, distanceAlongPath, lane = 0) {
+    const spot = { distanceAlongPath }
+    place(spot, routes.get(sector(s))[lane])
+    return { x: spot.x, y: spot.y }
   }
 
   function inView(enemy) {
@@ -336,6 +346,7 @@ const Game = (function withRules(rules) {
     const route = routes.get(sector(s))[ship.lane]
     for (let i = 0; i < count; i++) {
       const escort = spawn(s, type, ship.lane, Math.max(0, ship.distanceAlongPath - i*27))
+      if (ship.unpaid) escort.unpaid = true
       move(escort, 0, route)
     }
     s.waveTotal += count
@@ -346,6 +357,14 @@ const Game = (function withRules(rules) {
     const { evolveAfter, masterAfter, evolvedStrike, masterStrike } = rules.upgrades
     const scale = unlocked(s,masterAfter) ? masterStrike : unlocked(s,evolveAfter) ? evolvedStrike : 1
     return Math.round(s.weapon.damage * scale)
+  }
+
+  function score(s, pad, damage, kills) {
+    const unit = s.towers[pad]?.unit
+    const row = s.tally[pad] ??= { unit, damage: 0, kills: 0 }
+    if (unit) row.unit = unit
+    row.damage += damage
+    row.kills += kills
   }
 
   function hit(s, enemy, shot, events, pad) {
@@ -359,6 +378,7 @@ const Game = (function withRules(rules) {
     }
     if (spec.armor && !breaker && !shot.pierces && shot !== s.weapon) damage = Math.max(1,damage - spec.armor)
     damage = Math.round(damage)
+    const { hp, barrier = 0 } = enemy
     if (enemy.barrier > 0) {
       if (shot === s.weapon) enemy.barrier = 0
       else {
@@ -369,6 +389,7 @@ const Game = (function withRules(rules) {
       if (!enemy.barrier) events.push({ kind:'break', x:enemy.x, y:enemy.y })
     }
     enemy.hp -= damage
+    if (s.tally && pad !== undefined) score(s, pad, barrier - (enemy.barrier || 0) + Math.min(hp, damage), enemy.hp > 0 ? 0 : 1)
     if (enemy.phases && enemy.hp > 0 && enemy.hp <= enemy.maxHp * enemy.phases / ((spec.barriers || 1) + 1)) {
       enemy.phases--
       enemy.barrier = spec.barrier
@@ -383,7 +404,7 @@ const Game = (function withRules(rules) {
     if (shot !== s.weapon) s.charge = Math.min(s.weapon.charge, s.charge + 1)
     s.pops++
     if (s.blitz) blitzRules.kill(s.blitz)
-    s.gold += rules.enemies[type].gold
+    if (!enemy.unpaid) s.gold += rules.enemies[type].gold
     events.push({ kind: 'pop', type, x, y, pad })
     if (spec.hatch) launchEscorts(s,enemy,'drone',spec.hatch)
   }
@@ -464,7 +485,7 @@ const Game = (function withRules(rules) {
 
   function aimedAt(s, pad) {
     const tower = s.towers[pad]
-    return tower && sight(s, pad, shots.get(tower) || stats(tower, s)) || []
+    return tower && !(tower.pin > 0) && sight(s, pad, shots.get(tower) || stats(tower, s)) || []
   }
 
   function fire(s, pad, tower, events, divert) {
@@ -534,7 +555,15 @@ const Game = (function withRules(rules) {
     s.delay -= dt
     if (s.queue.length && s.delay <= 0) {
       const group = s.queue.shift()
-      spawn(s, group.type, s.launched % lanes.length)
+      const lane = s.launched % lanes.length
+      const ship = spawn(s, group.type, lane, group.at)
+      if (group.unpaid) ship.unpaid = true
+      if (group.at) {
+        // Arriving through the rift is the jump.
+        delete ship.jumpAt
+        place(ship, lanes[lane])
+        events.push({ kind: 'rift', x: ship.x, y: ship.y })
+      }
       s.launched++
       const { minimumGap, gapScale } = rules.swarm
       s.delay += s.swarm ? Math.min(group.gap, Math.max(minimumGap, group.gap * gapScale)) : group.gap
@@ -576,7 +605,7 @@ const Game = (function withRules(rules) {
       const tower = s.towers[pad]
       if (!tower) continue
       if (tower.cooldown > 0) tower.cooldown -= reload
-      if (tower.cooldown <= 0) fire(s, pad, tower, events, divert)
+      if (tower.cooldown <= 0 && !(tower.pin > 0)) fire(s, pad, tower, events, divert)
     }
     if (s.pops !== before) s.enemies = s.enemies.filter(enemy => enemy.hp > 0)
     if (s.queue.length === 0 && s.enemies.length === 0) {
@@ -595,7 +624,7 @@ const Game = (function withRules(rules) {
     return events
   }
 
-  return { withRules, newGame, blitz, kit, sector, fleet, start, continueEndless, wavePlan, build, upgrade, evolve, aim, aimedAt, priorities: Object.keys(priorities), unlocked, sell, stats,
+  return { withRules, newGame, blitz, kit, sector, locate, fleet, start, continueEndless, wavePlan, build, upgrade, evolve, aim, aimedAt, priorities: Object.keys(priorities), unlocked, sell, stats,
     offer, discover, grant, batteryCharge, strikePower, strikeTarget, strikeCount, strikeTargets, strike, swarmBonus, attack, tick }
 })(typeof module === 'undefined' ? RULES : require('./rules.js'))
 

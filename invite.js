@@ -1,5 +1,6 @@
 const Invite = (() => {
   const home = 'https://briedle-labs.github.io/saucer-siege/'
+  const classic = home + '?campaign=classic'
 
   function lab(radius) {
     return home + 'build.html' + (radius ? '#splash=' + radius : '')
@@ -34,7 +35,7 @@ const Invite = (() => {
 
   function messages(play, lab) {
     return [
-      { label:play === home ? 'Play the game' : 'Play this remix', url:play,
+      { label:play === classic ? 'Play the game' : 'Play this remix', url:play,
         text:'Try Saucer Siege! Pick a tower, tap a + and hit Start wave.' },
       { label:'Build together', url:lab,
         text:'Play Saucer Siege 👾\n' + play +
@@ -42,12 +43,12 @@ const Invite = (() => {
     ]
   }
 
-  return { home, lab, copy, send, messages }
+  return { home, classic, lab, copy, send, messages }
 })()
 
 function shareGame() {
   const settings = Remix.read(location.hash)
-  const play = Invite.home + (settings ? Remix.hash(settings) : '')
+  const play = settings ? Invite.home + Remix.hash(settings) : Invite.classic
   const together = Invite.lab(settings?.radius)
   const choices = Invite.messages(play,together)
   const copy = () => Invite.copy(field,notice,'Invitation copied. Paste it into a message.')
