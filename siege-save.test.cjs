@@ -428,14 +428,18 @@ test('platoons, contracts and their undo survive a reload', () => {
   }
 })
 
-test('repair shields are not paid again by a reload', () => {
+test('repair drones give back half the lost shields once, however often the save is opened', () => {
   const { session, again } = elsewhere('standard')
   clear(session,2)
-  Object.assign(session.run.game,{ lives:9, tech:['repair'] })
+  session.run.game.lives = 9
+  session.run.salvage = 1
   clear(session)
-  const earned = view(session.run)
-  assert.equal(earned.lives,10)
-  assert.deepEqual(view(again().run),earned)
+  while (!Siege.salvageChoices(session.run).includes('repair')) session.run.seed++
+  accept(session,{ kind:'tech', id:'repair' })
+  assert.equal(session.run.game.lives,15)
+  clear(session,2)
+  assert.equal(session.run.game.lives,15)
+  assert.deepEqual(view(again().run),view(session.run))
 })
 
 test('a retry can keep the plan, counts either way and returns the nuke', () => {

@@ -157,7 +157,7 @@ test('Forces.stats applies split, winter, and scope salvage without mutating gam
   for (const id of Object.keys(Forces.units)) {
     const plain = Forces.stats({ unit: id })
     const scoped = Forces.stats({ unit: id }, techGame(['scope']))
-    assert.equal(scoped.range, plain.range + 38, id + ' scope bonus')
+    assert.equal(scoped.range, plain.range + 25, id + ' scope bonus')
   }
 
   assert.equal(Forces.stats({ unit: 'infantry' }, techGame(['split'])).targets, 2)

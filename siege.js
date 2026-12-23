@@ -58,7 +58,10 @@ const Siege = (() => {
   }
 
   function kit(run) {
-    return outfit(run, run.skills)
+    const k = outfit(run, run.skills)
+    if (!k.strike || !run.game.tech.includes('drive')) return k
+    const { kills } = campaign(run.mode).rules.tech.drive
+    return { ...k, strike: { ...k.strike, charge: k.strike.charge - kills } }
   }
 
   function outfit({ rank }, skills) {
@@ -204,6 +207,8 @@ const Siege = (() => {
       const { mode, game } = run
       if (!salvageChoices(run).includes(id) || !engine(mode).grant(game, id)) return false
       run.salvage--
+      const { lives, tech } = campaign(mode).rules
+      if (id === 'repair') game.lives += Math.ceil((lives - game.lives) * tech.repair.restore)
       return true
     },
     contract(run) {
@@ -246,7 +251,7 @@ const Siege = (() => {
   }
 
   function reinforce(game, ships) {
-    const late = ships.flatMap(({ type, count }) => Array(count).fill({ type, gap: forces.contracts.gap, unpaid: true }))
+    const late = ships.flatMap(({ count, ...ship }) => Array(count).fill({ ...ship, gap: forces.contracts.gap, unpaid: true }))
     game.queue.splice(Math.ceil(game.queue.length / 2), 0, ...late)
     game.waveTotal = game.queue.length
   }
@@ -277,7 +282,10 @@ const Siege = (() => {
     const [{ x, y }] = game.enemies
     const pads = doomed(run)
     const events = [{ kind: 'nuke', x, y, pads }]
-    for (const pad of pads) game.towers[pad] = null
+    for (const pad of pads) {
+      game.gold += Math.floor(engine(mode).stats(game.towers[pad], game).sell * forces.nuke.refund)
+      game.towers[pad] = null
+    }
     game.enemies = game.enemies.filter(ship => {
       if (enemies[ship.type].barrier) {
         ship.barrier = 0
@@ -288,6 +296,10 @@ const Siege = (() => {
       return false
     })
     return events
+  }
+
+  function ground({ enemies }) {
+    for (const ship of enemies) if (ship.jumpAt && ship.chill > 0) ship.jumpAt = ship.warp = 0
   }
 
   function pinDown(run, pad, events) {
@@ -400,6 +412,7 @@ const Siege = (() => {
     events.push(...fly(run), ...Officer.battle(run, k, combat, (...fired) => divert(run, ...fired)))
     if (run.rank !== rank) Officer.arm(run, kit(run))
     if (game.phase === 'running') suppress(run, events)
+    if (game.tech.includes('shatter')) ground(game)
     run.frame++
     if (game.phase !== 'running') events.push(...finish(run))
     return events
