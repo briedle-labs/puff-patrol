@@ -1454,6 +1454,8 @@ def nuke(page: Page) -> None:
     button = page.locator(".siege-nuke")
     squads = page.locator(".siege-pad:not([aria-label$=Empty])")
     held = squads.count()
+    ready = page.locator(".siege-nuke:not([aria-disabled])")
+    expect(ready).to_be_visible(timeout=20000)
     tap(page, ".siege-nuke")
     expect(page.locator(".siege-fallout")).to_contain_text("You lose these 2 squads")
     expect(page.locator("#siege")).to_have_attribute("data-moment", "paused")
@@ -1462,6 +1464,7 @@ def nuke(page: Page) -> None:
     expect(page.locator(".siege-fallout")).to_have_count(0)
     expect(squads).to_have_count(held)
     expect(page.locator(GO)).to_have_attribute("data-step", "running")
+    expect(ready).to_be_visible(timeout=20000)
     tap(page, ".siege-nuke")
     expect(button).to_have_accessible_name("Confirm the nuke")
     # A double tap must not fire it, so the confirming tap comes a moment later.
@@ -1536,7 +1539,8 @@ def win_standard(page: Page) -> None:
             tap(page, ".siege-pace")
             tap(page, ".siege-pace")
         if wave == 6:
-            expect(page.locator(".siege-note")).to_contain_text("through the rift", timeout=30000)
+            # A promotion can replace the note before an assertion that polls slowly sees it.
+            page.wait_for_function("document.querySelector('.siege-note').textContent.includes('through the rift')", timeout=30000)
             capture(page, "rift-open")
         if wave == 7:
             tap(page, ".siege-call")

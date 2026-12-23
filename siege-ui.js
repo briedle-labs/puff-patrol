@@ -661,6 +661,7 @@ const SiegeScreen = (() => {
       const shot = (tower, tech) => JSON.stringify(engine.stats(tower, { ...game, tech }))
       const squads = game.towers.filter(Boolean)
       const better = squads.filter(tower => shot(tower, game.tech) !== shot(tower, [...game.tech, id]))
+      if (id === 'repair') return el('span', '', 'Gives back ' + plural(Siege.repairs(session.run), 'shield') + ' now')
       // The other upgrades work without changing a squad's own numbers.
       if (!['split', 'winter', 'scope'].includes(id)) return ''
       return el('span', '', 'Improves ' + better.length + ' of ' + plural(squads.length, 'squad'))
@@ -734,7 +735,7 @@ const SiegeScreen = (() => {
       bind(() => { node.disabled = settling() })
       const section = el('section', 'siege-contract',
         el('div', '', el('h2', '', 'Contract. ' + name),
-          el('p', '', ...ships.map(({ type }) => picture(Art[type])), text + ' No credits, but clearing it earns ', el('b', '', 'an alien upgrade'), '.')), node)
+          el('p', '', ...[...new Set(ships.map(({ type }) => type))].map(type => picture(Art[type])), text + ' No credits, but clearing it earns ', el('b', '', 'an alien upgrade'), '.')), node)
       section.toggleAttribute('data-accepted', run.contract)
       return [section]
     }
@@ -873,7 +874,7 @@ const SiegeScreen = (() => {
           const { bossDamage } = Forces.nuke
           return [el('section', 'siege-fallout', el('h2', '', 'Nuke every ship on the road?'),
             el('p', '', 'Bosses survive, minus their barrier and ' + percent(bossDamage) + ' of their hull. You get one nuke all campaign.'),
-            ...(lost.length ? [el('p', '', el('b', '', lost.length === 1 ? 'You lose this squad.' : 'You lose these ' + lost.length + ' squads.'))] : []),
+            ...(lost.length ? [el('p', '', el('b', '', (lost.length === 1 ? 'You lose this squad' : 'You lose these ' + lost.length + ' squads') + ' and get ' + Siege.refund(run) + ' credits to rebuild.'))] : []),
             el('div', 'siege-roster', ...lost.map(pad => el('span', '', portrait(run.game.towers[pad]), nameOf(run.game.towers[pad])))))]
         }
       },

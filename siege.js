@@ -108,6 +108,12 @@ const Siege = (() => {
     return draw(seed, 10 + tech.length, left, Math.min(3, left.length))
   }
 
+  // Shields the repair drones would give back right now.
+  function repairs({ mode, game }) {
+    const { lives, tech } = campaign(mode).rules
+    return Math.ceil((lives - game.lives) * tech.repair.restore)
+  }
+
   function canNuke(run) {
     const { mode, game, nuked } = run
     return !nuked && game.phase === 'running' && game.enemies.length > 0 && engine(mode).unlocked(game, forces.nuke.after)
@@ -119,6 +125,12 @@ const Siege = (() => {
     const { pads } = engine(mode).sector(game)
     const gap = pad => Math.hypot(pads[pad][0] - lead.x, pads[pad][1] - lead.y)
     return pads.map((_, pad) => pad).filter(pad => game.towers[pad]).sort((a, b) => gap(a) - gap(b)).slice(0, forces.nuke.squads)
+  }
+
+  // Credits the squads lost to the nuke would pay back.
+  function refund(run) {
+    const { mode, game } = run
+    return doomed(run).reduce((sum, pad) => sum + Math.floor(engine(mode).stats(game.towers[pad], game).sell * forces.nuke.refund), 0)
   }
 
   function partners({ mode, game }, pad) {
@@ -207,8 +219,7 @@ const Siege = (() => {
       const { mode, game } = run
       if (!salvageChoices(run).includes(id) || !engine(mode).grant(game, id)) return false
       run.salvage--
-      const { lives, tech } = campaign(mode).rules
-      if (id === 'repair') game.lives += Math.ceil((lives - game.lives) * tech.repair.restore)
+      if (id === 'repair') game.lives += repairs(run)
       return true
     },
     contract(run) {
@@ -282,10 +293,8 @@ const Siege = (() => {
     const [{ x, y }] = game.enemies
     const pads = doomed(run)
     const events = [{ kind: 'nuke', x, y, pads }]
-    for (const pad of pads) {
-      game.gold += Math.floor(engine(mode).stats(game.towers[pad], game).sell * forces.nuke.refund)
-      game.towers[pad] = null
-    }
+    game.gold += refund(run)
+    for (const pad of pads) game.towers[pad] = null
     game.enemies = game.enemies.filter(ship => {
       if (enemies[ship.type].barrier) {
         ship.barrier = 0
@@ -420,7 +429,7 @@ const Siege = (() => {
 
   return {
     create, engine, kit, outfit, rallied, choices, canBarrage, canReachUfo, order, step,
-    canNuke, doomed, partners, contract, salvageChoices, medals, rift
+    canNuke, doomed, refund, repairs, partners, contract, salvageChoices, medals, rift
   }
 })()
 

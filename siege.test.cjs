@@ -631,6 +631,26 @@ test('the nuke waits for the Captain, spares bosses and pays back only part of t
   accept(run, build(pads[0]))
 })
 
+test('the refund and repairs shown before choosing are the ones paid', () => {
+  const run = before(6)
+  accept(run, ...[0, 1, 2].map(build), { kind: 'start' })
+  until(run, r => r.game.enemies.length > 0)
+  const promised = Siege.refund(run), { gold } = run.game
+  assert.ok(promised > 0)
+  run.hero.cooldown = Infinity
+  accept(run, { kind: 'nuke' })
+  Siege.step(run)
+  assert.equal(run.game.gold, gold + promised)
+
+  const hurt = Siege.create('standard', seedOffering('repair'))
+  Object.assign(hurt, { salvage: 1 })
+  hurt.game.lives = 7
+  const shields = Siege.repairs(hurt)
+  assert.ok(shields > 0)
+  accept(hurt, { kind: 'tech', id: 'repair' })
+  assert.equal(hurt.game.lives, 7 + shields)
+})
+
 test('no squad can be sold between arming the nuke and the blast', () => {
   const run = before(6)
   accept(run, ...[0, 1, 2].map(build), { kind: 'start' })
