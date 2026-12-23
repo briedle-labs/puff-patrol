@@ -14,6 +14,7 @@ const SiegeScreen = (() => {
     sound: '<path d="M2 9h4l6-5v16l-6-5H2Z" fill="currentColor" stroke="none"/><path class="siege-on" d="M15 9q3 3 0 6m3-9q6 6 0 12"/><path class="siege-off" d="m15 9 6 6m-6 0 6-6"/>',
     music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/><path class="siege-off" d="M3 3l18 18"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    open: '<path d="m5 15 7-7 7 7"/>',
     close: '<path d="m6 6 12 12M18 6 6 18"/>',
     nuke: '<circle cx="12" cy="12" r="10"/><path d="M12 9.6 8.2 4.4a8.5 8.5 0 0 1 7.6 0ZM14.1 13.2l6.4.8a8.5 8.5 0 0 1-3.8 6.4ZM9.9 13.2l-6.4.8a8.5 8.5 0 0 0 3.8 6.4Z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
     walk: '<path d="M8.6 2.5c2.3 0 3.2 2.2 2.9 4.7-.2 1.8-.6 2.7-.6 4H6.5c0-1.5-1.2-2.6-1.2-5C5.3 4 6.6 2.5 8.6 2.5ZM6.7 12.9h4.2c0 1.9-.7 2.9-2 2.9s-2.2-1-2.2-2.9ZM15.5 7c2 0 3.3 1.5 3.3 3.7 0 2.4-1.2 3.5-1.2 5h-4.4c0-1.3-.4-2.2-.6-4-.3-2.5.6-4.7 2.9-4.7ZM13.2 17.4h4.2c0 1.9-.9 2.9-2.2 2.9s-2-1-2-2.9Z" fill="currentColor" stroke="none"/>',
@@ -118,27 +119,33 @@ const SiegeScreen = (() => {
 
   const facts = (...items) => el('span', 'siege-facts', ...items)
   const traits = shot => perks.filter(([key]) => shot[key]).map(([, text]) => el('span', '', text(shot)))
-  const change = (label, from, to) => el('span', '', label + ' ' + from + ' → ', el('strong', '', String(to)))
+  const change = (label, from, to) => el('span', '', label + ' ', el('span', 'siege-was', from + ' → '), el('strong', '', String(to)))
 
   const skeleton = `
-    <canvas class="siege-sky" aria-hidden="true"></canvas>
     <div class="siege-stage">
       <section class="siege-front" aria-label="Battlefield">
         <div class="siege-hud">
-          <h1><span class="wordmark">Saucer<span>Siege</span><small>Experimental</small></span></h1>
+          <h1 class="siege-sr">Saucer Siege Experimental</h1>
           <span class="siege-stat siege-shields" title="Base shields"><span class="siege-sr">Shields</span><b></b></span>
           <span class="siege-stat siege-gold" title="Credits"><span class="siege-sr">Credits</span><b></b></span>
           <span class="siege-stat siege-wave"><b></b><span class="siege-mode"></span></span>
           <span class="siege-tools"></span>
         </div>
         <div class="siege-board">
-          <canvas class="siege-field" aria-hidden="true"></canvas>
-          <span class="siege-reach" hidden></span>
-          <div class="siege-pads"></div>
-          <span class="siege-beacon" hidden><i></i><b></b></span>
+          <div class="siege-world">
+            <canvas class="siege-field" aria-hidden="true"></canvas>
+            <div class="siege-map">
+              <span class="siege-reach" hidden></span>
+              <div class="siege-pads"></div>
+              <span class="siege-beacon" hidden><i></i><b></b></span>
+            </div>
+          </div>
           <output class="siege-note"></output>
         </div>
+      </section>
+      <section class="siege-dock" aria-label="Orders">
         <div class="siege-strip">
+          <span class="siege-line"></span>
           <span class="siege-left"></span>
           <div class="siege-fleet"></div>
           <div class="siege-threat" hidden>
@@ -147,8 +154,6 @@ const SiegeScreen = (() => {
             <span class="siege-health"></span>
           </div>
         </div>
-      </section>
-      <section class="siege-dock" aria-label="Orders">
         <div class="siege-panel" tabindex="-1"></div>
         <div class="siege-actions"></div>
       </section>
@@ -160,7 +165,6 @@ const SiegeScreen = (() => {
     const engine = Siege.engine(mode)
     const rules = Forces.rules(mode)
     const { evolveAfter, evolveCost } = rules.upgrades
-    const { width, height } = Command.board
     const { pads } = engine.sector(session.run.game)
     const lastWave = Forces.waves.length
     const post = Siege.create(mode, 0).hero
@@ -169,11 +173,17 @@ const SiegeScreen = (() => {
 
     root.innerHTML = skeleton
     const at = name => root.querySelector('.siege-' + name)
-    const board = at('board'), panel = at('panel'), note = at('note'), menu = at('menu')
+    const board = at('board'), world = at('world'), panel = at('panel'), note = at('note'), menu = at('menu')
     const shields = at('shields'), threat = at('threat'), reach = at('reach'), beacon = at('beacon')
     const field = SiegeArt.field(at('field'))
 
     let selected = null
+    let fit = null
+    // On a sheet layout the overview stays closed until asked for, and a choice can wait.
+    let briefing = false
+    let later = null
+    let away = false
+    let shown = true
     let preview = null
     let press = null
     let landed = null
@@ -225,16 +235,20 @@ const SiegeScreen = (() => {
       try { return Number(storage.getItem(hintSlot)) || 0 } catch { return 0 }
     }
 
+    const offers = run => run.salvage || Siege.choices(run).length ? JSON.stringify([run.salvage, run.skills.length]) : null
+
     function scene(run = session.run) {
       const { game, paused } = run
       if (ended()) return game.phase
       if (arming) return 'nuke'
       if (merging !== null) return 'platoon'
       if (selected !== null) return game.towers[selected] ? 'squad' : 'site'
+      if (!fit.fixed && offers(run) && (choosing || game.phase === 'ready' && later !== offers(run))) return 'choice'
       return game.phase !== 'running' ? 'command' : paused ? 'orders' : 'battle'
     }
 
     const overview = run => ['command', 'orders', 'battle'].includes(scene(run))
+    const opened = run => fit.fixed || (ended() ? !away : briefing || !overview(run))
     const nameOf = tower => Forces.units[tower.unit].name + (tower.platoon ? ' platoon' : '')
     const portrait = ({ unit, platoon }) => SiegeArt.icon(unit, { platoon: !!platoon })
 
@@ -275,7 +289,32 @@ const SiegeScreen = (() => {
     function select(pad) {
       selected = pad
       merging = null
+      briefing = false
       stale = true
+    }
+
+    // Puts the sheet away and leaves what it was about for later.
+    function dismiss() {
+      if (ended()) away = true
+      else if (scene() === 'choice') {
+        later = offers(session.run)
+        if (choosing) release()
+      }
+      select(null)
+    }
+
+    function release() {
+      choosing = false
+      if (session.run.paused) command({ kind: 'pause' })
+    }
+
+    function brief() {
+      const open = !briefing
+      if (ended()) away = !away
+      else if (scene() === 'choice') dismiss()
+      else select(null)
+      briefing = open
+      tone(open ? 440 : 330, .07, 1.2)
     }
 
     function tapSite(pad) {
@@ -283,13 +322,19 @@ const SiegeScreen = (() => {
       const { run } = session
       if (merging !== null && Siege.partners(run, merging).includes(pad)) return merge(merging, pad)
       // A pinned squad can do nothing but wait for the hero, so the tap sends him.
-      if (run.game.towers[pad]?.pin > 0) return walk(pads[pad][0], pads[pad][1] + 34)
+      if (run.game.towers[pad]?.pin > 0) return walk(...beside(pad))
       select(selected === pad ? null : pad)
       tone(390)
     }
 
     const destination = ({ hero }) => hero.target || [hero.x, hero.y]
     const squadsNear = (run, spot) => Command.rallied(run, Siege.kit(run), spot).length
+
+    // Where the hero stands to be with a squad, just below it on the screen.
+    function beside(pad) {
+      const [x, y] = fit.view.point(...pads[pad])
+      return fit.view.back(x, y + 34)
+    }
 
     function walk(x, y, quiet) {
       const had = Siege.rallied(session.run).length
@@ -336,12 +381,11 @@ const SiegeScreen = (() => {
       field.animate([{ kind: 'build', x: pads[pad][0], y: pads[pad][1] }], session.run)
       flash(sites[pad], '#b6ff5c')
       if (!reducedMotion.matches) {
-        const box = board.getBoundingClientRect()
         const mover = el('span', 'siege-mover', SiegeArt.icon(session.run.game.towers[pad].unit))
-        mover.style.left = x / width * 100 + '%'
-        mover.style.top = y / height * 100 + '%'
+        const [left, top] = fit.view.point(x, y), [toLeft, toTop] = fit.view.point(...pads[pad])
+        put(mover, x, y)
         at('pads').append(mover)
-        mover.animate([{}, { translate: (pads[pad][0] - x) / width * box.width + 'px ' + (pads[pad][1] - y) / height * box.height + 'px', opacity: .5 }],
+        mover.animate([{}, { translate: (toLeft - left) * fit.scale + 'px ' + (toTop - top) * fit.scale + 'px', opacity: .5 }],
           { duration: 360, easing: 'ease-in' }).onfinish = () => mover.remove()
       }
       say(name + ' platoon formed')
@@ -434,8 +478,7 @@ const SiegeScreen = (() => {
       settle(400)
       const { run } = session
       if (!choosing || run.salvage || Siege.choices(run).length) return
-      choosing = false
-      if (run.paused) command({ kind: 'pause' })
+      release()
     }
 
     function setAim(pad, id) {
@@ -512,8 +555,8 @@ const SiegeScreen = (() => {
 
     function renew(text) {
       select(null)
-      preview = arming = rescue = briefed = null
-      choosing = false
+      preview = arming = rescue = briefed = later = null
+      choosing = away = false
       leaks = new Map()
       losses = []
       ruins = []
@@ -553,6 +596,17 @@ const SiegeScreen = (() => {
     const unmoved = ({ hero }) => !hero.target && hero.x === post.x && hero.y === post.y
     // The first walk is the lesson the whole campaign rests on.
     const lesson = run => !seasoned && run.game.wave <= 1 && unmoved(run) && run.game.towers.some(Boolean)
+
+    // The one line the closed briefing shows.
+    function headline(run) {
+      const { game } = run
+      if (ended()) return game.phase === 'won' ? 'Vega Rift is safe' : 'The base fell on wave ' + game.wave
+      const lesson = coach(run)
+      if (lesson) return lesson[0]
+      const threat = SiegeAdvice.threat(run)
+      if (threat) return threat.title
+      return upcoming(game) === Forces.rift.announce ? 'Next wave the rift opens' : Forces.waves[upcoming(game) - 1].name
+    }
 
     function coach(run) {
       const { game } = run
@@ -637,7 +691,7 @@ const SiegeScreen = (() => {
         const { name, cost, text, type, level, next } = Forces.units[id]
         const locked = !next.length && !advanced()
         const shot = engine.stats({ unit: id, type, level }, game)
-        const before = el('span'), after = el('strong')
+        const before = el('span', 'siege-was'), after = el('strong')
         bind(run => {
           const boost = Command.boost(run, Siege.kit(run), pad)
           write(before, now ? perSecond(now, boost) + ' → ' : '')
@@ -647,7 +701,7 @@ const SiegeScreen = (() => {
           icon: SiegeArt.icon(id), name, cost, text, locked, act: () => train(pad, id),
           detail: facts(...(locked ? [el('span', 'siege-lock', 'Opens after wave ' + evolveAfter)] : []),
             now ? change('Damage', now.damage, shot.damage) : el('span', '', 'Damage ' + shot.damage),
-            el('span', '', before, after, '/s'), el('span', '', 'Range ' + shot.range), ...traits(shot))
+            el('span', '', before, after, '/s'), el('span', 'siege-minor', 'Range ' + shot.range), ...traits(shot))
         })
       }))
       group.toggleAttribute('data-many', ids.length > 2)
@@ -756,7 +810,7 @@ const SiegeScreen = (() => {
         el('p', '', techIcon(id), el('span', '', el('b', '', Forces.salvage[id].name), Forces.salvage[id].text))))] : []
     }
 
-    function briefing(run) {
+    function outlook(run) {
       const { game } = run
       const number = upcoming(game)
       const wave = Forces.waves[number - 1]
@@ -808,14 +862,16 @@ const SiegeScreen = (() => {
     }
 
     function closeButton() {
-      const node = button('siege-close', () => select(null), glyph('close'))
+      const node = button('siege-close', dismiss, glyph('close'))
       node.setAttribute('aria-label', 'Close')
       return node
     }
 
+    const heading = text => fit.fixed ? [] : [el('div', 'siege-head siege-top', el('h2', '', text), closeButton())]
+
     function summon(pad) {
       let covered = false
-      const node = button('siege-tool siege-summon', () => covered || walk(pads[pad][0], pads[pad][1] + 34))
+      const node = button('siege-tool siege-summon', () => covered || walk(...beside(pad)))
       bind(run => {
         covered = Command.inRing(run, Siege.kit(run), pad, destination(run))
         write(node, !covered ? 'Send hero here' : !run.hero.target ? 'In your ring' : run.paused ? 'Move queued' : 'Hero on the way')
@@ -846,7 +902,7 @@ const SiegeScreen = (() => {
     const ruinKey = run => standing(run).map(ruin => [ruin.pad, replacement(ruin).bought.length])
 
     function orders(run) {
-      return [rail(run), army(run), ...repairs(run), ...decisions(run), heroCard(run), ...reminder(run), ...owned(run)]
+      return [...heading('Wave ' + run.game.wave), rail(run), army(run), ...repairs(run), ...decisions(run), heroCard(run), ...reminder(run), ...owned(run)]
     }
 
     const views = {
@@ -854,7 +910,7 @@ const SiegeScreen = (() => {
         key: run => [run.game.wave, run.rank, Siege.choices(run), run.salvage, run.contract, run.game.tech, coach(run), armyKey(run), ruinKey(run),
           [...ships.keys()]],
         draw: run => [
-          rail(run), army(run), ...repairs(run), ...decisions(run), briefing(run), ...contractCard(run), ...forecast(run), heroCard(run), ...owned(run), manifest()
+          ...heading('Briefing'), rail(run), army(run), ...repairs(run), ...decisions(run), outlook(run), ...contractCard(run), ...forecast(run), heroCard(run), ...owned(run), manifest()
         ]
       },
       orders: {
@@ -865,8 +921,17 @@ const SiegeScreen = (() => {
         key: run => [run.rank, Siege.choices(run), run.salvage, armyKey(run), ruinKey(run), lesson(run), run.game.tech],
         draw(run) {
           const [title, text, art] = lesson(run) ? coach(run) : []
-          return [rail(run), army(run), ...repairs(run), ...prompts(run),
+          return [...heading('Wave ' + run.game.wave), rail(run), army(run), ...repairs(run), ...prompts(run),
             ...(title ? [el('section', 'siege-brief', el('h2', '', glyph(art), title), el('p', '', text))] : []), heroCard(run), ...reminder(run), ...owned(run)]
+        }
+      },
+      choice: {
+        key: run => [Siege.choices(run), run.salvage, run.game.tech],
+        draw(run) {
+          const [first, ...rest] = decisions(run)
+          const head = el('div', 'siege-head', first.firstChild, closeButton())
+          first.prepend(head)
+          return [first, ...rest]
         }
       },
       nuke: {
@@ -952,6 +1017,7 @@ const SiegeScreen = (() => {
           const rows = run.tally.map((row, pad) => row && { ...row, pad }).filter(row => row?.damage)
           const best = rows.length && rows.reduce((a, b) => b.damage > a.damage ? b : a)
           return [
+            ...(fit.fixed ? [] : [closeButton()]),
             el('section', 'siege-result', el('h2', '', 'The base fell on wave ' + game.wave)),
             el('ul', 'siege-leaks', ...[...leaks].map(([type, count]) => el('li', '', picture(Art[type]), el('b', '', '×' + count),
               el('span', 'siege-sr', shipName(type) + ' got through'), el('span', 'siege-cost', '−' + count * rules.enemies[type].lives, picture(Art.heart))))),
@@ -972,6 +1038,7 @@ const SiegeScreen = (() => {
           const next = SiegeAdvice.goal(run, [...best.medals, ...now.filter(({ state }) => state === 'earned').map(({ id }) => id)])
           const fresh = id => now.some(medal => medal.id === id && medal.state === 'earned')
           return [
+            ...(fit.fixed ? [] : [closeButton()]),
             el('section', 'siege-result siege-victory',
               el('div', 'siege-roster', SiegeArt.icon('hero'), ...game.towers.filter(Boolean).map(portrait)),
               el('h2', '', 'Vega Rift is safe'),
@@ -1013,6 +1080,38 @@ const SiegeScreen = (() => {
     }
 
     function showPanel(run) {
+      const open = opened(run)
+      if (open !== shown) {
+        shown = open
+        panelKey = null
+        mark(panel, 'data-closed', open ? null : '')
+        // The old orders stay readable while the sheet slides away, then nothing can press them.
+        if (!open) setTimeout(() => shown || panel.replaceChildren(), 240)
+      }
+      if (shown) drawPanel(run)
+      reveal(run)
+    }
+
+    // Slides the map aside when the open panel would cover what the player is working on. Everything it uncovers lies behind the panel.
+    function reveal(run) {
+      const name = scene(run)
+      const focus = !shown || fit.fixed ? [] : name === 'nuke' ? Siege.doomed(run) : merging !== null ? [merging, ...Siege.partners(run, merging)]
+        : selected !== null ? [selected] : []
+      let across = 0, up = 0
+      if (focus.length) {
+        const spots = focus.map(pad => fit.view.point(...pads[pad]))
+        // How far to move so the last spot clears the panel, short of pushing the first one off the far edge.
+        const slide = (axis, edge, room, cover) => {
+          const places = spots.map(spot => edge + spot[axis] * fit.scale)
+          return Math.max(0, Math.min(Math.max(...places) + 66 * fit.scale - (room - cover), cover, Math.min(...places) - 56 * fit.scale))
+        }
+        if (fit.docked) across = slide(0, fit.left, fit.room.width, panel.offsetWidth)
+        else up = slide(1, fit.top, fit.room.height, panel.offsetHeight + parseFloat(getComputedStyle(panel).bottom) - at('dock').offsetHeight)
+      }
+      world.style.translate = -Math.round(across) + 'px ' + -Math.round(up) + 'px'
+    }
+
+    function drawPanel(run) {
       const name = scene(run)
       const key = JSON.stringify([name, ...views[name].key(run)])
       if (key !== panelKey) {
@@ -1099,18 +1198,33 @@ const SiegeScreen = (() => {
       mark(threat, 'data-shielded', danger.barrier ? '' : null)
     }
 
+    const open = button('siege-open', brief, glyph('open'))
+    const deal = button('siege-deal', brief)
     const callText = el('b'), callNote = el('small')
     const call = button('siege-call', () => answer(), callText, ' ', callNote)
-    at('strip').append(call)
+    at('strip').append(open, deal, call)
+
+    function showLine(run) {
+      const planning = run.game.phase !== 'running'
+      const text = planning ? headline(run) : 'Wave ' + run.game.wave
+      write(at('line'), text)
+      mark(open, 'aria-label', 'Briefing. ' + text)
+      mark(open, 'aria-expanded', ended() ? !away : briefing)
+      deal.hidden = !Siege.contract(run)
+      write(deal, run.contract ? 'Contract on' : 'Contract')
+      mark(deal, 'data-accepted', run.contract ? '' : null)
+    }
 
     function showCall(run) {
       const flying = airborne(run)
-      const waiting = !ended() && !arming && !overview(run) &&
+      const name = scene(run)
+      const waiting = !ended() && !arming && (fit.fixed ? !overview(run) : name !== 'choice') &&
         (run.salvage ? 'Claim alien tech' : Siege.choices(run).length && Command.ranks.find(r => r.choice === run.skills.length).perk)
-      call.hidden = !flying && !waiting
-      answer = flying ? intercept : openChoice
+      const lost = !fit.fixed && !flying && !waiting && name === 'battle' && standing(run).length
+      call.hidden = !flying && !waiting && !lost
+      answer = flying ? intercept : waiting ? openChoice : brief
       mark(call, 'aria-pressed', flying ? run.intercept : null)
-      write(callText, flying ? run.intercept ? 'Stand down' : 'Intercept' : waiting || '')
+      write(callText, flying ? run.intercept ? 'Stand down' : 'Intercept' : waiting || (lost ? 'Rebuild' : ''))
       const reachable = flying && pads.filter((_, pad) => Siege.canReachUfo(run, pad)).length
       write(callNote, !flying ? '' : run.ufo.status === 'incoming' ? 'arriving' : reachable + ' in reach')
     }
@@ -1136,9 +1250,11 @@ const SiegeScreen = (() => {
     const nukeText = el('b')
     const bomb = button('siege-nuke', armNuke, glyph('nuke'), nukeText)
     const again = button('siege-again', () => retry(false), 'Plan again')
+    const { cost: wage } = Forces.units[recruit]
+    const hire = button('siege-hire', () => train(openSite(session.run), recruit), el('b', '', 'Recruit'), price(wage))
     let detour = null
     const homeward = button('siege-back', () => goBack(detour.wave))
-    at('actions').append(pace, again, go, back, power, bomb, homeward)
+    at('actions').append(pace, again, go, hire, back, power, bomb, homeward)
 
     // One nuke a campaign. It stays quiet until the base is close to falling.
     function showNuke(run) {
@@ -1181,6 +1297,7 @@ const SiegeScreen = (() => {
         write(goText, text)
       }
       write(goNote, now === 'ready' ? 'wave ' + upcoming(run.game) : '')
+      mark(go, 'aria-label', (text + ' ' + goNote.textContent).trim())
       go.disabled = settling()
       again.hidden = now !== 'lost'
       detour = now === 'lost' ? wayBack() : null
@@ -1192,6 +1309,11 @@ const SiegeScreen = (() => {
       mark(go, 'data-early', now === 'ready' && !run.game.towers.some(Boolean) && run.game.gold >= Forces.units[recruit].cost ? '' : null)
       back.hidden = now !== 'ready'
       back.disabled = !session.canUndo()
+      hire.hidden = now !== 'ready' || run.game.towers.every(Boolean)
+      hire.disabled = settling()
+      mark(hire, 'aria-disabled', wage > run.game.gold ? 'true' : null)
+      mark(hire, 'data-suggest', run.game.towers.some(Boolean) ? null : '')
+      mark(at('actions'), 'data-hire', hire.hidden ? null : '')
       power.hidden = now !== 'running' && now !== 'paused'
       pace.hidden = ended() || !!arming
       write(pace, speed + '×')
@@ -1200,11 +1322,17 @@ const SiegeScreen = (() => {
       showNuke(run)
     }
 
-    const sites = pads.map(([x, y], pad) => {
+    // Puts a node at a point of the wide map, wherever this view shows it.
+    function put(node, x, y) {
+      const { view } = fit
+      const [left, top] = view.point(x, y)
+      node.style.left = left / view.width * 100 + '%'
+      node.style.top = top / view.height * 100 + '%'
+    }
+
+    const sites = pads.map((_, pad) => {
       const site = button('siege-pad')
       site.dataset.pad = pad
-      site.style.left = x / width * 100 + '%'
-      site.style.top = y / height * 100 + '%'
       return site
     })
     at('pads').append(...sites)
@@ -1241,7 +1369,7 @@ const SiegeScreen = (() => {
       else if (moment(run) === 'paused') text = pausedText(run)
       write(note, text)
       mark(note, 'data-big', big ? '' : null)
-      mark(note, 'data-low', airborne(run) ? '' : null)
+      mark(note, 'data-low', airborne(run) && !fit.view.upright ? '' : null)
     }
 
     // Where the hero should go right now, if one place clearly matters most.
@@ -1255,7 +1383,10 @@ const SiegeScreen = (() => {
         const charged = strike && game.charge >= strike.charge && !run.queued
         return charged && away(boss.x, boss.y) > strike.radius ? { kind: 'strike', x: boss.x, y: boss.y, text: 'Move in and strike' } : null
       }
-      if (rescue !== null && game.towers[rescue]?.pin > 0) return { kind: 'walk', x: pads[rescue][0], y: pads[rescue][1] + 34, text: 'Free them' }
+      if (rescue !== null && game.towers[rescue]?.pin > 0) {
+        const [x, y] = beside(rescue)
+        return { kind: 'walk', x, y, text: 'Free them' }
+      }
       if (lesson(run)) return { kind: 'walk', ...SiegeAdvice.footprint(run), text: 'Walk here' }
       return seasoned || game.phase !== 'running' || game.wave > 2 || run.hero.target ? null : strayed(run, away, ring)
     }
@@ -1281,22 +1412,21 @@ const SiegeScreen = (() => {
         beacon.querySelector('i').replaceChildren(glyph(pointed.kind === 'strike' ? 'aim' : 'walk'))
       }
       write(beacon.querySelector('b'), pointed.text)
-      mark(beacon, 'data-side', pointed.x > width * .7 ? 'left' : pointed.x < width * .2 ? 'right' : null)
+      const across = fit.view.point(pointed.x, pointed.y)[0] / fit.view.width
+      mark(beacon, 'data-side', across > .7 ? 'left' : across < .2 ? 'right' : null)
       placeBeacon(run)
     }
 
     function placeBeacon(run) {
-      const at = pointed.kind === 'strike' && shielded(run) || pointed
-      beacon.style.left = at.x / width * 100 + '%'
-      beacon.style.top = at.y / height * 100 + '%'
+      const { x, y } = pointed.kind === 'strike' && shielded(run) || pointed
+      put(beacon, x, y)
     }
 
     function showReach(run) {
       reach.hidden = !preview
       if (!preview) return
-      reach.style.left = preview.x / width * 100 + '%'
-      reach.style.top = preview.y / height * 100 + '%'
-      reach.style.width = Siege.kit(run).ring * 2 / width * 100 + '%'
+      put(reach, preview.x, preview.y)
+      reach.style.width = Siege.kit(run).ring * 2 * fit.scale + 'px'
     }
 
     function refresh(now) {
@@ -1309,6 +1439,7 @@ const SiegeScreen = (() => {
       write(at('wave').querySelector('b'), 'Wave ' + upcoming(game) + '/' + lastWave)
       showFleet(run)
       showThreat(run)
+      showLine(run)
       showCall(run)
       showPanel(run)
       showActions(run)
@@ -1476,20 +1607,24 @@ const SiegeScreen = (() => {
       }
       sound.conduct(SiegeSound.mood(session.run, Siege.kit(session.run).strike))
       if (pointed?.kind === 'strike') placeBeacon(session.run)
-      field.draw(session.run, ended() ? null : merging ?? selected, dt * tempo, preview, {
+      paint(dt * tempo)
+    }
+
+    function paint(dt) {
+      field.draw(session.run, ended() ? null : merging ?? selected, dt, preview, {
         doomed: arming ? Siege.doomed(session.run) : [], partners: merging === null ? [] : Siege.partners(session.run, merging)
       })
     }
 
     function spot(event, lift = 0) {
-      const box = board.getBoundingClientRect()
-      return {
-        x: Math.min(width, Math.max(0, (event.clientX - box.left) / box.width * width)),
-        y: Math.min(height, Math.max(0, (event.clientY - lift - box.top) / box.height * height))
-      }
+      const box = at('map').getBoundingClientRect()
+      const { view, scale } = fit
+      const within = (value, most) => Math.min(most, Math.max(0, value / scale))
+      const [x, y] = view.back(within(event.clientX - box.left, view.width), within(event.clientY - lift - box.top, view.height))
+      return { x, y }
     }
 
-    function release() {
+    function letGo() {
       press = preview = null
       stale = true
     }
@@ -1497,7 +1632,8 @@ const SiegeScreen = (() => {
     board.onpointerdown = event => {
       if (!event.isPrimary || event.button) return
       dragged = false
-      press = landed = event
+      press = event
+      landed = spot(event)
     }
     board.onpointermove = event => {
       if (press?.pointerId !== event.pointerId || ended() || arming) return
@@ -1514,25 +1650,29 @@ const SiegeScreen = (() => {
     board.onpointerup = event => {
       if (press?.pointerId !== event.pointerId) return
       if (preview) walk(preview.x, preview.y)
-      release()
+      letGo()
     }
     // Taking the capture from a site reports a loss there first. Only the board's own loss ends a drag.
     board.onpointercancel = board.onlostpointercapture = event => {
-      if (press?.pointerId === event.pointerId && (event.type === 'pointercancel' || event.target === board)) release()
+      if (press?.pointerId === event.pointerId && (event.type === 'pointercancel' || event.target === board)) letGo()
     }
-    // Touch browsers pull a tap on open ground to the nearest button. Where the finger landed says what was meant.
-    function onSite(site, { detail }) {
-      if (!detail || !landed) return true
-      const { x, y, width } = site.getBoundingClientRect()
-      return Math.hypot(landed.clientX - x - width / 2, landed.clientY - y - width / 2) <= width / 2 + 4
+    // Touch browsers pull a tap on open ground to the nearest button, and the map can slide under a finger.
+    // Where the finger landed on the map says what was meant.
+    function siteAt({ x, y }) {
+      const reach = (sites[0].offsetWidth / 2 + 4) / fit.scale
+      const pad = pads.findIndex(([px, py]) => Math.hypot(px - x, py - y) <= reach)
+      return pad < 0 ? null : pad
     }
 
     board.onclick = event => {
       if (dragged && event.detail) return
       const site = event.target.closest('.siege-pad')
-      if (site && onSite(site, event)) return tapSite(Number(site.dataset.pad))
+      const aimed = event.detail && landed
+      const pad = aimed ? siteAt(landed) : site && Number(site.dataset.pad)
+      if (pad !== null && !ended()) return tapSite(pad)
+      if (!fit.fixed && opened(session.run)) return dismiss()
       if (ended()) return
-      const { x, y } = spot(site ? landed : event)
+      const { x, y } = aimed || spot(event)
       const { run } = session
       if (run.ufo?.status === 'flying' && Math.hypot(x - run.ufo.x, y - run.ufo.y) < 70) return intercept()
       if (pointed && Math.hypot(x - pointed.x, y - pointed.y) < 60) return walkToBeacon(run)
@@ -1739,7 +1879,7 @@ const SiegeScreen = (() => {
 
     const strides = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
     const shortcuts = {
-      Escape: () => select(null),
+      Escape: () => fit.fixed ? select(null) : opened(session.run) && dismiss(),
       KeyM: () => {
         if (merging === null) return pickPartner()
         const [only, ...rest] = Siege.partners(session.run, merging)
@@ -1764,9 +1904,9 @@ const SiegeScreen = (() => {
       if (stride) {
         event.preventDefault()
         const { hero } = session.run
-        const [x, y] = event.repeat && live() ? [hero.x, hero.y] : destination(session.run)
+        const [x, y] = fit.view.point(...event.repeat && live() ? [hero.x, hero.y] : destination(session.run))
         const reach = event.repeat ? 15 : 45
-        return walk(x + stride[0] * reach, y + stride[1] * reach, event.repeat)
+        return walk(...fit.view.back(x + stride[0] * reach, y + stride[1] * reach), event.repeat)
       }
       if (event.repeat) return
       if (event.code === 'Space') {
@@ -1783,10 +1923,29 @@ const SiegeScreen = (() => {
       if (document.hidden && live()) command({ kind: 'pause' })
     })
 
-    const paint = () => paintSky(at('sky'), 'vega')
-    window.addEventListener('resize', paint)
-    new ResizeObserver(() => field.resize()).observe(board)
-    paint()
+    function arrange() {
+      const { clientWidth, clientHeight } = root
+      if (!clientWidth || !clientHeight) return
+      const { scrollPaddingTop, scrollPaddingRight, scrollPaddingBottom, scrollPaddingLeft } = getComputedStyle(root)
+      const [top, right, bottom, left] = [scrollPaddingTop, scrollPaddingRight, scrollPaddingBottom, scrollPaddingLeft].map(value => parseFloat(value) || 0)
+      const before = fit?.fixed
+      fit = SiegeView.fit(clientWidth, clientHeight, { top, right, bottom, left })
+      if (fit.fixed !== before) {
+        briefing = away = false
+        panelKey = null
+      }
+      const spare = clientHeight - SiegeView.rows.strip - SiegeView.rows.actions
+      root.dataset.layout = fit.fixed ? 'dock' : fit.docked ? 'drawer' : 'sheet'
+      root.dataset.map = fit.view.upright ? 'upright' : 'wide'
+      root.dataset.room = !fit.fixed || spare < 420 ? 'compact' : spare < 580 ? 'snug' : 'tall'
+      for (const [name, value] of Object.entries({ dock: fit.dock, left: fit.left, top: fit.top, across: fit.width, down: fit.height })) {
+        root.style.setProperty('--' + name, value + 'px')
+      }
+      sites.forEach((site, pad) => put(site, ...pads[pad]))
+      field.resize(fit)
+      stale = true
+      paint(0)
+    }
 
     function tool(name, title, action, icon) {
       const node = button('siege-icon ' + name, action, glyph(icon))
@@ -1794,6 +1953,8 @@ const SiegeScreen = (() => {
       node.title = title
       return node
     }
+    arrange()
+    new ResizeObserver(arrange).observe(root)
     at('tools').append(tool('siege-help', 'How to play', () => openMenu('help'), 'help'),
       tool('siege-sound', 'Sound', toggleSound, 'sound'), tool('siege-more', 'Menu', () => openMenu('menu'), 'menu'))
     shields.prepend(picture(Art.heart))

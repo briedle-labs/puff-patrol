@@ -30,6 +30,14 @@ The movable soldier who earns promotions from Private to General and rallies nea
 
 A basic defender assigned to a fixed tower site. Each unit has its own targeting priority and upgrade path.
 
+**Upright battlefield**
+
+Vega Rift turned a quarter for a screen taller than it is wide. Ships enter at the top. It changes only what the player sees, and every rule, save and link keeps the wide map's coordinates.
+
+**Briefing**
+
+Everything known about the coming wave, with the hero and squads. Where space is short it is one line that opens into a panel.
+
 **Mini-boss**
 
 The wave five enemy that tests the defense before the final boss.

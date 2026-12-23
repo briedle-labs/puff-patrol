@@ -708,7 +708,9 @@ const SiegeArt = (() => {
     let sway = 0
     let unitsPerPixel = 1
     let zoom = 1
-    let sized = false
+    let look = SiegeView.wide
+    let map = Game.sector({ sector: 'vega' })
+    let bounds = { left: 0, top: 0, right: look.width, bottom: look.height }
     let ufoHp = null
     let lastTech
     let ufoFlash = 0
@@ -718,7 +720,8 @@ const SiegeArt = (() => {
       rules: () => rules,
       beforePads: drawGround,
       drawTower,
-      afterEnemies: drawFront
+      afterEnemies: drawFront,
+      sector: () => map
     })
     base.setMap('vega')
     const pen = canvas.getContext('2d')
@@ -739,8 +742,8 @@ const SiegeArt = (() => {
       c.font = '800 ' + px + 'px Oxanium, sans-serif'
       c.textAlign = 'center'
       const half = c.measureText(text).width / 2
-      const cx = Math.max(half + 10, Math.min(900 - half - 10, x))
-      const cy = Math.max(px + 6, Math.min(568, y))
+      const cx = Math.max(bounds.left + half + 10, Math.min(bounds.right - half - 10, x))
+      const cy = Math.max(bounds.top + px + 6, Math.min(bounds.bottom - 8, y))
       c.lineWidth = Math.min(5, 3.8 * zoom)
       c.strokeStyle = ink
       c.strokeText(text, cx, cy)
@@ -757,8 +760,8 @@ const SiegeArt = (() => {
       c.textBaseline = 'middle'
       const w = c.measureText(text).width + px * 1.1
       const h = px * 1.55
-      const cx = Math.max(w / 2 + 8, Math.min(900 - w / 2 - 8, x))
-      const cy = Math.max(h / 2 + 6, Math.min(570 - h / 2, y))
+      const cx = Math.max(bounds.left + w / 2 + 8, Math.min(bounds.right - w / 2 - 8, x))
+      const cy = Math.max(bounds.top + h / 2 + 6, Math.min(bounds.bottom - 6 - h / 2, y))
       slab(c, cx - w / 2, cy - h / 2, w, h, h / 2, bg, border, 2)
       c.fillStyle = fg
       c.fillText(text, cx, cy + .5)
@@ -770,7 +773,7 @@ const SiegeArt = (() => {
       const arc = new Path2D()
       for (let i = 0; i <= 20; i++) {
         const { x, y } = Mothership.position(i / 20)
-        arc.lineTo(x, y)
+        arc.lineTo(...look.point(x, y))
       }
       c.save()
       c.globalAlpha = incoming ? .55 : .36
@@ -956,7 +959,7 @@ const SiegeArt = (() => {
     function addShot({ pad, x, y, from, radius }, { game }) {
       const tower = game.towers[pad]
       if (!tower) return
-      const [px, py] = Game.sector(game).pads[pad]
+      const [px, py] = map.pads[pad]
       const angle = Math.atan2(y - py + 6, x - px)
       const turn = tower.platoon ? ((aims[pad]?.turn ?? -1) + 1) % 3 : 0
       const [ox, oy] = tower.platoon ? formation[turn] : [0, 0]
@@ -993,7 +996,7 @@ const SiegeArt = (() => {
       }
       if (nuke) return
       addKill(strike ? { ...event, x: strike.x, y: strike.y + 66 } : event)
-      const [bx, by] = Game.sector(game).paths[0].at(-1)
+      const [bx, by] = map.paths[0].at(-1)
       if (Math.hypot(x - bx, y - by) > 115 || time - lastCall < 4) return
       lastCall = time
       addSpark({ kind: 'closeCall', x: bx - 26, y: by - 100, duration: 1.2 })
@@ -1013,7 +1016,7 @@ const SiegeArt = (() => {
       let near = Infinity
       for (const { remaining } of state.enemies) if (remaining < near) near = remaining
       if (near > 240) return
-      const [x, y] = Game.sector(state).paths[0].at(-1)
+      const [x, y] = map.paths[0].at(-1)
       const level = 1 - near / 240
       const beat = reducedMotion.matches ? .7 : .5 + .5 * Math.sin(sway * (6 + 5 * level))
       c.save()
@@ -1029,14 +1032,14 @@ const SiegeArt = (() => {
           scorched.delete(pad)
           continue
         }
-        const [x, y] = Game.sector(state).pads[pad]
+        const [x, y] = map.pads[pad]
         c.drawImage(scorch(0), x - 60, y - 40, 120, 84)
         softGlow(c, x, y + 4, 30 + 4 * Math.sin(sway * 3 + pad), '#ff5a1e80')
       }
     }
 
     function drawSmolder(c, state) {
-      const { pads } = Game.sector(state)
+      const { pads } = map
       for (const pad of scorched.keys()) {
         const [x, y] = pads[pad]
         plume(c, x, y - 4, 32, sway * .5 + pad * .3, 4, 74)
@@ -1067,29 +1070,32 @@ const SiegeArt = (() => {
 
     function drawRift(c, { x, y, open }) {
       const beat = reducedMotion.matches ? .5 : .5 + .5 * Math.sin(sway * 4)
+      const turn = SiegeView.heading(look, 1)
       c.save()
+      c.translate(x, y)
+      c.rotate(turn)
       if (open) {
-        softGlow(c, x, y, 82 + 8 * beat, '#1fff9cb0')
-        oval(c, x, y, 20 + 2 * beat, 50, '#06382eee', '#2dffa4', 5)
-        oval(c, x, y, 12, 40, '#5dffc0', '#eafff6', 2.5)
-        shape(c, crack(x, y, 48, 1), null, '#ffffff', 2.4)
-        shape(c, crack(x - 17, y, 44, 2), null, '#8dffd2', 2)
-        shape(c, crack(x + 17, y, 44, 3), null, '#8dffd2', 2)
+        softGlow(c, 0, 0, 82 + 8 * beat, '#1fff9cb0')
+        oval(c, 0, 0, 20 + 2 * beat, 50, '#06382eee', '#2dffa4', 5)
+        oval(c, 0, 0, 12, 40, '#5dffc0', '#eafff6', 2.5)
+        shape(c, crack(0, 0, 48, 1), null, '#ffffff', 2.4)
+        shape(c, crack(-17, 0, 44, 2), null, '#8dffd2', 2)
+        shape(c, crack(17, 0, 44, 3), null, '#8dffd2', 2)
         const slide = reducedMotion.matches ? 0 : sway * 16 % 16
         for (let i = 0; i < 3; i++) {
-          const ax = x + 36 + i * 16 + slide
-          c.globalAlpha = Math.max(0, .95 - (ax - x - 36) / 52)
-          shape(c, `M${ax - 6} ${y - 11}L${ax + 4} ${y}L${ax - 6} ${y + 11}`, null, '#5dffc0', 4)
+          const ax = 36 + i * 16 + slide
+          c.globalAlpha = Math.max(0, .95 - (ax - 36) / 52)
+          shape(c, `M${ax - 6} -11L${ax + 4} 0L${ax - 6} 11`, null, '#5dffc0', 4)
         }
       } else {
         c.globalAlpha = .62 + .22 * beat
-        softGlow(c, x, y, 50, '#1fff9c70')
-        shape(c, crack(x, y, 42, 1), null, '#0b5a43', 8)
-        shape(c, crack(x, y, 42, 1), null, '#4dffb8', 2.8)
-        shape(c, crack(x + 5, y - 6, 22, 5, 6), null, '#d6fff0', 1.6)
+        softGlow(c, 0, 0, 50, '#1fff9c70')
+        shape(c, crack(0, 0, 42, 1), null, '#0b5a43', 8)
+        shape(c, crack(0, 0, 42, 1), null, '#4dffb8', 2.8)
+        shape(c, crack(5, -6, 22, 5, 6), null, '#d6fff0', 1.6)
       }
       c.restore()
-      if (!open || view.run.game.phase === 'ready') drawPill(c, 'RIFT', x, y - 66, '#062a22e6', '#2dffa4', '#b8ffe2', 11)
+      if (!open || view.run.game.phase === 'ready') drawPill(c, 'RIFT', x, y - 38 - 28 * Math.abs(Math.cos(turn)), '#062a22e6', '#2dffa4', '#b8ffe2', 11)
     }
 
     function drawPartners(c, pads) {
@@ -1112,7 +1118,7 @@ const SiegeArt = (() => {
 
     // The two edges close on the squad as the shot charges, and the arc around it empties at the same rate.
     function drawAims(c, state) {
-      const { pads } = Game.sector(state)
+      const { pads } = map
       for (const { aim, x, y } of state.enemies) {
         if (!aim || !state.towers[aim.pad]) continue
         const [px, py] = pads[aim.pad]
@@ -1161,10 +1167,10 @@ const SiegeArt = (() => {
     function drawGround(c, { state, focus }) {
       const { run, kit, rallied, preview } = view
       const { hero, ufo, queued } = run
-      const { pads } = Game.sector(state)
+      const { pads } = map
       const { x, y } = hero
       const { ring, strike } = kit
-      const armed = queued || Siege.canBarrage(run)
+      const armed = queued || view.charged
       const live = state.phase === 'running' && !run.paused
 
       if (view.rift) drawRift(c, view.rift)
@@ -1279,8 +1285,8 @@ const SiegeArt = (() => {
       }
 
       if (local || kit.battalion) {
-        const tagY = y > 505 ? y - 44 * scale : y + 37 * scale + .8 * textSize(13, 10.5)
-        drawLabel(c, '×' + +Command.boost(run, kit, pad).toFixed(2), x, tagY, local ? gold : '#8ee8ff', 13, 10.5)
+        const tagY = y > bounds.bottom - 71 ? y - 44 * scale : y + 37 * scale + .8 * textSize(13, 10.5)
+        drawLabel(c, '×' + +view.boost(pad).toFixed(2), x, tagY, local ? gold : '#8ee8ff', 13, 10.5)
       }
     }
 
@@ -1368,9 +1374,9 @@ const SiegeArt = (() => {
     }
 
     function drawTargetCue(c, run, focus) {
-      const targets = Siege.engine(run.mode).aimedAt(run.game, focus)
+      const { targets } = view
       if (!targets.length) return
-      const [px, py] = Game.sector(run.game).pads[focus]
+      const [px, py] = map.pads[focus]
       const { color, trim } = UNITS[run.game.towers[focus].unit]
       const pulse = Math.sin(sway * 7) * 2
 
@@ -1477,8 +1483,8 @@ const SiegeArt = (() => {
 
       if (rank) {
         const s = 24 * zoom
-        const bx = Math.max(4, hero.x - 27 * zoom - s / 2)
-        const by = Math.max(4, hero.y - 54 * zoom - s / 2)
+        const bx = Math.max(bounds.left + 4, hero.x - 27 * zoom - s / 2)
+        const by = Math.max(bounds.top + 4, hero.y - 54 * zoom - s / 2)
         c.drawImage(rankBadge(rank), bx, by, s, s)
       }
       if (queued) drawPill(c, 'QUEUED', hero.x, hero.y - 76 * zoom, '#2e1a0ee6', warmAmber, '#ffe69c', 11.5)
@@ -1491,12 +1497,11 @@ const SiegeArt = (() => {
       oval(c, hip + stride + 2, -2.5, 5, 3, '#1a2440', ink, 2)
     }
 
-    function drawHero(c, run, kit) {
+    function drawHero(c, run, kit, sx, sy) {
       const { hero, game } = run
       const covering = game.enemies.some(({ x, y }) => Math.abs(x - hero.x) < 34 * zoom && y > hero.y - 74 * zoom && y < hero.y + 12 * zoom)
       heroFade += ((covering ? .55 : 1) - heroFade) * (reducedMotion.matches ? 1 : .16)
       if (heroFade > .97) return drawSoldier(c, run, kit)
-      const sx = canvas.width / 900, sy = canvas.height / 576
       const w = Math.ceil(200 * zoom * sx), h = Math.ceil(170 * zoom * sy)
       if (layer.width !== w || layer.height !== h) Object.assign(layer, { width: w, height: h })
       const left = Math.round((hero.x - 100 * zoom) * sx), top = Math.round((hero.y - 130 * zoom) * sy)
@@ -1511,7 +1516,7 @@ const SiegeArt = (() => {
       c.globalAlpha = 1
     }
 
-    function drawFront(c, { state, focus, time: now, stamp }) {
+    function drawFront(c, { state, focus, time: now, stamp, sx, sy }) {
       const { run, kit, uplinks } = view
       drawWounds(c, state.enemies, now)
       for (const enemy of state.enemies) {
@@ -1526,27 +1531,30 @@ const SiegeArt = (() => {
       drawSmolder(c, state)
       drawAims(c, state)
       if (focus != null && !uplinks.includes(focus)) drawTargetCue(c, run, focus)
-      drawHero(c, run, kit)
-      drawDoomed(c, Game.sector(state).pads)
+      drawHero(c, run, kit, sx, sy)
+      drawDoomed(c, map.pads)
     }
 
     function drawUfo(c, { ufo, salvage, intercept, game }, uplinks) {
       if (!ufo) return
 
       if (ufo.status === 'incoming') {
-        const { y } = ufo
+        const entry = Mothership.position(0)
+        const [x, y] = look.point(864, entry.y)
         c.save()
         c.globalAlpha = .65 + .35 * Math.cos(sway * 9)
-        softGlow(c, 864, y, 42, '#ffd35c88')
-        shape(c, 'M882 ' + (y - 16) + 'L854 ' + y + 'L882 ' + (y + 16), null, gold, 4.5)
-        shape(c, 'M866 ' + (y - 11) + 'L845 ' + y + 'L866 ' + (y + 11), null, cyan, 3.2)
+        c.translate(x, y)
+        c.rotate(SiegeView.heading(look, -1))
+        softGlow(c, 0, 0, 42, '#ffd35c88')
+        shape(c, 'M-18 -16L10 0L-18 16', null, gold, 4.5)
+        shape(c, 'M-2 -11L19 0L-2 11', null, cyan, 3.2)
         c.restore()
-        drawLabel(c, 'BONUS UFO', 796, y + 34, '#ffe99d', 13.5)
+        drawLabel(c, 'BONUS UFO', x - 68, y + 34, '#ffe99d', 13.5)
         return
       }
 
       if (ufo.status === 'down' && salvage) {
-        const x = Math.max(64, Math.min(836, ufo.x))
+        const x = Math.max(bounds.left + 64, Math.min(bounds.right - 64, ufo.x))
         const { y } = ufo
         const pulse = 1 + .08 * Math.sin(sway * 6)
         softGlow(c, x, y, 30 * pulse, '#ffd35c75')
@@ -1561,7 +1569,7 @@ const SiegeArt = (() => {
       const x = ufo.x + Math.sin(sway * 90) * 3.5 * ufoJolt
       const y = ufo.y + Math.sin(sway * 4.2) * 3
 
-      const { pads } = Game.sector(game)
+      const { pads } = map
       c.save()
       c.globalAlpha = .58
       c.setLineDash([7, 7])
@@ -1615,7 +1623,7 @@ const SiegeArt = (() => {
       }
 
       const barW = 92
-      const barX = Math.max(12, Math.min(900 - barW - 12, x - barW / 2))
+      const barX = Math.max(bounds.left + 12, Math.min(bounds.right - barW - 12, x - barW / 2))
       const barY = y + 36
       const ratio = ufo.hp / ufo.maxHp
       c.fillStyle = ink
@@ -1636,7 +1644,7 @@ const SiegeArt = (() => {
       } else {
         c.globalAlpha = (top ? .34 : .22) * Math.max(0, 1 - t * 3)
         c.fillStyle = top ? '#fff0b0' : gold
-        c.fillRect(0, 0, 900, 576)
+        c.fillRect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top)
         c.globalAlpha = 1 - t
         for (let i = 0; i < 3; i++) {
           const r = (36 + i * 32) * Math.sqrt(t) * (top ? 1.6 : 1) + 12
@@ -1688,7 +1696,7 @@ const SiegeArt = (() => {
     function drawJets(c, x, y) {
       for (const [back, side] of [[0, 0], [74, -46], [74, 46]]) {
         const jx = x - back, jy = y - 34 + side
-        if (jx < -90 || jx > 990) continue
+        if (jx < bounds.left - 90 || jx > bounds.right + 90) continue
         c.globalAlpha = .75
         c.drawImage(jet(true), jx - 52, jy + 14, 76, 60)
         c.globalAlpha = 1
@@ -1764,7 +1772,7 @@ const SiegeArt = (() => {
       const inward = still ? 1 : 1 - (1 - swell(age, 0, .35)) ** 3
       const outward = still ? 0 : swell(age, duration - .4, duration) ** 2
       const size = textSize(40, 25), high = size * 2.05
-      const y = 268, x = 450 + (1 - inward) * 900 - outward * 900 - (still ? 0 : (age - duration / 2) * 26)
+      const y = look.height * .465, x = look.width / 2 + (1 - inward) * 900 - outward * 900 - (still ? 0 : (age - duration / 2) * 26)
       c.globalAlpha = still ? 1 - (age / duration) ** 4 : 1
       shape(c, `M${x - 470} ${y - high / 2}H${x + 510}L${x + 470} ${y + high / 2}H${x - 510}Z`, '#1c0a30d8')
       shape(c, `M${x - 470} ${y - high / 2}H${x + 510}M${x - 510} ${y + high / 2}H${x + 470}`, null, '#ff57d0', 3.5)
@@ -1779,15 +1787,16 @@ const SiegeArt = (() => {
 
     function drawPortalFlare(c, { x, y }, t) {
       const p = reducedMotion.matches ? .4 : t
-      const px = Math.max(8, x)
-      softGlow(c, px, y, 90 + 130 * Math.sin(p * Math.PI), '#ff3dc8c0')
+      c.translate(Math.max(bounds.left + 8, x), Math.max(bounds.top + 8, y))
+      c.rotate(SiegeView.heading(look, 1))
+      softGlow(c, 0, 0, 90 + 130 * Math.sin(p * Math.PI), '#ff3dc8c0')
       for (let i = 0; i < 3; i++) {
         const r = 26 + 74 * Math.max(0, p - i * .12)
-        oval(c, px, y, r * .55, r, null, ['#ffffff', '#ff9af0', '#ff4fd0'][i], 6 * (1 - p))
+        oval(c, 0, 0, r * .55, r, null, ['#ffffff', '#ff9af0', '#ff4fd0'][i], 6 * (1 - p))
       }
       for (let i = 0; i < 7; i++) {
         const a = (i - 3) * .34, near = 40 + 60 * p, far = near + 60 * (1 - p)
-        shape(c, `M${px + Math.cos(a) * near} ${y + Math.sin(a) * near}L${px + Math.cos(a) * far} ${y + Math.sin(a) * far}`, null, '#ffc4f4', 4 * (1 - p) + .5)
+        shape(c, `M${Math.cos(a) * near} ${Math.sin(a) * near}L${Math.cos(a) * far} ${Math.sin(a) * far}`, null, '#ffc4f4', 4 * (1 - p) + .5)
       }
     }
 
@@ -1796,7 +1805,7 @@ const SiegeArt = (() => {
       const s = still ? .75 : age
       const fade = 1 - swell(age, duration - .9, duration)
       const rise = 1 - (1 - swell(s, .1, 1.5)) ** 2
-      const height = Math.max(70, Math.min(190, y - 70)) * rise
+      const height = Math.max(70, Math.min(190, y - bounds.top - 70)) * rise
       const wide = 70 + 62 * rise
 
       c.globalAlpha = fade * .8
@@ -1815,7 +1824,7 @@ const SiegeArt = (() => {
         c.globalAlpha = fade
         oval(c, x, y, 250, 250, null, '#ffcf6b', 6)
       }
-      const { pads: sites } = Game.sector(view.run.game)
+      const { pads: sites } = map
       c.globalAlpha = fade
       for (const pad of pads || []) {
         const [px, py] = sites[pad]
@@ -1844,7 +1853,7 @@ const SiegeArt = (() => {
       plate: drawPlate,
       portal: drawPortalFlare,
       nuke: drawNuke,
-      inbound: (c, { x, y }, t) => drawJets(c, -100 + (x + 160) * t, y),
+      inbound: (c, { x, y }, t) => drawJets(c, bounds.left - 100 + (x - bounds.left + 160) * t, y),
       earned(c, { x, y, gold: sum, merit }, t) {
         c.globalAlpha = Math.min(1, 4 * (1 - t))
         const text = '+' + sum + (merit ? ' ★' + (merit > 1 ? merit : '') : '')
@@ -1980,7 +1989,7 @@ const SiegeArt = (() => {
     }
 
     function addTechPulse({ game }, id) {
-      const { pads } = Game.sector(game)
+      const { pads } = map
       for (const [pad, tower] of game.towers.entries()) {
         if (!tower) continue
         const [x, y] = pads[pad]
@@ -1990,21 +1999,35 @@ const SiegeArt = (() => {
       }
     }
 
-    function resize() {
-      base.resize()
-      const { width } = canvas.getBoundingClientRect()
-      if (!width) return
-      sized = true
-      unitsPerPixel = 900 / Math.max(240, width)
+    // Past this many pixels a slow device spends its whole frame filling the canvas.
+    const enough = { phone: 1.2e6, larger: 2.1e6 }
+
+    function density({ width, height }) {
+      const area = width * height
+      return Math.min(devicePixelRatio, Math.max(1, Math.sqrt(enough[area < 4e5 ? 'phone' : 'larger'] / area)))
+    }
+
+    function resize(fit) {
+      const { room, scale, left, top } = fit
+      // Effects remember where they were drawn, so a turned map starts without them.
+      if (look !== fit.view) {
+        base.reset()
+        sparks.length = volleys.length = 0
+      }
+      look = fit.view
+      map = SiegeView.sector(look, Game.sector({ sector: 'vega' }))
+      bounds = { left: -left / scale, top: -top / scale, right: (room.width - left) / scale, bottom: (room.height - top) / scale }
+      unitsPerPixel = 1 / scale
       zoom = Math.min(1.55, Math.max(1, unitsPerPixel / 1.45))
+      base.setFrame(fit, density(room))
     }
 
     function animate(events, run) {
       useRules(run)
-      const { hero } = run
+      const hero = SiegeView.event(look, run.hero)
       const shared = []
       let source = 'bullet', strike = null
-      for (const event of events) {
+      for (const event of events.map(happening => SiegeView.event(look, happening))) {
         const { kind, x, y } = event
         if (kind === 'shot') addShot(event, run)
         else if (kind === 'pop') {
@@ -2087,7 +2110,6 @@ const SiegeArt = (() => {
 
     // marks.doomed and marks.partners list the pads to draw a skull or a glow over.
     function draw(run, pad = null, dt = 0, preview = null, marks = {}) {
-      if (!sized) resize()
       const step = run.paused ? 0 : Math.min(.1, dt)
       const now = performance.now()
       const beat = clock === null || !step ? 0 : Math.min(.1, (now - clock) / 1000)
@@ -2096,19 +2118,25 @@ const SiegeArt = (() => {
       sway = reducedMotion.matches ? 0 : time
       ufoFlash = Math.max(0, ufoFlash - step)
       ufoJolt = Math.max(0, ufoJolt - step * 6)
-      movePose(run, step)
-      noticeChanges(run)
       useRules(run)
 
+      // Rules read the run itself. Everything below draws from the copy the player sees.
+      const seen = SiegeView.look(look, run)
+      const kit = Siege.kit(run), rift = Siege.rift(run)
       view = {
-        run, preview, marks,
-        rift: typeof Siege.rift === 'function' ? Siege.rift(run) : null,
-        kit: Siege.kit(run),
+        run: seen, marks, kit,
+        preview: preview && SiegeView.event(look, preview),
+        rift: rift && SiegeView.event(look, rift),
         rallied: Siege.rallied(run),
+        charged: Siege.canBarrage(run),
+        boost: pad => Command.boost(run, kit, pad),
+        targets: pad !== null && run.game.towers[pad] ? Siege.engine(run.mode).aimedAt(run.game, pad).map(target => SiegeView.event(look, target)) : [],
         uplinks: run.intercept ? [...run.game.towers.keys()].filter(i => Siege.canReachUfo(run, i)) : []
       }
-      base.draw(run.game, pad, null, step, false)
-      drawUfo(pen, run, view.uplinks)
+      movePose(seen, step)
+      noticeChanges(seen)
+      base.draw(seen.game, pad, null, step, false)
+      drawUfo(pen, seen, view.uplinks)
       drawVolleys(pen, step)
       drawSparks(pen, step, beat)
     }
@@ -2127,7 +2155,6 @@ const SiegeArt = (() => {
       lastTech = undefined
     }
 
-    resize()
     return { resize, draw, animate, reset }
   }
 

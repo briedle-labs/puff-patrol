@@ -57,11 +57,14 @@ const sparkDirs = Array.from({ length: 10 }, (_, i) => {
   return [Math.cos(a) * s, Math.sin(a) * s]
 })
 
-function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, beforePads, afterEnemies } = {}) {
+// `sector` gives the roads and pads to draw. Without setFrame the canvas holds exactly the wide 900 by 576 map.
+function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, beforePads, afterEnemies, sector = Game.sector } = {}) {
   const c = canvas.getContext('2d',{alpha:false})
   const enemySpec = type => (typeof rules === 'function' ? rules() : rules || RULES).enemies[type] || RULES.enemies[type]
   let ground, backdrop, sectorKey
-  let sx = 1, sy = 1
+  let sx = 1, sy = 1, ox = 0, oy = 0
+  let frame = null
+  let span = { x:0, y:0, w:900, h:576 }
   const pad = buildPad(false), litPad = buildPad(true)
   const platforms = {}
   const ranks = {}
@@ -176,9 +179,24 @@ function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, be
   function setMap(key) {
     if (sectorKey === key) return
     sectorKey = key
-    ground = landscape(key)
+    if (!frame) ground = landscape(key)
     scaled.clear()
     backdrop = null
+  }
+
+  // The map at `scale` CSS pixels a unit, `left` and `top` pixels into a canvas of `room` that the terrain fills.
+  function setFrame(next, density) {
+    const { room, scale, left, top, view } = frame = next
+    canvas.width = Math.round(room.width*density)
+    canvas.height = Math.round(room.height*density)
+    sx = sy = scale*density
+    ox = Math.round(left*density)
+    oy = Math.round(top*density)
+    span = { x:-ox/sx, y:-oy/sy, w:canvas.width/sx, h:canvas.height/sy }
+    scaled.clear()
+    backdrop = landscape(sectorKey,sx,{ upright:view.upright, area:span, paths:sector({ sector:sectorKey }).paths })
+    c.setTransform(sx,0,0,sy,ox,oy)
+    c.lineJoin = c.lineCap = 'round'
   }
 
   function resize() {
@@ -220,11 +238,11 @@ function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, be
     c.drawImage(picture,left/sx,top/sy,picture.width/sx,picture.height/sy)
   }
 
-  function drawRotated(image,cx,cy,angle,ox,oy,size,scale = 1) {
+  function drawRotated(image,cx,cy,angle,dx,dy,size,scale = 1) {
     const cos = Math.cos(angle) * scale, sin = Math.sin(angle) * scale
-    c.setTransform(cos*sx,sin*sy,-sin*sx,cos*sy,cx*sx,cy*sy)
-    c.drawImage(image,ox-size/2,oy-size/2,size,size)
-    c.setTransform(sx,0,0,sy,0,0)
+    c.setTransform(cos*sx,sin*sy,-sin*sx,cos*sy,cx*sx+ox,cy*sy+oy)
+    c.drawImage(image,dx-size/2,dy-size/2,size,size)
+    c.setTransform(sx,0,0,sy,ox,oy)
   }
 
   function batch(kind,type,duration) {
@@ -238,7 +256,7 @@ function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, be
   }
 
   function animate(events,s) {
-    const pads = Game.sector(s).pads
+    const pads = sector(s).pads
     for (const event of events) {
       const {kind,x,y} = event
       if (kind === 'shot') {
@@ -394,8 +412,8 @@ function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, be
     time += dt
     backdrop ??= ground.width === canvas.width && ground.height === canvas.height
       ? ground : resample(ground,canvas.width,canvas.height,false)
-    c.drawImage(backdrop,0,0,900,576)
-    const map = Game.sector(s)
+    c.drawImage(backdrop,span.x,span.y,span.w,span.h)
+    const map = sector(s)
     if (s.phase === 'running' && s.sector !== 'vega' && !reducedMotion.matches) {
       const ember = s.sector === 'ember'
       const mote = ambientMotes[s.sector]
@@ -523,6 +541,6 @@ function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, be
     for (const e of effects) if (e.kind === 'combo') effect(e)
     c.globalAlpha = 1
   }
-  return { draw, animate, resize, setMap, busy: () => effects.length > 0,
+  return { draw, animate, resize, setFrame, setMap, busy: () => effects.length > 0,
     reset() { effects.length=0; frameBatches.clear(); aim.length=0 } }
 }

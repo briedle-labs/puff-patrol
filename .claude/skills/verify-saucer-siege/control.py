@@ -1124,6 +1124,8 @@ def ember(page: Page) -> None:
 
 
 GO = ".siege-actions .siege-go"
+# The panel slides, so whether it is open is read from its attribute rather than from what shows yet.
+OPEN_CLOSE = ".siege-panel:not([data-closed]) .siege-close"
 
 
 def siege_site(pad: int) -> str:
@@ -1134,9 +1136,55 @@ def siege_card(name: str) -> str:
     return f'.siege-card:has(b:text-is("{name}"))'
 
 
+def enlist(page: Page) -> None:
+    """Recruit at the glowing site, from the action bar on a sheet or drawer and from the squads in a dock."""
+    tap(page, ".siege-hire" if page.locator(".siege-hire").is_visible() else ".siege-enlist")
+
+
+def brief(page: Page) -> None:
+    """Open the full briefing. A dock always shows it."""
+    if page.locator(OPEN_CLOSE).count():
+        tap(page, OPEN_CLOSE)
+    row = page.locator(".siege-open")
+    if row.is_visible():
+        expect(row).to_have_attribute("aria-expanded", "false")
+        tap(page, ".siege-open")
+        expect(row).to_have_attribute("aria-expanded", "true")
+    expect(page.locator(".siege-hero")).to_be_visible()
+
+
+def put_away(page: Page) -> None:
+    if page.locator(OPEN_CLOSE).count():
+        tap(page, OPEN_CLOSE)
+    if page.locator(".siege-open").is_visible():
+        expect(page.locator(".siege-panel")).to_be_hidden()
+
+
+def aim_weakest(page: Page) -> None:
+    """Short panels have one button that steps through the choices."""
+    choice = page.get_by_role("group", name="Target priority").get_by_role("button", name="Weakest")
+    if choice.is_visible():
+        choice.tap()
+    else:
+        for _ in range(3):
+            if page.locator(".siege-cycle b").inner_text() == "Weakest":
+                break
+            tap(page, ".siege-cycle")
+            page.wait_for_timeout(150)
+    expect_weakest(page)
+
+
+def expect_weakest(page: Page) -> None:
+    if page.locator(".siege-cycle").is_visible():
+        expect(page.locator(".siege-cycle b")).to_have_text("Weakest")
+    else:
+        expect(page.locator(".siege-aim [aria-pressed=true]")).to_have_text("Weakest")
+
+
 def train(page: Page, pad: int, unit: str) -> bool:
     site = page.locator(siege_site(pad))
     if site.get_attribute("aria-pressed") != "true":
+        put_away(page)
         tap(page, siege_site(pad))
     expect(site).to_have_attribute("aria-pressed", "true")
     # After the nuke a site can be empty until there are credits to rebuild it.
@@ -1269,13 +1317,7 @@ def arrival(page: Page) -> None:
     expect(mode).to_have_text("Standard")
     expect(dialog).to_have_count(0)
 
-    for w, h, least in [(844, 390, 540), (667, 375, 470), (568, 320, 370)]:
-        page.set_viewport_size(dict(width=w, height=h))
-        board = page.locator(".siege-board").bounding_box()
-        log("landscape", width=w, height=h, board=board)
-        assert board["width"] >= least and abs(board["height"] - .64 * board["width"]) < 1, board
-        for key in (GO, ".siege-more", ".siege-strip", ".siege-board"):
-            expect(page.locator(key)).to_be_in_viewport(ratio=.99)
+    fills_screen(page)
 
     assets = page.evaluate("""async () => {
         const at = document.querySelector('link[rel=manifest]').href
@@ -1303,13 +1345,128 @@ def arrival(page: Page) -> None:
         assert not requests, requests
 
 
+SHARES = {(390, 844): .70, (390, 664): .66, (320, 568): .62, (430, 932): .70, (768, 1024): .62,
+          (844, 390): .68, (667, 375): .66, (1366, 768): .70, (1920, 945): .74}
+
+
+def fills_screen(page: Page) -> None:
+    """Every screen gives most of itself to the 900 by 576 map, not counting the ground painted around it."""
+    shares = {}
+    for (w, h), least in SHARES.items():
+        page.set_viewport_size(dict(width=w, height=h))
+        expect(page.locator("#siege")).to_have_attribute("data-map", "upright" if h > w else "wide")
+        # The layout follows a resize on the next frame, and a panel may still be sliding away.
+        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 260))))")
+        box = page.locator(".siege-map").bounding_box()
+        shares[f"{w}x{h}"] = share = round(box["width"] * box["height"] / (w * h), 3)
+        log("map-share", width=w, height=h, share=share, least=least)
+        assert share >= least, (w, h, share, least)
+        sides = sorted((box["width"], box["height"]))
+        assert abs(sides[0] - .64 * sides[1]) < 1, box
+        for key in (GO, ".siege-more", ".siege-strip", ".siege-map"):
+            expect(page.locator(key)).to_be_in_viewport(ratio=.99)
+        if h > w:
+            board = page.locator(".siege-board").bounding_box()
+            assert board["width"] == w and h - board["height"] <= 140, board
+        for pad in range(10):
+            hit = page.locator(siege_site(pad)).evaluate("""node => {
+                const { left, top, width, height } = node.getBoundingClientRect()
+                return width >= 44 && document.elementFromPoint(left + width / 2, top + height / 2) === node
+            }""")
+            assert hit, f"Site {pad+1} is covered or too small at {w}x{h}"
+    log("map-shares", **shares)
+
+
+def battlefield(page: Page) -> None:
+    """Hold the phone both ways through planning and a fight, with orders open over the lowest squad."""
+    page.set_viewport_size(dict(width=390, height=664))
+    page.goto(page.url.split("?")[0] + "?campaign=standard")
+    go, panel, root = page.locator(GO), page.locator(".siege-panel"), page.locator("#siege")
+    expect(panel).to_be_hidden()
+    fills_screen(page)
+    page.set_viewport_size(dict(width=390, height=664))
+    capture(page, "upright-planning")
+
+    for pad in (3, 7, 8, 9):
+        site = page.locator(siege_site(pad))
+        site.tap()
+        expect(site).to_have_attribute("aria-pressed", "true")
+        page.wait_for_timeout(320)
+        seen, sheet = site.bounding_box(), panel.bounding_box()
+        log("sheet", pad=pad, site=seen, sheet=sheet)
+        assert sheet["height"] <= .42 * 664, sheet
+        assert seen["y"] + seen["height"] <= sheet["y"] + 1 and seen["y"] > 44, (seen, sheet)
+        assert panel.evaluate("node => node.scrollHeight <= node.clientHeight"), pad
+        if pad != 9:
+            put_away(page)
+    capture(page, "upright-recruit")
+    tap(page, siege_card("Infantry"))
+    expect(page.locator(siege_site(9))).to_have_accessible_name(re.compile("Infantry"))
+    page.wait_for_timeout(320)
+    assert panel.bounding_box()["height"] <= .42 * 664 and panel.evaluate("node => node.scrollHeight <= node.clientHeight")
+    capture(page, "upright-squad")
+    # Mid-slide, a tap still means the site under the finger.
+    put_away(page)
+    page.locator(siege_site(8)).tap()
+    page.wait_for_timeout(90)
+    moving = page.locator(siege_site(5)).bounding_box()
+    page.touchscreen.tap(moving["x"] + moving["width"]/2, moving["y"] + moving["height"]/2)
+    expect(page.locator(siege_site(5))).to_have_attribute("aria-pressed", "true")
+    # A tap on the open map only puts the sheet away.
+    hero = "() => { const { start, plan } = JSON.parse(localStorage.getItem('xeno-watch:siege-standard:1')); return plan.filter(o => o.kind === 'move').length }"
+    walks = page.evaluate(hero)
+    page.locator(".siege-board").tap(position=dict(x=12, y=60))
+    expect(panel).to_be_hidden()
+    assert page.evaluate(hero) == walks
+
+    brief(page)
+    for part in (".siege-brief", ".siege-rail", ".siege-army", ".siege-hero", ".siege-manifest"):
+        expect(page.locator(part)).to_be_visible()
+    capture(page, "upright-briefing")
+    press(page, "Escape")
+    expect(panel).to_be_hidden()
+
+    # Down the screen is along the wide map, and every walk is saved in wide coordinates.
+    last = "() => JSON.parse(localStorage.getItem('xeno-watch:siege-standard:1')).plan.findLast(o => o.kind === 'move')"
+    walk(page, 435, 290)
+    before = page.evaluate(last)
+    press(page, "ArrowDown")
+    after = page.evaluate(last)
+    log("arrow-down", before=before, after=after)
+    assert abs(before["x"] - 435) < 3 and abs(before["y"] - 290) < 3, before
+    assert round(after["x"] - before["x"]) == 45 and round(after["y"] - before["y"]) == 0, (before, after)
+
+    tap(page, GO)
+    expect(go).to_have_attribute("data-step", "running")
+    page.wait_for_timeout(2500)
+    capture(page, "upright-battle")
+    for w, h, facing in [(844, 390, "wide"), (390, 844, "upright"), (667, 375, "wide"), (720, 720, "wide"), (390, 664, "upright")]:
+        page.set_viewport_size(dict(width=w, height=h))
+        expect(root).to_have_attribute("data-map", facing)
+        expect(go).to_have_attribute("data-step", "running")
+        expect(page.locator(siege_site(9))).to_have_accessible_name(re.compile("Infantry"))
+        capture(page, f"turned-{w}x{h}")
+    tap(page, siege_site(9))
+    expect(panel).to_be_visible()
+    expect(go).to_have_attribute("data-step", "running")
+    put_away(page)
+
+    page.set_viewport_size(dict(width=1366, height=768))
+    page.reload()
+    expect(go).to_be_enabled()
+    army = page.locator(".siege-army").bounding_box()
+    tap(page, GO)
+    expect(go).to_have_attribute("data-step", "running")
+    assert page.locator(".siege-army").bounding_box() == army, "The squads moved when the wave started"
+
+
 def retreat(page: Page) -> None:
     """Lose with too few squads, go back to a better wave and reload there."""
     page.set_viewport_size(dict(width=390, height=844))
     page.goto(page.url.split("?")[0] + "?campaign=standard")
     go, shields = page.locator(GO), page.locator(".siege-shields b")
     wave, back = page.locator(".siege-wave b"), page.locator(".siege-back")
-    tap(page, ".siege-enlist")
+    enlist(page)
     tap(page, ".siege-pace")
     tap(page, ".siege-pace")
     starts = {}
@@ -1317,10 +1474,12 @@ def retreat(page: Page) -> None:
         expect(wave).to_have_text(f"Wave {number}/10")
         starts[number] = (shields.inner_text(), page.locator(".siege-gold b").inner_text())
         expect(go).to_be_enabled()
-        army = page.locator(".siege-army").bounding_box()
+        controls = [page.locator(key) for key in (".siege-map", ".siege-strip", ".siege-actions", GO)]
+        places = [control.bounding_box() for control in controls]
         tap(page, GO)
         expect(go).to_have_attribute("data-step", "running")
-        assert page.locator(".siege-army").bounding_box() == army, "The squads moved when the wave started"
+        moved = [control.bounding_box() for control in controls[:-1]]
+        assert moved == places[:-1], f"The screen moved when the wave started: {places} {moved}"
         expect(go).not_to_have_attribute("data-step", "running", timeout=60000)
         if go.get_attribute("data-step") == "lost":
             break
@@ -1358,9 +1517,8 @@ def retreat(page: Page) -> None:
 def plan_first_wave(page: Page) -> None:
     go, gold = page.locator(GO), page.locator(".siege-gold b")
     site = page.locator(siege_site(2))
-    weakest = page.get_by_role("group", name="Target priority").get_by_role("button", name="Weakest")
     expect(page.locator(".siege-wave b")).to_have_text("Wave 1/10")
-    tap(page, ".siege-enlist")
+    enlist(page)
     rallied = re.compile(r"^Site 3\. Infantry, rallied\b")
     expect(site).to_have_accessible_name(rallied)
     beacon = page.locator(".siege-beacon")
@@ -1368,14 +1526,13 @@ def plan_first_wave(page: Page) -> None:
     expect(beacon).to_contain_text("Walk here")
     expect(go).to_be_enabled()
     capture(page, "footprint")
-    spot, box = beacon.bounding_box(), page.locator(".siege-board").bounding_box()
-    page.locator(".siege-board").tap(position=dict(x=spot["x"]-box["x"], y=spot["y"]-box["y"]))
+    spot, box = beacon.bounding_box(), page.locator(".siege-map").bounding_box()
+    page.locator(".siege-map").tap(position=dict(x=spot["x"]-box["x"], y=spot["y"]-box["y"]))
     expect(beacon.locator("b")).to_be_hidden()
-    expect(page.locator(".siege-brief")).to_contain_text("Follow the fight")
+    expect(page.locator(".siege-line")).to_contain_text("Follow the fight")
     expect(site).to_have_accessible_name(rallied)
     tap(page, siege_site(2))
-    weakest.tap()
-    expect(weakest).to_have_attribute("aria-pressed", "true")
+    aim_weakest(page)
     recruited = gold.inner_text()
     assert train(page, 2, "Demolition")
     tap(page, ".siege-undo")
@@ -1410,21 +1567,24 @@ def plan_first_wave(page: Page) -> None:
     expect(page.get_by_role("button", name="Send hero here")).to_be_visible()
     tap(page, siege_site(2))
     expect(site).to_have_accessible_name("Site 3. Demolition, rallied")
-    expect(weakest).to_have_attribute("aria-pressed", "true")
+    expect_weakest(page)
     tap(page, ".siege-close")
 
 
 def walk(page: Page, x: int, y: int) -> None:
-    board = page.locator(".siege-board")
+    board = page.locator(".siege-map")
     box = board.bounding_box()
-    log("tap-ground", x=x, y=y)
-    board.tap(position=dict(x=box["width"]*x/900, y=box["height"]*y/576))
+    upright = page.locator("#siege").get_attribute("data-map") == "upright"
+    across, down = (1 - y/576, x/900) if upright else (x/900, y/576)
+    log("tap-ground", x=x, y=y, upright=upright)
+    board.tap(position=dict(x=box["width"]*across, y=box["height"]*down))
     # Touch browsers pull a near miss onto the closest button, which would open a squad instead.
     expect(page.locator(".siege-pad[aria-pressed=true]")).to_have_count(0)
 
 
 def merge(page: Page, pad: int, partner: int) -> bool:
     """Turn two identical trained squads into a platoon on the first site."""
+    put_away(page)
     tap(page, siege_site(pad))
     tap(page, ".siege-join")
     expect(page.locator(siege_site(partner))).to_have_attribute("data-partner", "")
@@ -1462,7 +1622,7 @@ def nuke(page: Page) -> None:
     expect(page.locator(".siege-fallout")).to_contain_text("You lose these 2 squads")
     expect(page.locator("#siege")).to_have_attribute("data-moment", "paused")
     capture(page, "nuke-confirm")
-    page.locator(".siege-board").tap(position=dict(x=5, y=5))
+    page.locator(".siege-board").tap(position=dict(x=5, y=60))
     expect(page.locator(".siege-fallout")).to_have_count(0)
     expect(squads).to_have_count(held)
     expect(page.locator(GO)).to_have_attribute("data-step", "running")
@@ -1472,9 +1632,12 @@ def nuke(page: Page) -> None:
     # A double tap must not fire it, so the confirming tap comes a moment later.
     page.wait_for_timeout(450)
     tap(page, ".siege-nuke")
-    expect(page.locator(".siege-rebuild .siege-card")).to_have_count(2)
     expect(button).to_be_hidden()
+    expect(page.locator(".siege-call")).to_be_visible()
+    brief(page)
+    expect(page.locator(".siege-rebuild .siege-card")).to_have_count(2)
     capture(page, "nuke-rebuild")
+    put_away(page)
 
 
 def win_standard(page: Page) -> None:
@@ -1508,13 +1671,18 @@ def win_standard(page: Page) -> None:
             log("claim-upgrade", name=upgrades.first.locator("b").inner_text())
             upgrades.first.tap()
             expect(upgrades).to_have_count(0)
+        brief(page)
         while rebuild.count():
             rebuild.first.tap()
             page.wait_for_timeout(200)
+        put_away(page)
         while orders and (merge(page, 5, 6) if orders[0] == "merge" else train(page, *orders[0])):
             orders.pop(0)
-        if page.locator(".siege-close").is_visible():
-            tap(page, ".siege-close")
+        put_away(page)
+        expect(page.locator(".siege-line")).to_have_text(re.compile("."))
+        offered = page.locator(".siege-deal").is_visible()
+        brief(page)
+        assert contract.count() == offered, "An offer shows beside the closed briefing"
         expect(page.locator(".siege-brief")).to_be_visible()
         if wave == 5:
             expect(page.locator(".siege-forecast")).to_contain_text("the rift opens")
@@ -1525,6 +1693,7 @@ def win_standard(page: Page) -> None:
             capture(page, "contract")
         owned = page.locator(".siege-loot p").count()
         fought = page.locator(".siege-contract[data-accepted]").count()
+        put_away(page)
         if wave == 5:
             # From here no squad is guarded and every front squad is under two seconds' walk away.
             walk(page, 340, 340)
@@ -1549,8 +1718,8 @@ def win_standard(page: Page) -> None:
         if wave == 7:
             tap(page, ".siege-call")
             expect(page.locator(".siege-call")).to_contain_text("Stand down")
-            expect(page.locator(".siege-prompt")).to_contain_text("alien upgrade", timeout=40000)
-            tap(page, ".siege-prompt")
+            expect(page.locator(".siege-call")).to_contain_text("Claim alien tech", timeout=40000)
+            tap(page, ".siege-call")
             expect(upgrades).to_have_count(3)
             capture(page, "alien-tech")
             upgrades.first.tap()
@@ -1572,8 +1741,10 @@ def win_standard(page: Page) -> None:
                 except TimeoutError:
                     log("wave-ended-first")
             elif strike.is_visible():
-                spot = page.locator(".siege-beacon").evaluate("node => [parseFloat(node.style.left) * 9, parseFloat(node.style.top) * 5.76]")
-                walk(page, *map(int, spot))
+                spot = page.locator(".siege-beacon").evaluate("node => [parseFloat(node.style.left) / 100, parseFloat(node.style.top) / 100]")
+                box = page.locator(".siege-map").bounding_box()
+                log("tap-beacon", spot=spot)
+                page.locator(".siege-map").tap(position=dict(x=box["width"]*spot[0], y=box["height"]*spot[1]))
             elif trips and time.monotonic() - moved > 3:
                 walk(page, *trips.pop(0))
                 moved = time.monotonic()
@@ -1581,8 +1752,13 @@ def win_standard(page: Page) -> None:
         expect(go).to_have_attribute("data-step", "won" if wave == 10 else "ready")
         log("wave-cleared", wave=wave, hud=page.locator(".siege-hud").inner_text().splitlines())
         if wave == 1:
+            brief(page)
             expect(page.locator(".siege-hero h3")).not_to_contain_text("Private")
         if fought:
+            expect(upgrades).to_have_count(3)
+            expect(upgrades.first).to_be_visible()
+            # Putting the choice away keeps it for later, in the briefing and on the row.
+            brief(page)
             expect(upgrades).to_have_count(3)
             assert page.locator(".siege-loot p").count() == owned
     assert signed and freed, dict(signed=signed, freed=freed)
@@ -1716,7 +1892,7 @@ def run() -> None:
             page.on("download", lambda d: log("download", name=d.suggested_filename))
             try:
                 url = (args.root.resolve() / "index.html").as_uri()
-                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz", "guide", "visibility", "team", "performance", "experimental", "arrival", "retreat") and not args.live:
+                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz", "guide", "visibility", "team", "performance", "experimental", "arrival", "retreat", "battlefield") and not args.live:
                     url = local_files(page)
                 page.goto((LIVE if args.live else url) + CLASSIC)
                 doctor(page)
@@ -1742,7 +1918,7 @@ if __name__ == "__main__":
     journeys = {"layout": layout, "placement": placement, "towers": towers, "offline": offline,
                 "battle": battle, "campaign": campaign, "swarm": swarm,
                 "targeting": targeting, "research": research, "sectors": sectors,
-                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide, "visibility": visibility, "team": team, "performance": performance, "experimental": experimental, "arrival": arrival, "retreat": retreat}
+                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide, "visibility": visibility, "team": team, "performance": performance, "experimental": experimental, "arrival": arrival, "retreat": retreat, "battlefield": battlefield}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["launch", "doctor", "drive"])
     parser.add_argument("feature", choices=journeys, nargs="?")

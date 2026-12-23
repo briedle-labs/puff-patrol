@@ -40,9 +40,9 @@ function paintSky(canvas, key = 'vega') {
   stars(c, w, h, Math.floor(w*h/3900))
 }
 
-function planet(c) {
+function planet(c, x, y) {
   c.save()
-  c.translate(112, 14)
+  c.translate(x, y)
   c.rotate(-.31)
   glow(c, 0, 0, 144, '#bd63fbbb')
   oval(c, 0, 0, 115, 18, null, '#c5afff93', 3)
@@ -122,7 +122,7 @@ function crater(c,x,y,r) {
   c.restore()
 }
 
-function track(c, lanes, key) {
+function track(c, lanes, key, ahead = 0) {
   const path = new Path2D()
   const [light,rail,road,edge] = {
     vega: ['#b0eaff','#49d2f5','#354974','#64749f'],
@@ -130,7 +130,9 @@ function track(c, lanes, key) {
     ember: ['#ffe8bf','#ffaf44','#44445f','#91716c']
   }[key]
   for (const points of lanes) {
-    path.moveTo(...points[0])
+    const [[x,y],[nx,ny]] = points
+    const angle = Math.atan2(ny-y,nx-x)
+    path.moveTo(x-ahead*Math.cos(angle),y-ahead*Math.sin(angle))
     for (let i=1; i<points.length-1; i++) {
       path.arcTo(...points[i], ...points[i+1], 37)
     }
@@ -203,22 +205,60 @@ function reactor(c,x,y) {
   c.restore()
 }
 
-function vegaTerrain(c) {
+// Vega Rift laid out for each way of holding it. Only the wide one is shared with Classic and the Lab.
+const vegaWide = {
+  planet: [112,14], haze: [690,5],
+  island: ({ x,w }) => {
+    const left = x-10, right = x+w+20
+    return 'M'+left+' 95L40 73L94 89L135 71L209 66L255 24L315 16L384 47L467 31L501 45L574 30L660 51L700 43L737 66L835 28L'+right+' 64V530L843 521L816 563L738 568L695 605H249L193 564L78 549L46 516L'+(left-2)+' 502Z'
+  },
+  light: [40,550],
+  craters: [[70,350,30],[228,514,23],[300,214,30],[315,244,9],[531,322,23],[614,216,12],[476,394,13],[570,485,37],[616,514,13],[836,214,23],[832,480,14],[216,105,11]],
+  boulders: [[9,463,52],[36,500,35],[70,532,32],[170,547,44],[320,554,37],[753,545,43],[809,531,53],[873,516,41],[880,84,41],[839,62,28],[216,76,23],[338,49,34],[590,55,26],[715,69,34],[597,303,24],[273,362,25],[24,291,28],[474,485,26],[853,273,27]],
+  crystals: [
+    [30,430,.78],[126,534,.57,true],[261,536,.66],[332,374,.53,true],
+    [350,70,.56],[482,69,.43,true],[585,300,.62],[518,537,.47,true],
+    [808,520,.8],[871,306,.53,true],[856,110,.73],[26,222,.45,true],[637,553,.4]
+  ]
+}
+const vegaUpright = {
+  planet: [556,112], haze: [560,420],
+  island: ({ y }) => {
+    const top = Math.min(-60,y-30)
+    return 'M34 '+top+'L20 -40L42 30L16 108L48 176L26 246L54 306L8 344L-14 398L0 462L42 502L24 566L50 622L22 690L44 742L20 806L54 858L96 912L156 930L236 948L326 930L404 942L476 908L512 856L494 806L536 744L514 692L542 624L520 562L546 498L522 436L552 372L574 306L550 240L518 214L500 158L512 92L498 28L514 -40L506 '+top+'Z'
+  },
+  light: [0,880],
+  craters: [[232,60,22],[70,225,24],[86,300,10],[372,246,16],[392,336,10],[92,505,17],[268,580,24],[300,612,9],[400,560,12],[500,740,16],[86,838,20],[378,826,14],[120,-46,26],[300,-30,18]],
+  boulders: [[30,64,24],[24,150,34],[30,322,26],[528,214,24],[562,322,38],[16,500,28],[34,612,36],[536,560,24],[540,650,34],[24,742,34],[510,806,28],[64,882,38],[136,912,26],[330,918,34],[420,922,40],[500,884,36],[240,930,24],[238,326,17],[226,520,15],[28,-30,34],[506,8,18],[200,-64,24]],
+  crystals: [
+    [226,104,.58],[52,272,.7],[28,300,.42,true],[372,312,.52,true],[234,342,.36],
+    [542,374,.74],[522,506,.42,true],[62,532,.72],[30,566,.42,true],[258,524,.48],
+    [368,606,.4,true],[540,702,.62],[70,812,.7],[362,874,.5,true],[504,872,.78],
+    [110,912,.5,true],[84,6,.44,true],[346,-22,.55],[210,-52,.66],[282,936,.5]
+  ]
+}
+
+function vegaTerrain(c, plan = vegaWide, area = { x:0, y:0, w:900, h:576 }) {
+  const { x:left, y:top, w, h } = area
+  const share = w*h/(900*576)
   const rand = randomSequence(3307)
-  c.fillStyle = gradient(c,0,576,'#161440','#38246a','#071832')
-  c.fillRect(0,0,900,576)
-  glow(c,690,5,250,'#405af5a6')
-  stars(c,900,576,760)
-  planet(c)
-  const island = new Path2D('M-10 95L40 73L94 89L135 71L209 66L255 24L315 16L384 47L467 31L501 45L574 30L660 51L700 43L737 66L835 28L920 64V530L843 521L816 563L738 568L695 605H249L193 564L78 549L46 516L-12 502Z')
+  c.fillStyle = gradient(c,top,top+h,'#161440','#38246a','#071832')
+  c.fillRect(left,top,w,h)
+  glow(c,...plan.haze,250,'#405af5a6')
+  c.save()
+  c.translate(left,top)
+  stars(c,w,h,Math.round(760*share))
+  c.restore()
+  planet(c,...plan.planet)
+  const island = new Path2D(plan.island(area))
   c.save()
   c.translate(0,28)
   shape(c,island,'#0b0c20','#141336',7)
   c.translate(0,-28)
-  shape(c,island,gradient(c,40,550,'#35305d','#24274c','#272449','#39305b'),'#615689',6)
+  shape(c,island,gradient(c,...plan.light,'#35305d','#24274c','#272449','#39305b'),'#615689',6)
   c.clip(island)
-  for(let i=0;i<260;i++) {
-    const x=rand()*900, y=rand()*576
+  for(let i=0;i<260*share;i++) {
+    const x=left+rand()*w, y=top+rand()*h
     c.fillStyle = i%2 ? '#6c528514' : '#0a1c3c17'
     c.beginPath()
     c.moveTo(x,y)
@@ -226,17 +266,48 @@ function vegaTerrain(c) {
     c.lineTo(x+rand()*80,y+rand()*90)
     c.fill()
   }
-  for(let i=0;i<2200;i++) {
-    const x=rand()*900, y=rand()*576, r=rand()**3*2+.4
+  for(let i=0;i<2200*share;i++) {
+    const x=left+rand()*w, y=top+rand()*h, r=rand()**3*2+.4
     oval(c,x,y,r,r*.64,i%2 ? '#baaff52b' : '#15102b66')
   }
-  for(const args of [[70,350,30],[228,514,23],[300,214,30],[315,244,9],[531,322,23],[614,216,12],[476,394,13],[570,485,37],[616,514,13],[836,214,23],[832,480,14],[216,105,11]]) crater(c,...args)
-  for (let i=0; i<85; i++) boulder(c,rand()*900,rand()*576,rand()*9+3)
+  for(const args of plan.craters) crater(c,...args)
+  for (let i=0; i<85*share; i++) boulder(c,left+rand()*w,top+rand()*h,rand()*9+3)
   c.restore()
-  for(const [x,y,r] of [[9,463,52],[36,500,35],[70,532,32],[170,547,44],[320,554,37],[753,545,43],[809,531,53],[873,516,41],[880,84,41],[839,62,28],[216,76,23],[338,49,34],[590,55,26],[715,69,34],[597,303,24],[273,362,25],[24,291,28],[474,485,26],[853,273,27]]) {
+  for(const [x,y,r] of plan.boulders) {
     boulder(c,x,y,r)
     boulder(c,x+r*.74,y+r*.33,r*.55)
   }
+}
+
+function gate(c,x,y,angle = 0) {
+  c.save()
+  if (angle) {
+    c.translate(x,y)
+    c.rotate(angle)
+    x = y = 0
+  }
+  glow(c,x+6,y,68,'#ff188caa')
+  oval(c,x,y,20,48,'#8c2cb2','#ff57d0',5)
+  oval(c,x,y,15,42,'#ff77f9','#ffecff',3)
+  c.restore()
+}
+
+// Vega Rift on any canvas around the map. `area` is the part to paint in map units, which may reach past the map's edges.
+function vegaGround({ upright, area, paths }, scale) {
+  const plan = upright ? vegaUpright : vegaWide
+  const [[x,y]] = paths[0]
+  const spare = upright ? -area.y : -area.x
+  // The gate moves back to where ships appear when there is ground behind it to stand on.
+  const step = 30-Math.min(30,spare)
+  return surface(area.w+.01,area.h+.01,c => {
+    c.translate(-area.x,-area.y)
+    vegaTerrain(c,plan,area)
+    track(c,paths,'vega',spare+40)
+    for (const args of plan.crystals) crystals(c,...args)
+    if (upright) gate(c,x,y+step,Math.PI/2)
+    else gate(c,x+step,y)
+    reactor(c,...paths[0].at(-1))
+  },scale,false)
 }
 
 const thumbCache = new Map()
@@ -248,25 +319,14 @@ function renderLandscape(key, scale) {
     else if (key === 'ember') emberTerrain(c)
     else vegaTerrain(c)
     track(c,map.paths,key)
-    if (key === 'vega') {
-      const outcrops = [
-        [30,430,.78],[126,534,.57,true],[261,536,.66],[332,374,.53,true],
-        [350,70,.56],[482,69,.43,true],[585,300,.62],[518,537,.47,true],
-        [808,520,.8],[871,306,.53,true],[856,110,.73],[26,222,.45,true],[637,553,.4]
-      ]
-      for (const args of outcrops) crystals(c,...args)
-    }
-    for (const path of map.paths) {
-      const y = path[0][1]
-      glow(c,12,y,68,'#ff188caa')
-      oval(c,6,y,20,48,'#8c2cb2','#ff57d0',5)
-      oval(c,6,y,15,42,'#ff77f9','#ffecff',3)
-    }
+    if (key === 'vega') for (const args of vegaWide.crystals) crystals(c,...args)
+    for (const path of map.paths) gate(c,6,path[0][1])
     reactor(c,...map.paths[0].at(-1))
   },scale,false)
 }
 
-function landscape(key = 'vega', scale = 2) {
+function landscape(key = 'vega', scale = 2, ground) {
+  if (ground) return vegaGround(ground,scale)
   if (scale === 2) return renderLandscape(key,scale)
   let master = thumbCache.get(key)
   if (!master) {
