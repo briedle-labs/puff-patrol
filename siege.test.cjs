@@ -629,6 +629,18 @@ test('the nuke waits for the Captain, spares bosses, pays nothing and costs the 
   accept(run, build(pads[0]))
 })
 
+test('no squad can be sold between arming the nuke and the blast', () => {
+  const run = before(6)
+  accept(run, ...[0, 1, 2].map(build), { kind: 'start' })
+  until(run, r => r.game.enemies.length > 0)
+  accept(run, { kind: 'pause' }, { kind: 'nuke' })
+  refuse(run, ...[0, 1, 2].map(pad => ({ kind: 'sell', pad })))
+  accept(run, { kind: 'pause' })
+  Siege.step(run)
+  assert.equal(run.game.towers.filter(Boolean).length, 1)
+  accept(run, { kind: 'sell', pad: run.game.towers.findIndex(Boolean) })
+})
+
 test('a nuke leaves a wounded boss alive', () => {
   const run = before(10)
   accept(run, { kind: 'start' })
@@ -717,6 +729,19 @@ test('contract ships pay no credits', () => {
   assert.equal(run.game.gold, gold)
 })
 
+test('drones from a contract Carrier pay no credits either', () => {
+  const run = contracted()
+  accept(run, ...everywhere.map(build), { kind: 'contract' }, { kind: 'start' })
+  run.game.queue = [{ type: 'carrier', gap: 1e5, unpaid: true }, { type: 'blue', gap: 1 }]
+  until(run, r => r.game.enemies[0]?.distanceAlongPath > 100)
+  const [ship] = run.game.enemies, { gold } = run.game
+  Object.assign(run.hero, { x: ship.x, y: ship.y })
+  ship.hp = 1
+  const events = until(run, r => !r.game.enemies.length)
+  assert.equal(events.filter(e => e.kind === 'pop' && e.type === 'drone').length, 2)
+  assert.equal(run.game.gold, gold)
+})
+
 test('each claim offers three new upgrades until the pool runs dry', () => {
   const run = before(8)
   run.salvage = 7
@@ -776,6 +801,16 @@ test('the tally counts real damage and kills without touching the fight', () => 
   assert.ok(run.tally.every((row, pad) => !row || row.unit === run.game.towers[pad].unit))
   accept(run, { kind: 'start' })
   assert.ok(run.tally.every(row => row === null))
+})
+
+test('a squad built on a sold site starts its own tally', () => {
+  const run = before(3)
+  accept(run, build(2), far, { kind: 'start' })
+  until(run, r => r.tally[2]?.damage > 0)
+  accept(run, { kind: 'sell', pad: 2 }, build(2))
+  assert.equal(run.tally[2], null)
+  until(run, r => r.tally[2]?.damage > 0)
+  assert.ok(run.tally[2].damage <= units.infantry.damage)
 })
 
 test('a barrage that clears the field first leaves the nuke in hand', () => {

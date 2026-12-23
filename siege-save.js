@@ -167,14 +167,18 @@ const SiegeSave = (() => {
         save()
         if (run.game.phase === 'won') celebrate(mode,run,storage)
       }
+      if (running && run.game.phase === 'lost') {
+        state.start.retries = ++run.retries
+        save()
+      }
       return events
     }
 
-    // Clearing a plan before launch retries nothing.
+    // Clearing a plan before launch retries nothing, and a loss was counted when it happened.
     function retry({ keep = false } = {}) {
       const { start, plan, run:{ game:{ phase } } } = state
       if (phase === 'won') return false
-      const retries = start.retries + (phase === 'ready' ? 0 : 1)
+      const retries = start.retries + (phase === 'running' ? 1 : 0)
       state = replay(mode,{ ...start, retries },keep ? plan : [])
       save()
       return true
