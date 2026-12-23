@@ -1,19 +1,19 @@
 # Saucer Siege verification map
 
-Use an unmodified game with the starting resources in the [launch instructions](../SKILL.md). Every drive begins a fresh game. Run commands from the repository root. Read the relevant file before changing a journey.
+Run each drive as `uv run --script .agents/skills/verify-saucer-siege/control.py drive <name>` from the project root. Each starts a fresh, unmodified game with the [launch resources](../SKILL.md#launch).
 
 | Player journey | Drives |
 | --- | --- |
-| [Find the maps, open the guide and clear the first wave](sectors.md) | `guide` |
-| [See the board and choose a build site](layout.md) | `layout` |
-| [Undo purchases, restore a defense and retry](campaign.md) | `checkpoint`, `campaign` |
+| [Open the guide and clear the first wave](sectors.md) | `guide` |
+| [See the board at every size](layout.md) | `layout` |
+| [Undo, reload and retry](campaign.md) | `checkpoint`, `campaign` |
 | [Find, drag, rotate, upgrade and sell towers](towers.md) | `visibility`, `placement`, `towers` |
-| [Launch, pause, change speed and fire a strike](battle.md) | `battle`, `targeting` |
-| [Play a one-wave score challenge with a friend](blitz.md) | `blitz`, `performance` |
+| [Pause, change speed and fire a strike](battle.md) | `battle`, `targeting` |
+| [Play a one-wave score challenge](blitz.md) | `blitz`, `performance` |
 | [Try a perfect Swarm](swarm.md) | `swarm` |
-| [Scout fleets, choose tech, evolve towers and fight three bosses](campaign.md) | `research`, `campaign` |
-| [Lead a hero through ten Experimental waves and keep every save](experimental.md) | `experimental` |
-| [Switch sectors, face carriers and guard both portals](sectors.md) | `sectors`, `bloom`, `ember` |
+| [Choose tech, evolve towers and fight bosses](campaign.md) | `research`, `campaign` |
+| [Play Experimental and keep every save](experimental.md) | `experimental` |
+| [Switch and play sectors](sectors.md) | `sectors`, `bloom`, `ember` |
 | [Download, edit and share the game](offline.md) | `offline`, `workshop`, `team` |
 
-Each drive records the listed actions together in one session. Inspect the named evidence even on a passing run. If a price or wave changes intentionally, update its expected outcomes from the new rules and check them through the controls.
+Inspect the named screenshots even on a passing run. If a price or wave changes intentionally, update the expected outcomes from the new rules and check them through the controls.
