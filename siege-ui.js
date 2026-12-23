@@ -176,6 +176,7 @@ const SiegeScreen = (() => {
     let selected = null
     let preview = null
     let press = null
+    let landed = null
     let dragged = false
     let speed = 1
     let slow = 0
@@ -475,7 +476,7 @@ const SiegeScreen = (() => {
       if (!command({ kind: 'start' })) return
       select(null)
       leaks = new Map()
-      choosing = false
+      choosing = warned = false
       quietSince = 0
       const boss = engine.fleet(game, game.wave).some(group => isBoss(group.type))
       const { name } = Forces.waves[game.wave - 1]
@@ -564,7 +565,7 @@ const SiegeScreen = (() => {
         if (!seasoned) return ['Follow the fight', 'That’s your job all game. Add or train a squad, then start wave 1.']
       }
       if (game.wave === evolveAfter && !squads.some(tower => !Forces.units[tower.unit].next.length)) {
-        return ['Advanced weapons are open', 'You earned ' + evolveCost + ' extra credits. Tap a trained squad to arm it.']
+        return ['Advanced weapons are open', 'Tap a trained squad and spend your ' + evolveCost + ' bonus credits.']
       }
       const cheapest = Math.min(...Forces.units[recruit].next.map(id => Forces.units[id].cost))
       if (game.wave && squads.length && game.gold >= cheapest && squads.every(tower => tower.unit === recruit)) {
@@ -611,7 +612,7 @@ const SiegeScreen = (() => {
         const part = el('span')
         const deeds = el('small')
         const chip = button('siege-chip', () => select(pad), portrait(tower),
-          el('b', '', Forces.units[tower.unit].name + (tower.platoon ? ' ×2' : '')), deeds, el('span', 'siege-worth', part))
+          el('b', '', Forces.units[tower.unit].name), deeds, el('span', 'siege-worth', part))
         chip.title = nameOf(tower)
         bind(run => {
           const rallied = Command.inRing(run, Siege.kit(run), pad)
@@ -760,7 +761,8 @@ const SiegeScreen = (() => {
       const number = upcoming(game)
       const wave = Forces.waves[number - 1]
       const lesson = coach(run)
-      const threat = !lesson && SiegeAdvice.threat(run)
+      // The opening lessons stand alone. Later ones never replace the warning about the coming wave.
+      const threat = !(lesson && !game.wave) && SiegeAdvice.threat(run)
       briefed = threat && { title: 'Wave ' + number + '. ' + wave.name, threat }
       const special = number === Forces.flyover.wave || !threat
       const [title, text, art] = lesson || ['Wave ' + number + '. ' + wave.name, special ? wave.text : '']
@@ -1495,7 +1497,7 @@ const SiegeScreen = (() => {
     board.onpointerdown = event => {
       if (!event.isPrimary || event.button) return
       dragged = false
-      press = event
+      press = landed = event
     }
     board.onpointermove = event => {
       if (press?.pointerId !== event.pointerId || ended() || arming) return
@@ -1518,12 +1520,19 @@ const SiegeScreen = (() => {
     board.onpointercancel = board.onlostpointercapture = event => {
       if (press?.pointerId === event.pointerId && (event.type === 'pointercancel' || event.target === board)) release()
     }
+    // Touch browsers pull a tap on open ground to the nearest button. Where the finger landed says what was meant.
+    function onSite(site, { detail }) {
+      if (!detail || !landed) return true
+      const { x, y, width } = site.getBoundingClientRect()
+      return Math.hypot(landed.clientX - x - width / 2, landed.clientY - y - width / 2) <= width / 2 + 4
+    }
+
     board.onclick = event => {
       if (dragged && event.detail) return
       const site = event.target.closest('.siege-pad')
-      if (site) return tapSite(Number(site.dataset.pad))
+      if (site && onSite(site, event)) return tapSite(Number(site.dataset.pad))
       if (ended()) return
-      const { x, y } = spot(event)
+      const { x, y } = spot(site ? landed : event)
       const { run } = session
       if (run.ufo?.status === 'flying' && Math.hypot(x - run.ufo.x, y - run.ufo.y) < 70) return intercept()
       if (pointed && Math.hypot(x - pointed.x, y - pointed.y) < 60) return walkToBeacon(run)
