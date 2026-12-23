@@ -46,12 +46,13 @@ const Siege = (() => {
 
   function create(mode = 'standard', seed = Math.floor(Math.random() * 2 ** 32)) {
     const [x, y] = post
+    const game = engine(mode).newGame('vega')
     const run = {
-      mode, seed: seed >>> 0, game: engine(mode).newGame('vega'),
+      mode, seed: seed >>> 0, game,
       hero: { x, y, target: null, cooldown: 0 }, rank: 0, merit: 0, skills: [],
       frame: 0, paused: false, queued: false,
       ufo: null, intercept: false, salvage: 0, contract: false, contracts: 0,
-      nuked: false, nuking: false, spent: 0, retries: 0, tally: []
+      nuked: false, nuking: false, spent: 0, retries: 0, tally: game.towers.map(() => null)
     }
     Officer.arm(run, kit(run))
     return run

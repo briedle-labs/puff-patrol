@@ -825,6 +825,13 @@ test('the tally counts real damage and kills without touching the fight', () => 
   assert.ok(run.tally.every(row => row === null))
 })
 
+test('every site has an empty tally before the first wave', () => {
+  const run = Siege.create('standard', 1)
+  assert.deepEqual([...run.tally], pads.map(() => null))
+  accept(run, build(2))
+  assert.deepEqual([...run.tally], pads.map(() => null))
+})
+
 test('a squad built on a sold site starts its own tally', () => {
   const run = before(3)
   accept(run, build(2), far, { kind: 'start' })
