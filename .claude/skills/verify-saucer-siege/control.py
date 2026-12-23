@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from playwright.sync_api import JSHandle, Page, expect, sync_playwright
+from playwright.sync_api import JSHandle, Page, TimeoutError, expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[3]
 LIVE = "https://briedle-labs.github.io/saucer-siege/"
@@ -1419,6 +1419,8 @@ def walk(page: Page, x: int, y: int) -> None:
     box = board.bounding_box()
     log("tap-ground", x=x, y=y)
     board.tap(position=dict(x=box["width"]*x/900, y=box["height"]*y/576))
+    # Touch browsers pull a near miss onto the closest button, which would open a squad instead.
+    expect(page.locator(".siege-pad[aria-pressed=true]")).to_have_count(0)
 
 
 def merge(page: Page, pad: int, partner: int) -> bool:
@@ -1478,9 +1480,9 @@ def nuke(page: Page) -> None:
 def win_standard(page: Page) -> None:
     go = page.locator(GO)
     # The rift opens on the top stretch at wave 6, so squads behind it come before the last front upgrades.
-    orders = [(1,"Infantry"), (1,"Science"), (0,"Infantry"), (0,"Gunner"), (5,"Infantry"), (5,"Marksman"), (6,"Infantry"), (6,"Marksman"),
-              "merge", (8,"Infantry"), (8,"Gunner"), (2,"Mortar"), (1,"Tesla"), (6,"Infantry"), (6,"Demolition"), (8,"MG Nest"),
-              (6,"Mortar"), (0,"Minigun")]
+    orders = [(1,"Infantry"), (1,"Science"), (0,"Infantry"), (0,"Gunner"), (5,"Infantry"), (5,"Marksman"), (8,"Infantry"), (8,"Gunner"),
+              (6,"Infantry"), (6,"Marksman"), "merge", (2,"Mortar"), (6,"Infantry"), (6,"Demolition"), (8,"MG Nest"), (6,"Mortar"),
+              (1,"Tesla"), (0,"Minigun")]
     choices = ["Signals", "Rally point"]
     # Each campaign offers its own three upgrades.
     upgrades = page.locator('.siege-decision:has(h2:text-is("Claim one alien upgrade")) .siege-card')
@@ -1488,6 +1490,8 @@ def win_standard(page: Page) -> None:
     rebuild = page.locator(".siege-rebuild .siege-card:not([aria-disabled])")
     bosses = {5:"Shield Captain", 10:"Rift Titan"}
     power = page.locator(".siege-power")
+    strike = page.locator('.siege-beacon[data-kind="strike"] b')
+    front, rear = (200, 270), (560, 220)
     signed = freed = False
     tap(page, ".siege-pace")
     tap(page, ".siege-pace")
@@ -1512,9 +1516,6 @@ def win_standard(page: Page) -> None:
         if page.locator(".siege-close").is_visible():
             tap(page, ".siege-close")
         expect(page.locator(".siege-brief")).to_be_visible()
-        if wave >= 6:
-            # From here the hero stands behind the rift, where the front squads can't reach.
-            walk(page, 600, 200)
         if wave == 5:
             expect(page.locator(".siege-forecast")).to_contain_text("the rift opens")
         if not signed and contract.count():
@@ -1528,6 +1529,8 @@ def win_standard(page: Page) -> None:
             # From here no squad is guarded and every front squad is under two seconds' walk away.
             walk(page, 340, 340)
             tap(page, ".siege-pace")
+        else:
+            walk(page, *front)
         tap(page, GO)
         expect(go).to_have_attribute("data-step", "running")
         if wave == 5:
@@ -1536,6 +1539,7 @@ def win_standard(page: Page) -> None:
                 freed = free_pinned(page)
                 page.wait_for_timeout(40)
             assert freed, "the hero freed no squad"
+            walk(page, *front)
             tap(page, ".siege-pace")
             tap(page, ".siege-pace")
         if wave == 6:
@@ -1551,8 +1555,11 @@ def win_standard(page: Page) -> None:
             capture(page, "alien-tech")
             upgrades.first.tap()
             expect(go).to_have_attribute("data-step", "running")
-        if wave == 9:
-            page.wait_for_timeout(5000)
+        # A parked hero lets the Titan stroll past. Each trip lasts about nine game seconds at 3×.
+        trips = [rear, front, rear] if wave >= 6 else []
+        moved = time.monotonic()
+        if wave == 8:
+            page.wait_for_timeout(4000)
             nuke(page)
         if wave in bosses:
             expect(page.locator(".siege-threat b")).to_have_text(bosses[wave], timeout=30000)
@@ -1560,7 +1567,16 @@ def win_standard(page: Page) -> None:
         deadline = time.monotonic() + 90
         while go.get_attribute("data-step") == "running" and time.monotonic() < deadline:
             if power.get_attribute("data-state") in ("ready", "breaker"):
-                power.tap()
+                try:
+                    power.tap(timeout=700)
+                except TimeoutError:
+                    log("wave-ended-first")
+            elif strike.is_visible():
+                spot = page.locator(".siege-beacon").evaluate("node => [parseFloat(node.style.left) * 9, parseFloat(node.style.top) * 5.76]")
+                walk(page, *map(int, spot))
+            elif trips and time.monotonic() - moved > 3:
+                walk(page, *trips.pop(0))
+                moved = time.monotonic()
             page.wait_for_timeout(60)
         expect(go).to_have_attribute("data-step", "won" if wave == 10 else "ready")
         log("wave-cleared", wave=wave, hud=page.locator(".siege-hud").inner_text().splitlines())
