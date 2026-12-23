@@ -16,7 +16,7 @@ Lead one soldier from Private to General, train your squads and hold Vega Rift f
 4. Beat the Shield Captain on wave five to unlock advanced weapons and **one nuke**. The first tap shows the two squads it would cost you. The second tap fires it. From wave six some ships arrive through a **rift** behind your front squads.
 5. Earn alien upgrades by clearing a **contract**, which adds ships to a wave, or by shooting down the research ship on wave seven. Then face the Rift Titan on wave ten and see which of five medals you earned.
 
-If the base falls, you see what got through and one thing to try. **Retry with my plan** gives you the same setup to adjust. On a keyboard, **N** readies the nuke and **M** forms a platoon. **How to play** lists the rest.
+If the base falls, you see what got through and one thing to try. **Retry with my plan** gives you the same setup to adjust. When shields run low, you can go back up to three waves instead. On a keyboard, **N** readies the nuke and **M** forms a platoon. **How to play** lists the rest.
 
 [Classic](https://briedle-labs.github.io/saucer-siege/?campaign=classic) has three maps with **30 waves each**. Try Vega Rift first. Pick a Cannon, tap a **+** near a bend, then press **Start wave**. The tower fires on its own. Tap it again to upgrade it. The number below it shows its level.
 

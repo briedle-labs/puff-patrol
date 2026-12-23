@@ -56,6 +56,7 @@ uv run --script .agents/skills/verify-saucer-siege/control.py drive checkpoint
 uv run --script .agents/skills/verify-saucer-siege/control.py drive campaign
 uv run --script .agents/skills/verify-saucer-siege/control.py drive experimental
 uv run --script .agents/skills/verify-saucer-siege/control.py drive arrival
+uv run --script .agents/skills/verify-saucer-siege/control.py drive retreat
 uv run --script .agents/skills/verify-saucer-siege/control.py drive sectors
 uv run --script .agents/skills/verify-saucer-siege/control.py drive bloom
 uv run --script .agents/skills/verify-saucer-siege/control.py drive ember

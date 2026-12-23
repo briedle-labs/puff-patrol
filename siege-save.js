@@ -17,6 +17,8 @@ const SiegeSave = (() => {
   const recordSlot = mode => 'xeno-watch:siege-' + mode + '-record:1'
   const within = (v, max = Infinity) => Number.isFinite(v) && v >= 0 && v <= max
 
+  const kept = 3
+
   const tallies = ['retries','contracts','spent']
   const squad = ({ unit, target, platoon }) => platoon ? [unit,target || 'first',1] : target ? [unit,target] : [unit]
 
@@ -103,16 +105,24 @@ const SiegeSave = (() => {
     return { run, start, plan }
   }
 
+  // The starts of the waves before this one, oldest first. A damaged one costs only itself.
+  function recalled(mode, earlier, wave) {
+    if (!Array.isArray(earlier)) return []
+    return earlier.filter(start => start && start.wave < wave && restore(mode,start))
+      .sort((a, b) => a.wave - b.wave).filter((start, i, all) => start.wave !== all[i + 1]?.wave).slice(-kept)
+  }
+
   function parse(mode, text) {
     try {
-      const { start, plan } = JSON.parse(text)
-      return replay(mode,start,Array.isArray(plan) ? plan : [])
+      const { start, plan, earlier, falls } = JSON.parse(text)
+      const state = replay(mode,start,Array.isArray(plan) ? plan : [])
+      return state && { ...state, earlier:recalled(mode,earlier,start.wave), falls:Number.isInteger(falls) && falls > 0 ? falls : 0 }
     } catch { return null }
   }
 
   function fresh(mode, seed) {
     const run = campaign.create(mode,seed)
-    return { run, start:snapshot(run), plan:[] }
+    return { run, start:snapshot(run), plan:[], earlier:[], falls:0 }
   }
 
   function record(mode, storage) {
@@ -140,9 +150,11 @@ const SiegeSave = (() => {
     let state = parse(mode,text) || fresh(mode,seed)
 
     function save() {
-      const { start, plan } = state
+      const { start, plan, earlier, falls } = state
       try {
-        if (start.wave || start.retries || plan.length) storage.setItem(slot(mode),JSON.stringify({ start, plan }))
+        if (start.wave || start.retries || plan.length) {
+          storage.setItem(slot(mode),JSON.stringify({ start, plan, ...(earlier.length && { earlier }), ...(falls && { falls }) }))
+        }
         else storage.removeItem(slot(mode))
         persistent = true
       } catch { persistent = false }
@@ -163,12 +175,13 @@ const SiegeSave = (() => {
       const running = run.game.phase === 'running'
       const events = campaign.step(run)
       if (running && ['ready','won'].includes(run.game.phase)) {
-        state = { run, start:snapshot(run), plan:[] }
+        state = { run, start:snapshot(run), plan:[], earlier:[...state.earlier, state.start].slice(-kept), falls:0 }
         save()
         if (run.game.phase === 'won') celebrate(mode,run,storage)
       }
       if (running && run.game.phase === 'lost') {
         state.start.retries = ++run.retries
+        state.falls++
         save()
       }
       return events
@@ -179,7 +192,18 @@ const SiegeSave = (() => {
       const { start, plan, run:{ game:{ phase } } } = state
       if (phase === 'won') return false
       const retries = start.retries + (phase === 'running' ? 1 : 0)
-      state = replay(mode,{ ...start, retries },keep ? plan : [])
+      state = { ...state, ...replay(mode,{ ...start, retries },keep ? plan : []) }
+      save()
+      return true
+    }
+
+    // Reopens the plan an earlier wave began with. Going back is one retry, and the loss that led here already was one.
+    function back(wave) {
+      const { run:{ game:{ phase } }, earlier } = state
+      const start = phase !== 'won' && earlier.find(start => start.wave === wave - 1)
+      if (!start) return false
+      const retries = state.start.retries + (phase === 'lost' ? 0 : 1)
+      state = { ...replay(mode,{ ...start, retries },[]), earlier:earlier.filter(({ wave }) => wave < start.wave), falls:0 }
       save()
       return true
     }
@@ -190,7 +214,7 @@ const SiegeSave = (() => {
 
     function undo() {
       if (!canUndo()) return false
-      state = replay(mode,state.start,state.plan.slice(0,-1))
+      state = { ...state, ...replay(mode,state.start,state.plan.slice(0,-1)) }
       save()
       return true
     }
@@ -200,7 +224,13 @@ const SiegeSave = (() => {
       save()
     }
 
-    return { order, step, retry, reset, undo, canUndo,
+    // The waves this campaign can return to, with the shields each began with, and how often this one was lost.
+    function past() {
+      const { start, earlier, falls } = state
+      return { shields:start.lives, falls, waves:earlier.map(({ wave, lives }) => ({ wave:wave + 1, shields:lives })) }
+    }
+
+    return { order, step, retry, back, past, reset, undo, canUndo,
       get run() { return state.run }, get persistent() { return persistent } }
   }
 

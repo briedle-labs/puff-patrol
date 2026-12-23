@@ -109,3 +109,13 @@ test('Rebuilding follows the training a squad came from', () => {
   assert.deepEqual(Advice.lineage('mortar'), ['infantry', 'demolition', 'mortar'])
   assert.deepEqual(Advice.lineage('infantry'), ['infantry'])
 })
+
+test('The way back undoes the costly wave and leads only when carrying on is the worse bet', () => {
+  const waves = [{ wave: 5, shields: 20 }, { wave: 6, shields: 18 }, { wave: 7, shields: 8 }]
+  assert.deepEqual(Advice.wayBack({ shields: 5, falls: 1, waves }, 20), { wave: 6, shields: 18, lead: true })
+  assert.deepEqual(Advice.wayBack({ shields: 12, falls: 1, waves }, 20), { wave: 6, shields: 18, lead: false })
+  assert.equal(Advice.wayBack({ shields: 12, falls: 2, waves }, 20).lead, true)
+  assert.equal(Advice.wayBack({ shields: 20, falls: 1, waves }, 20), null)
+  assert.deepEqual(Advice.wayBack({ shields: 20, falls: 2, waves: waves.slice(0, 2) }, 20), { wave: 6, shields: 18, lead: true })
+  assert.equal(Advice.wayBack({ shields: 3, falls: 3, waves: [] }, 20), null)
+})

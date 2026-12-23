@@ -195,6 +195,7 @@ const SiegeScreen = (() => {
     let ruins = []
     let rescue = null
     let warned = false
+    let briefed = null
     let quietSince = 0
     let pins = recallPins()
     let resumeAfterMenu = false
@@ -510,7 +511,7 @@ const SiegeScreen = (() => {
 
     function renew(text) {
       select(null)
-      preview = arming = rescue = null
+      preview = arming = rescue = briefed = null
       choosing = false
       leaks = new Map()
       losses = []
@@ -525,6 +526,12 @@ const SiegeScreen = (() => {
       if (!session.retry({ keep })) return
       const wave = upcoming(session.run.game)
       renew(keep ? 'Your wave ' + wave + ' plan is back. Change anything' : 'Wave ' + wave + ' again, with your credits back')
+    }
+
+    const wayBack = () => SiegeAdvice.wayBack(session.past(), rules.lives)
+
+    function goBack(wave) {
+      if (session.back(wave)) renew('Back at wave ' + wave + ' with ' + plural(session.run.game.lives, 'shield'))
     }
 
     function restart() {
@@ -591,6 +598,7 @@ const SiegeScreen = (() => {
       const row = el('div', 'siege-army')
       row.setAttribute('role', 'group')
       row.setAttribute('aria-label', 'Your squads')
+      row.toggleAttribute('data-crowded', towers.filter(Boolean).length > 3)
       if (!towers.every(Boolean)) {
         const { cost } = Forces.units[recruit]
         const enlist = button('siege-enlist', () => train(openSite(session.run), recruit), SiegeArt.icon(recruit),
@@ -601,13 +609,17 @@ const SiegeScreen = (() => {
       for (const [pad, tower] of towers.entries()) {
         if (!tower) continue
         const part = el('span')
-        const chip = button('siege-chip', () => select(pad), portrait(tower), el('span', 'siege-worth', part))
+        const deeds = el('small')
+        const chip = button('siege-chip', () => select(pad), portrait(tower),
+          el('b', '', Forces.units[tower.unit].name + (tower.platoon ? ' ×2' : '')), deeds, el('span', 'siege-worth', part))
         chip.title = nameOf(tower)
         bind(run => {
           const rallied = Command.inRing(run, Siege.kit(run), pad)
           const best = Math.max(1, ...run.tally.map(row => row?.damage || 0))
-          fill(part, (record(run, pad)?.damage || 0) / best)
-          mark(chip, 'data-pinned', run.game.towers[pad]?.pin > 0 ? '' : null)
+          const row = record(run, pad), pinned = run.game.towers[pad]?.pin > 0
+          fill(part, (row?.damage || 0) / best)
+          write(deeds, pinned ? 'Pinned' : plural(row?.kills || 0, 'kill'))
+          mark(chip, 'data-pinned', pinned ? '' : null)
           mark(chip, 'aria-label', siteLabel(run, pad, rallied))
           mark(chip, 'data-rallied', rallied ? '' : null)
           mark(chip, 'data-trainable', trainable(run, run.game.towers[pad]) ? '' : null)
@@ -748,11 +760,17 @@ const SiegeScreen = (() => {
       const wave = Forces.waves[number - 1]
       const lesson = coach(run)
       const threat = !lesson && SiegeAdvice.threat(run)
+      briefed = threat && { title: 'Wave ' + number + '. ' + wave.name, threat }
       const special = number === Forces.flyover.wave || !threat
       const [title, text, art] = lesson || ['Wave ' + number + '. ' + wave.name, special ? wave.text : '']
       const section = el('section', 'siege-brief', el('h2', '', ...(art ? [glyph(art)] : []), title), ...(text ? [el('p', '', text)] : []),
         ...(threat ? [threatCard(threat)] : []))
       return section
+    }
+
+    // Tall panels keep the threat where it stood while planning.
+    function reminder({ game }) {
+      return game.phase === 'running' && briefed ? [el('section', 'siege-brief siege-kept', el('h2', '', briefed.title), threatCard(briefed.threat))] : []
     }
 
     function lastWord({ game: { phase } }, row) {
@@ -825,7 +843,7 @@ const SiegeScreen = (() => {
     const ruinKey = run => standing(run).map(ruin => [ruin.pad, replacement(ruin).bought.length])
 
     function orders(run) {
-      return [army(run), ...repairs(run), ...decisions(run), heroCard(run), ...owned(run)]
+      return [rail(run), army(run), ...repairs(run), ...decisions(run), heroCard(run), ...reminder(run), ...owned(run)]
     }
 
     const views = {
@@ -841,11 +859,11 @@ const SiegeScreen = (() => {
         draw: orders
       },
       battle: {
-        key: run => [run.rank, Siege.choices(run), run.salvage, armyKey(run), ruinKey(run), lesson(run)],
+        key: run => [run.rank, Siege.choices(run), run.salvage, armyKey(run), ruinKey(run), lesson(run), run.game.tech],
         draw(run) {
           const [title, text, art] = lesson(run) ? coach(run) : []
-          return [army(run), ...repairs(run), ...prompts(run),
-            ...(title ? [el('section', 'siege-brief', el('h2', '', glyph(art), title), el('p', '', text))] : []), heroCard(run)]
+          return [rail(run), army(run), ...repairs(run), ...prompts(run),
+            ...(title ? [el('section', 'siege-brief', el('h2', '', glyph(art), title), el('p', '', text))] : []), heroCard(run), ...reminder(run), ...owned(run)]
         }
       },
       nuke: {
@@ -1115,7 +1133,9 @@ const SiegeScreen = (() => {
     const nukeText = el('b')
     const bomb = button('siege-nuke', armNuke, glyph('nuke'), nukeText)
     const again = button('siege-again', () => retry(false), 'Plan again')
-    at('actions').append(pace, again, go, back, power, bomb)
+    let detour = null
+    const homeward = button('siege-back', () => goBack(detour.wave))
+    at('actions').append(pace, again, go, back, power, bomb, homeward)
 
     // One nuke a campaign. It stays quiet until the base is close to falling.
     function showNuke(run) {
@@ -1160,7 +1180,11 @@ const SiegeScreen = (() => {
       write(goNote, now === 'ready' ? 'wave ' + upcoming(run.game) : '')
       go.disabled = settling()
       again.hidden = now !== 'lost'
-      again.disabled = settling()
+      detour = now === 'lost' ? wayBack() : null
+      homeward.hidden = !detour
+      if (detour) write(homeward, 'Go back to wave ' + detour.wave + ' with ' + plural(detour.shields, 'shield'))
+      mark(at('actions'), 'data-detour', detour ? detour.lead ? 'lead' : 'offer' : null)
+      homeward.disabled = again.disabled = settling()
       mark(go, 'data-suggest', now === 'ready' && !run.game.wave && Siege.rallied(run).length && !lesson(run) ? '' : null)
       mark(go, 'data-early', now === 'ready' && !run.game.towers.some(Boolean) && run.game.gold >= Forces.units[recruit].cost ? '' : null)
       back.hidden = now !== 'ready'
@@ -1575,6 +1599,8 @@ const SiegeScreen = (() => {
           return link('', id, 'Play ' + Forces.modes[id].name, el('small', '', saved ? saved.won ? 'Won' : 'On wave ' + saved.wave : 'New campaign'))
         })
         const best = SiegeSave.record(mode, storage)
+        const way = game.phase === 'running' ? null : wayBack()
+        const earlier = way ? [button('', () => openMenu('back', way), 'Go back to wave ' + way.wave, el('small', '', 'with ' + plural(way.shields, 'shield')))] : []
         const back = el('a', 'button siege-home', 'Back to my campaign')
         back.href = home
         return [
@@ -1583,7 +1609,7 @@ const SiegeScreen = (() => {
             : session.persistent ? 'Your progress saves on this device after every plan and every wave.' : 'Saving is unavailable here. Keep this tab open.'),
           ...(best.shields && !visiting ? [el('p', 'siege-bests', 'Best win: ' + best.shields + ' of ' + rules.lives + ' shields'),
             medals(id => best.medals.includes(id) ? 'earned' : 'open')] : []),
-          el('div', 'siege-list', keepPlaying(), ...(visiting ? [back] : []), again, button('', () => openMenu('help'), 'How to play'), sound, music,
+          el('div', 'siege-list', keepPlaying(), ...(visiting ? [back] : []), again, ...earlier, button('', () => openMenu('help'), 'How to play'), sound, music,
             button('', () => openMenu('share'), 'Share'), button('', () => openMenu('feedback'), 'Tell the makers'),
             button('', () => openMenu('restart'), 'Restart'),
             ...others, link('', 'classic', 'Play Classic', el('small', '', RULES.waves.length + ' waves')))
@@ -1647,6 +1673,15 @@ const SiegeScreen = (() => {
         show()
         return [menuTitle('Tell the makers'), el('p', '', 'Send it to whoever shared the game with you. The link opens your run.'),
           verdicts(verdict, pick), words, slot, el('div', 'siege-list', keepPlaying())]
+      },
+      back({ wave, shields }) {
+        const here = upcoming(session.run.game)
+        return [
+          menuTitle('Go back to wave ' + wave + '?'),
+          el('p', '', 'You get the squads, credits and ' + plural(shields, 'shield') + ' you had then. ' +
+            (here - wave > 1 ? 'Waves ' + wave + (here - wave > 2 ? ' to ' : ' and ') + (here - 1) + ' start' : 'Wave ' + wave + ' starts') + ' over. It counts as one retry.'),
+          el('div', 'siege-list', keepPlaying(), button('siege-danger', () => closeMenu(() => goBack(wave)), 'Go back to wave ' + wave))
+        ]
       },
       restart() {
         const won = session.run.game.phase === 'won'

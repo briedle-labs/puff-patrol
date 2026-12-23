@@ -99,3 +99,10 @@ test('a result reads like something a friend would send', () => {
     'I held Vega Rift on Veteran with all 20 shields and 1 medal. Your turn.\n' + url)
   assert.equal(boast({ won:false, shields:0, wave:7 }),'I made it to wave 7 of 10 at Vega Rift. Can you get further?')
 })
+
+test('the way back to earlier waves never travels, so links stay as short as before', () => {
+  const plain = { start:{ wave:6, gold:90, seed:7 }, plan:[{ kind:'build', pad:3 }] }
+  const text = JSON.stringify({ ...plain, earlier:[plain.start,plain.start,plain.start], falls:2 })
+  assert.equal(SiegeShare.link('standard',text),SiegeShare.link('standard',JSON.stringify(plain)))
+  assert.equal(SiegeShare.read(new URL(SiegeShare.link('standard',text)).hash),JSON.stringify(plain))
+})
