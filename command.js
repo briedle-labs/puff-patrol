@@ -94,19 +94,19 @@ const Command = (() => {
     return run.plan.skills.length < unlocked(run.rank) && !over(run) ? run.plan.skills.length : null
   }
 
-  function outfit(rank, picks) {
+  function outfit(rank, picks, numbers = skills) {
     const base = Object.assign({}, ...ranks.slice(0, rank + 1))
     const [doctrine, rally] = picks
     const marksman = doctrine === 'marksman', signals = doctrine === 'signals'
-    const ring = base.ring + (signals ? skills.signals.ring : 0)
+    const ring = base.ring + (signals ? numbers.signals.ring : 0)
     return {
       ring,
-      damage: base.damage * (marksman ? skills.marksman.damage : 1),
-      interval: soldier.interval * (marksman ? skills.marksman.interval : 1),
+      damage: base.damage * (marksman ? numbers.marksman.damage : 1),
+      interval: soldier.interval * (marksman ? numbers.marksman.interval : 1),
       pierces: marksman,
       speed: soldier.speed * base.speed,
-      local: base.rally + (signals ? skills.signals.rally : 0) + (rally === 'point' ? skills.point.rally : 0),
-      global: rally === 'order' ? skills.order.order : 1,
+      local: base.rally + (signals ? numbers.signals.rally : 0) + (rally === 'point' ? numbers.point.rally : 0),
+      global: rally === 'order' ? numbers.order.order : 1,
       battalion: rally === 'order',
       strike: base.strike && { ...base.strike, radius: base.strike.radius || ring }
     }

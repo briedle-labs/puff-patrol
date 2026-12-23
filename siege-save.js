@@ -7,24 +7,47 @@ const SiegeSave = (() => {
   const counters = ['wave','gold','lives','pops','charge','strikes','totalDamage','waveDamage','bestShot','waveBest']
   const planning = {
     build:['pad'], upgrade:['pad','id'], sell:['pad'], aim:['pad','id'],
-    move:['x','y'], skill:['id'], tech:['id']
+    move:['x','y'], skill:['id'], tech:['id'], merge:['pad','from'], contract:[]
   }
 
+  // Saves from before seeds existed. This one offers the three upgrades they could already choose.
+  const legacySeed = 113
+
   const slot = mode => 'xeno-watch:siege-' + mode + ':1'
+  const recordSlot = mode => 'xeno-watch:siege-' + mode + '-record:1'
   const within = (v, max = Infinity) => Number.isFinite(v) && v >= 0 && v <= max
 
-  function snapshot({ game, hero, rank, merit, skills, salvage }) {
+  const tallies = ['retries','contracts','spent']
+  const squad = ({ unit, target, platoon }) => platoon ? [unit,target || 'first',1] : target ? [unit,target] : [unit]
+
+  function snapshot(run) {
+    const { game, hero, rank, merit, skills, salvage, nuked, seed } = run
     const start = {
       rank, merit, skills:[...skills], hero:[hero.x,hero.y],
-      salvage:salvage || game.tech[0] || null,
-      towers:game.towers.map(t => t && (t.target ? [t.unit,t.target] : [t.unit]))
+      salvage, tech:[...game.tech],
+      towers:game.towers.map(t => t && squad(t))
     }
     for (const key of counters) start[key] = game[key]
-    return start
+    for (const key of tallies) start[key] = run[key]
+    return Object.assign(start,{ nuked, seed })
+  }
+
+  // Before contracts, salvage was true while unclaimed, then the one id claimed.
+  function salvaged({ salvage, tech, wave }) {
+    if (salvage === true || typeof salvage === 'string') {
+      if (wave < forces.flyover.wave) return null
+      ;[salvage, tech] = salvage === true ? [1,[]] : [0,[salvage]]
+    }
+    salvage ??= 0
+    tech ??= []
+    const known = Array.isArray(tech) && new Set(tech).size === tech.length &&
+      tech.every(id => typeof id === 'string' && Object.hasOwn(forces.salvage,id))
+    return known && Number.isInteger(salvage) && within(salvage,Object.keys(forces.salvage).length - tech.length) ? { salvage, tech } : null
   }
 
   function restore(mode, start) {
-    const run = campaign.create(mode)
+    const seed = Number.isInteger(start?.seed) ? start.seed : legacySeed
+    const run = campaign.create(mode,seed)
     const { game, hero } = run
     if (!start || !counters.every(key => within(start[key])) || !within(start.merit) ||
         !Number.isInteger(start.wave) || start.wave > forces.waves.length ||
@@ -37,19 +60,20 @@ const SiegeSave = (() => {
     run.merit = start.merit
     ;[hero.x, hero.y] = start.hero
     if (!start.skills.every(id => campaign.order(run,{ kind:'skill', id }))) return null
-    if (start.salvage) {
-      if (start.wave < forces.flyover.wave) return null
-      run.salvage = true
-      if (start.salvage !== true && !campaign.order(run,{ kind:'tech', id:start.salvage })) return null
-    }
+    const loot = salvaged(start)
+    if (!loot) return null
+    run.salvage = loot.salvage
+    game.tech = [...loot.tech]
+    for (const key of tallies) if (within(start[key])) run[key] = start[key]
+    run.nuked = start.nuked === true
     const advanced = campaign.engine(mode).unlocked(game,forces.rules(mode).upgrades.evolveAfter)
     for (const [pad, saved] of start.towers.entries()) {
       if (saved === null) continue
-      const [unit, target] = Array.isArray(saved) ? saved : []
+      const [unit, target, platoon] = Array.isArray(saved) ? saved : []
       if (typeof unit !== 'string' || !Object.hasOwn(forces.units,unit)) return null
       const { type, level } = forces.units[unit]
-      if (level === 3 && !advanced) return null
-      game.towers[pad] = { unit, type, level, cooldown:0 }
+      if (level === 3 && !advanced || platoon && level !== forces.platoon.level) return null
+      game.towers[pad] = { unit, type, level, cooldown:0, ...(platoon && { platoon:true }) }
       if (target !== undefined && !campaign.order(run,{ kind:'aim', pad, id:target })) return null
     }
     arm(run,campaign.kit(run))
@@ -62,7 +86,7 @@ const SiegeSave = (() => {
     return Object.fromEntries(['kind',...planning[action.kind]].map(field => [field,action[field]]))
   }
 
-  function record(plan, action) {
+  function jot(plan, action) {
     if (action.kind === 'move' && plan.at(-1)?.kind === 'move') plan[plan.length - 1] = action
     else plan.push(action)
   }
@@ -74,7 +98,7 @@ const SiegeSave = (() => {
     const plan = []
     for (const raw of orders) {
       const action = planned(raw)
-      if (action && campaign.order(run,action)) record(plan,action)
+      if (action && campaign.order(run,action)) jot(plan,action)
     }
     return { run, start, plan }
   }
@@ -86,22 +110,39 @@ const SiegeSave = (() => {
     } catch { return null }
   }
 
-  function fresh(mode) {
-    const run = campaign.create(mode)
+  function fresh(mode, seed) {
+    const run = campaign.create(mode,seed)
     return { run, start:snapshot(run), plan:[] }
   }
 
-  function open(mode, storage) {
+  function record(mode, storage) {
+    try {
+      const { shields, medals } = JSON.parse(storage.getItem(recordSlot(mode)))
+      const known = Object.keys(forces.medals).filter(id => medals.includes(id))
+      if (Number.isInteger(shields) && shields > 0) return { shields, medals:known }
+    } catch {}
+    return { shields:0, medals:[] }
+  }
+
+  function celebrate(mode, run, storage) {
+    const best = record(mode,storage)
+    const earned = campaign.medals(run).filter(({ state }) => state === 'earned').map(({ id }) => id)
+    const shields = Math.max(best.shields,run.game.lives)
+    const medals = Object.keys(forces.medals).filter(id => best.medals.includes(id) || earned.includes(id))
+    try { storage.setItem(recordSlot(mode),JSON.stringify({ shields, medals })) } catch {}
+  }
+
+  function open(mode, storage, seed) {
     let text = null
     let persistent = true
     try { text = storage.getItem(slot(mode)) }
     catch { persistent = false }
-    let state = parse(mode,text) || fresh(mode)
+    let state = parse(mode,text) || fresh(mode,seed)
 
     function save() {
       const { start, plan } = state
       try {
-        if (start.wave || plan.length) storage.setItem(slot(mode),JSON.stringify({ start, plan }))
+        if (start.wave || start.retries || plan.length) storage.setItem(slot(mode),JSON.stringify({ start, plan }))
         else storage.removeItem(slot(mode))
         persistent = true
       } catch { persistent = false }
@@ -111,7 +152,7 @@ const SiegeSave = (() => {
       const edit = state.run.game.phase === 'ready' && planned(action)
       if (!campaign.order(state.run,action)) return false
       if (edit) {
-        record(state.plan,edit)
+        jot(state.plan,edit)
         save()
       }
       return true
@@ -124,13 +165,17 @@ const SiegeSave = (() => {
       if (running && ['ready','won'].includes(run.game.phase)) {
         state = { run, start:snapshot(run), plan:[] }
         save()
+        if (run.game.phase === 'won') celebrate(mode,run,storage)
       }
       return events
     }
 
-    function retry() {
-      if (state.run.game.phase === 'won') return false
-      state = replay(mode,state.start,[])
+    // Clearing a plan before launch retries nothing.
+    function retry({ keep = false } = {}) {
+      const { start, plan, run:{ game:{ phase } } } = state
+      if (phase === 'won') return false
+      const retries = start.retries + (phase === 'ready' ? 0 : 1)
+      state = replay(mode,{ ...start, retries },keep ? plan : [])
       save()
       return true
     }
@@ -146,8 +191,8 @@ const SiegeSave = (() => {
       return true
     }
 
-    function reset() {
-      state = fresh(mode)
+    function reset(seed) {
+      state = fresh(mode,seed)
       save()
     }
 
@@ -162,7 +207,7 @@ const SiegeSave = (() => {
     return { wave:won ? game.wave : game.wave + 1, won }
   }
 
-  return { open, summary }
+  return { open, summary, record }
 })()
 
 if (typeof module !== 'undefined') module.exports = SiegeSave

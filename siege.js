@@ -12,7 +12,7 @@ const Siege = (() => {
 
   const campaigns = Object.fromEntries(Object.keys(forces.modes).map(mode => {
     const rules = forces.rules(mode)
-    return [mode, { engine: Engine.withRules(rules), advancedAfter: rules.upgrades.evolveAfter }]
+    return [mode, { engine: Engine.withRules(rules), rules, advancedAfter: rules.upgrades.evolveAfter }]
   }))
 
   function campaign(mode) {
@@ -24,20 +24,45 @@ const Siege = (() => {
     return campaign(mode).engine
   }
 
-  function create(mode = 'standard') {
+  // Mulberry32. The same seed and salt always give the same roll.
+  function roll(seed, salt) {
+    let t = seed + Math.imul(salt, 0x6D2B79F5) | 0
+    t = Math.imul(t ^ t >>> 15, t | 1)
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61)
+    return ((t ^ t >>> 14) >>> 0) / 2 ** 32
+  }
+
+  function draw(seed, salt, items, count) {
+    const left = [...items]
+    return Array.from({ length: count }, (_, i) => left.splice(Math.floor(roll(seed, salt * 31 + i) * left.length), 1)[0])
+  }
+
+  function contractsOf(seed) {
+    const { draws, early, late } = forces.contracts
+    const waves = draws.flatMap(({ waves, count }, i) => draw(seed, i + 1, waves, count))
+    const offers = [...draw(seed, 3, early, 1), ...draw(seed, 4, late, 2)]
+    return new Map(waves.map((wave, i) => [wave, offers[i]]))
+  }
+
+  function create(mode = 'standard', seed = Math.floor(Math.random() * 2 ** 32)) {
     const [x, y] = post
     const run = {
-      mode, game: engine(mode).newGame('vega'),
+      mode, seed: seed >>> 0, game: engine(mode).newGame('vega'),
       hero: { x, y, target: null, cooldown: 0 }, rank: 0, merit: 0, skills: [],
       frame: 0, paused: false, queued: false,
-      ufo: null, intercept: false, salvage: false
+      ufo: null, intercept: false, salvage: 0, contract: false, contracts: 0,
+      nuked: false, nuking: false, spent: 0, retries: 0, tally: []
     }
     Officer.arm(run, kit(run))
     return run
   }
 
   function kit(run) {
-    return Officer.outfit(run.rank, run.skills)
+    return outfit(run, run.skills)
+  }
+
+  function outfit({ rank }, skills) {
+    return Officer.outfit(rank, skills, forces.skills)
   }
 
   function rallied(run) {
@@ -58,6 +83,62 @@ const Siege = (() => {
     return !!strike && !run.queued && engine(run.mode).strikeCount({ ...run.game, weapon: strike }, run.hero) > 0
   }
 
+  function upcoming({ game: { phase, wave } }) {
+    return phase === 'ready' ? wave + 1 : wave
+  }
+
+  function rift(run) {
+    const { mode, game } = run
+    if (upcoming(run) < forces.rift.announce) return null
+    const { locate, fleet } = engine(mode)
+    return { ...locate(game, forces.rift.at), open: game.phase === 'running' && fleet(game, game.wave).some(group => group.at) }
+  }
+
+  function contract(run) {
+    const offer = run.game.phase === 'ready' && contractsOf(run.seed).get(upcoming(run))
+    return offer ? structuredClone(offer) : null
+  }
+
+  function salvageChoices({ seed, salvage, game: { tech } }) {
+    if (!salvage) return []
+    const left = Object.keys(forces.salvage).filter(id => !tech.includes(id))
+    return draw(seed, 10 + tech.length, left, Math.min(3, left.length))
+  }
+
+  function canNuke(run) {
+    const { mode, game, nuked } = run
+    return !nuked && game.phase === 'running' && game.enemies.length > 0 && engine(mode).unlocked(game, forces.nuke.after)
+  }
+
+  function doomed({ mode, game }) {
+    const [lead] = game.enemies
+    if (!lead) return []
+    const { pads } = engine(mode).sector(game)
+    const gap = pad => Math.hypot(pads[pad][0] - lead.x, pads[pad][1] - lead.y)
+    return pads.map((_, pad) => pad).filter(pad => game.towers[pad]).sort((a, b) => gap(a) - gap(b)).slice(0, forces.nuke.squads)
+  }
+
+  function partners({ mode, game }, pad) {
+    const { reach, level } = forces.platoon
+    const squad = game.towers[pad]
+    if (game.phase !== 'ready' || squad?.level !== level || squad.platoon) return []
+    const { pads } = engine(mode).sector(game)
+    const [x, y] = pads[pad]
+    return pads.flatMap(([px, py], from) => {
+      const other = game.towers[from]
+      return from !== pad && other?.unit === squad.unit && !other.platoon && Math.hypot(px - x, py - y) <= reach ? [from] : []
+    })
+  }
+
+  function medals(run) {
+    const { game, retries, spent, nuked, contracts } = run
+    const cleared = game.phase === 'running' || game.phase === 'lost' ? game.wave - 1 : game.wave
+    const missed = [...contractsOf(run.seed).keys()].filter(wave => wave <= cleared).length > contracts
+    const lost = { flawless: game.totalDamage > 0, first: retries > 0, lean: spent > forces.medals.lean.spend, book: nuked, volunteer: missed }
+    return Object.entries(forces.medals).map(([id, { name, text }]) =>
+      ({ id, name, text, state: lost[id] ? 'lost' : game.phase === 'won' ? 'earned' : 'open' }))
+  }
+
   function airborne({ ufo }) {
     return ufo?.status === 'incoming' || ufo?.status === 'flying'
   }
@@ -65,30 +146,40 @@ const Siege = (() => {
   function canReachUfo({ mode, game, ufo }, pad) {
     const tower = game.towers[pad]
     const { activeMinX, activeMaxX } = Raid.config.ufo
-    if (!tower || ufo?.status !== 'flying' || ufo.x < activeMinX || ufo.x > activeMaxX) return false
+    if (!tower || tower.pin > 0 || ufo?.status !== 'flying' || ufo.x < activeMinX || ufo.x > activeMaxX) return false
     const { sector, stats } = engine(mode)
     const [x, y] = sector(game).pads[pad]
     return Math.hypot(ufo.x - x, ufo.y - y) <= stats(tower, game).range + uplink
   }
 
-  function enlist(game, pad, id, tower) {
+  function enlist(run, pad, id, tower) {
+    const { game } = run
     const { cost, type, level } = forces.units[id]
     if (game.gold < cost) return false
     game.gold -= cost
+    run.spent += cost
     game.towers[pad] = { ...tower, unit: id, type, level }
     return true
   }
 
   const orders = {
-    build({ game }, { pad }) {
-      return Number.isInteger(pad) && game.towers[pad] === null && enlist(game, pad, 'infantry', { cooldown: 0 })
+    build(run, { pad }) {
+      return Number.isInteger(pad) && run.game.towers[pad] === null && enlist(run, pad, 'infantry', { cooldown: 0 })
     },
-    upgrade({ mode, game }, { pad, id }) {
+    upgrade(run, { pad, id }) {
+      const { mode, game } = run
       const tower = Number.isInteger(pad) && game.towers[pad]
-      if (!tower || !forces.units[tower.unit].next.includes(id)) return false
+      if (!tower || tower.platoon || !forces.units[tower.unit].next.includes(id)) return false
       const { engine, advancedAfter } = campaign(mode)
       const advanced = !forces.units[id].next.length
-      return (!advanced || engine.unlocked(game, advancedAfter)) && enlist(game, pad, id, tower)
+      return (!advanced || engine.unlocked(game, advancedAfter)) && enlist(run, pad, id, tower)
+    },
+    merge(run, { pad, from }) {
+      const { towers } = run.game
+      if (!Number.isInteger(pad) || !partners(run, pad).includes(from)) return false
+      towers[pad] = { ...towers[pad], platoon: true }
+      towers[from] = null
+      return true
     },
     sell: ({ mode, game }, { pad }) => engine(mode).sell(game, pad),
     aim: ({ mode, game }, { pad, id }) => engine(mode).aim(game, pad, id),
@@ -109,14 +200,22 @@ const Siege = (() => {
     },
     tech(run, { id }) {
       const { mode, game } = run
-      if (!run.salvage || !Object.keys(forces.salvage).includes(id) || !engine(mode).grant(game, id)) return false
-      run.salvage = false
+      if (!salvageChoices(run).includes(id) || !engine(mode).grant(game, id)) return false
+      run.salvage--
+      return true
+    },
+    contract(run) {
+      if (!contract(run)) return false
+      run.contract = !run.contract
       return true
     },
     start(run) {
       const { mode, game } = run
+      const extra = run.contract && contract(run)
       if (!engine(mode).start(game)) return false
       const { wave, hp } = forces.flyover
+      if (extra) reinforce(game, extra.ships)
+      run.tally = game.tally = game.towers.map(() => null)
       run.frame = 0
       run.ufo = game.wave === wave ? { ...Raid.position(0), hp, maxHp: hp, status: 'incoming' } : null
       Officer.arm(run, kit(run))
@@ -132,11 +231,22 @@ const Siege = (() => {
       run.queued = true
       return true
     },
+    nuke(run) {
+      if (!canNuke(run)) return false
+      run.nuked = run.nuking = true
+      return true
+    },
     intercept(run) {
       if (!airborne(run)) return false
       run.intercept = !run.intercept
       return true
     }
+  }
+
+  function reinforce(game, ships) {
+    const late = ships.flatMap(({ type, count }) => Array(count).fill({ type, gap: forces.contracts.gap }))
+    game.queue.splice(Math.ceil(game.queue.length / 2), 0, ...late)
+    game.waveTotal = game.queue.length
   }
 
   function order(run, action) {
@@ -159,25 +269,114 @@ const Siege = (() => {
     return progress < 1 ? [] : [depart(run, 'escaped', 'escape')]
   }
 
+  function detonate(run) {
+    const { mode, game } = run
+    const { enemies } = campaign(mode).rules
+    const [{ x, y }] = game.enemies
+    const pads = doomed(run)
+    const events = [{ kind: 'nuke', x, y, pads }]
+    for (const pad of pads) game.towers[pad] = null
+    game.enemies = game.enemies.filter(ship => {
+      if (enemies[ship.type].barrier) {
+        ship.barrier = 0
+        ship.hp = Math.max(1, ship.hp - Math.round(ship.maxHp * forces.nuke.bossDamage))
+        return true
+      }
+      events.push({ kind: 'pop', type: ship.type, x: ship.x, y: ship.y, nuke: true })
+      return false
+    })
+    return events
+  }
+
+  function pinDown(run, pad, events) {
+    const { mode, game } = run
+    const { engine: { sector }, rules } = campaign(mode)
+    const [x, y] = sector(game).pads[pad]
+    game.towers[pad].pin = rules.pin.hold
+    events.push({ kind: 'pin', pad, x, y })
+  }
+
+  function suppress(run, events) {
+    const { mode, game, hero } = run
+    const { engine: { sector, stats }, rules } = campaign(mode)
+    const { pin } = rules
+    const { towers, wave } = game
+    const { pads } = sector(game)
+    const gap = (pad, { x, y }) => Math.hypot(pads[pad][0] - x, pads[pad][1] - y)
+    const guarded = pad => gap(pad, hero) <= pin.guard
+
+    for (const [pad, tower] of towers.entries()) {
+      if (!tower?.pin) continue
+      tower.pin = Math.max(0, tower.pin - dt)
+      if (tower.pin && !guarded(pad)) continue
+      const [x, y] = pads[pad]
+      events.push({ kind: 'free', pad, x, y, by: tower.pin ? 'hero' : 'time' })
+      delete tower.pin
+    }
+    if (wave < pin.from) return
+
+    const open = pad => towers[pad] && !towers[pad].pin && !guarded(pad)
+    const worth = pad => stats(towers[pad], game).sell
+    const aimedAt = new Set(game.enemies.flatMap(({ aim }) => aim ? [aim.pad] : []))
+    const pick = ship => towers.reduce((best, _, pad) =>
+      open(pad) && !aimedAt.has(pad) && gap(pad, ship) <= pin.range && (best === null || worth(pad) > worth(best)) ? pad : best, null)
+
+    for (const ship of game.enemies) {
+      if (ship.type !== pin.type || ship.distanceAlongPath < rules.safeEntryPixels) continue
+      if (ship.aim) {
+        const { aim } = ship
+        aim.left = Math.max(0, aim.left - dt)
+        if (aim.left && open(aim.pad)) continue
+        if (open(aim.pad)) pinDown(run, aim.pad, events)
+        delete ship.aim
+        ship.rest = pin.rest
+        continue
+      }
+      if (ship.rest > 0) {
+        ship.rest -= dt
+        continue
+      }
+      const pad = pick(ship)
+      if (pad === null) continue
+      ship.aim = { pad, left: pin.aim, total: pin.aim }
+      aimedAt.add(pad)
+      events.push({ kind: 'aiming', pad, x: ship.x, y: ship.y })
+    }
+    if (!pin.barriers) return
+    for (const { kind, x, y } of events.filter(e => e.kind === 'barrier')) {
+      const pad = pick({ x, y })
+      if (pad !== null) pinDown(run, pad, events)
+    }
+  }
+
   function divert(run, pad, shot, events) {
     if (!run.intercept || !canReachUfo(run, pad)) return false
     const { ufo } = run
     const { x, y } = ufo
-    ufo.hp = Math.max(0, ufo.hp - Math.round(shot.damage))
+    const { hp } = ufo
+    ufo.hp = Math.max(0, hp - Math.round(shot.damage))
+    const row = run.tally[pad] ??= { unit: shot.unit, damage: 0, kills: 0 }
+    row.damage += hp - ufo.hp
     events.push({ kind: 'shot', pad, x, y, from: null, radius: shot.splash || shot.chillRadius })
     if (!ufo.hp) {
-      run.salvage = true
+      run.salvage++
       events.push(depart(run, 'down', 'down'))
     }
     return true
   }
 
   function finish(run) {
-    const { game: { phase, wave }, hero } = run
+    const { game: { phase, wave, towers }, hero } = run
     hero.target = null
     hero.cooldown = 0
+    for (const tower of towers) if (tower) delete tower.pin
     const events = airborne(run) ? [depart(run, 'escaped', 'escape')] : []
     if (phase === 'lost') return [...events, { kind: 'lost', wave }]
+    if (run.contract) {
+      run.contracts++
+      run.salvage++
+    }
+    run.contract = false
     events.push({ kind: 'cleared', wave })
     if (phase === 'won') events.push({ kind: 'won' })
     return events
@@ -190,16 +389,22 @@ const Siege = (() => {
     const k = Officer.arm(run, kit(run))
     const events = run.queued ? Officer.barrage(run, k, combat) : []
     run.queued = false
+    if (run.nuking && game.enemies.length) events.push(...detonate(run))
+    run.nuking = false
     Officer.walk(hero, k.speed)
     const { rank } = run
     events.push(...fly(run), ...Officer.battle(run, k, combat, (...fired) => divert(run, ...fired)))
     if (run.rank !== rank) Officer.arm(run, kit(run))
+    if (game.phase === 'running') suppress(run, events)
     run.frame++
     if (game.phase !== 'running') events.push(...finish(run))
     return events
   }
 
-  return { create, engine, kit, rallied, choices, canBarrage, canReachUfo, order, step }
+  return {
+    create, engine, kit, outfit, rallied, choices, canBarrage, canReachUfo, order, step,
+    canNuke, doomed, partners, contract, salvageChoices, medals, rift
+  }
 })()
 
 if (typeof module !== 'undefined') module.exports = Siege

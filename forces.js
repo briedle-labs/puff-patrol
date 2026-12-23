@@ -130,6 +130,9 @@ const Forces = (() => {
     totalCostOf[id] = sum
   }
 
+  // Two identical squads fire as one. The extra eighth pays for the emptied site.
+  const platoon = freeze({ reach: 240, damage: 2.25, level: 2 })
+
   const salvageBonus = freeze({
     splitTargets: 1,
     splitChains: 2,
@@ -138,7 +141,7 @@ const Forces = (() => {
     winterFrostRadius: 90,
     winterExtraRadius: 28,
     winterExtraDuration: 0.6,
-    scopeRange: 30
+    scopeRange: 45
   })
 
   const salvage = freeze({
@@ -152,7 +155,23 @@ const Forces = (() => {
     },
     scope: {
       name: 'Long Sight',
-      text: 'Adds 30 range to every squad so bends and back pads engage earlier.'
+      text: 'Adds 45 range to every squad, so each one covers more of the road.'
+    },
+    shatter: {
+      name: 'Resonance',
+      text: 'Slowed ships take 40% more damage. Pair it with Science, Cryo or Acid squads.'
+    },
+    pierce: {
+      name: 'Phase Rounds',
+      text: 'Every squad ignores armor and hits Bulwarks, Reavers, Gunships and bosses 30% harder.'
+    },
+    drive: {
+      name: 'Overcharge',
+      text: 'Each barrage makes every squad fire twice as fast for 6s.'
+    },
+    repair: {
+      name: 'Repair Drones',
+      text: 'Restores 2 shields now and 2 more after every wave.'
     }
   })
 
@@ -167,17 +186,56 @@ const Forces = (() => {
     }
   })
 
+  // The hero's choices with the campaign's own numbers. Field command keeps the ones in command.js.
+  const skills = freeze({
+    marksman: { tier: 0, name: 'Marksman', text: 'Rifle hits three times as hard, fires twice as fast and pierces armor.', damage: 3, interval: 0.5 },
+    signals: { tier: 0, name: 'Signals', text: 'Widen your ring and make squads inside it fire faster.', ring: 25, rally: 0.3 },
+    point: { tier: 1, name: 'Rally point', text: 'Give squads in your ring a bigger firing speed bonus.', rally: 0.8 },
+    order: { tier: 1, name: 'Battalion order', text: 'Squads outside your ring fire 60% faster. Every squad’s kills earn merit.', order: 1.6 }
+  })
+
+  const medals = freeze({
+    flawless: { name: 'Flawless', text: 'Win without losing a shield.' },
+    first: { name: 'First try', text: 'Win without retrying a wave.' },
+    lean: { name: 'Lean', text: 'Win after spending no more than 700 credits.', spend: 700 },
+    book: { name: 'By the book', text: 'Win without the emergency nuke.' },
+    volunteer: { name: 'Volunteer', text: 'Win after completing all three contracts.' }
+  })
+
+  // The rift opens on the top stretch of the road, this far along it.
+  const rift = freeze({ at: 1120, announce: 5 })
+
+  const nuke = freeze({ after: 5, bossDamage: 0.3, squads: 2 })
+
+  // Each campaign draws one early wave and two late ones.
+  const contracts = freeze({
+    gap: 0.8,
+    draws: [{ waves: [3, 4], count: 1 }, { waves: [6, 8, 9], count: 2 }],
+    early: [
+      { name: 'Smuggler run', text: 'Six Speeders join the wave.', ships: [{ type: 'yellow', count: 6 }] },
+      { name: 'Armored escort', text: 'Three Bulwarks join the wave.', ships: [{ type: 'bulwark', count: 3 }] },
+      { name: 'Stray brood', text: 'Two Carriers join the wave.', ships: [{ type: 'carrier', count: 2 }] }
+    ],
+    late: [
+      { name: 'Reaver hunt', text: 'Three Reavers join the wave.', ships: [{ type: 'reaver', count: 3 }] },
+      { name: 'Blink cell', text: 'Five Blinks join the wave.', ships: [{ type: 'blink', count: 5 }] },
+      { name: 'Siege column', text: 'Four Bulwarks and a Mender join the wave.', ships: [{ type: 'bulwark', count: 4 }, { type: 'mender', count: 1 }] },
+      { name: 'Gunship wing', text: 'Four Gunships join the wave and pin squads.', ships: [{ type: 'green', count: 4 }] },
+      { name: 'Brood convoy', text: 'Four Carriers join the wave.', ships: [{ type: 'carrier', count: 4 }] }
+    ]
+  })
+
   const waves = freeze([
     { name: 'Scout Probe', text: 'Light scouts and a few fighters test the first bend. Deploy infantry and keep your Hero near active squads.' },
     { name: 'Speeder Raid', text: 'Fast raiders slip past slow reloads. Watch which corners give the longest firing window.' },
     { name: 'Armored Column', text: 'Bulwarks soak light hits with thick plating. Check how each specialization handles armor.' },
     { name: 'Brood and Medics', text: 'Carriers split into fast drones while Menders patch nearby hulls. Target priorities matter here.' },
-    { name: 'Shield Captain', text: 'The Captain raises a barrier at half health. Win a training grant and unlock your final upgrades.' },
-    { name: 'Warp Skirmish', text: 'Blinks jump past your first line. Train a squad or cover the next bend.' },
-    { name: 'Research Flyover', text: 'The research ship is optional. Divert fire for alien tech, but watch for Blinks between the Carriers.' },
-    { name: 'Iron Phalanx', text: 'Reavers sprint at half health beside armored ships and Menders. Keep watch on wounded chargers.' },
-    { name: 'Twin Blitz', text: 'Warping flankers, charging Reavers, and drone carriers test your full line before the flagship.' },
-    { name: 'Rift Titan', text: 'The Rift Titan raises two barriers, launches escorts, and ends the run if it breaches.' }
+    { name: 'Shield Captain', text: 'The Captain raises a barrier at half health. Win a training grant, your final upgrades and one emergency nuke.' },
+    { name: 'Warp Skirmish', text: 'The rift opens on the top stretch and Fighters pour out behind your front squads. Blinks jump past them too.' },
+    { name: 'Research Flyover', text: 'The research ship is optional. Divert fire for alien tech, but Speeders come through the rift while your squads look up.' },
+    { name: 'Iron Phalanx', text: 'Gunships come through the rift and pin your best squads. Stand beside one to free it. Reavers sprint at half health.' },
+    { name: 'Twin Blitz', text: 'Blinks and Reavers hit your front line while Carriers open their bays at the rift.' },
+    { name: 'Rift Titan', text: 'The Rift Titan raises two barriers, launches escorts and costs 12 shields if it gets through. Blinks arrive by the rift behind it.' }
   ])
 
   const flyover = freeze({
@@ -199,7 +257,7 @@ const Forces = (() => {
     blink:   { hp: 104,  speed: 112, gold: 7,   lives: 2, jump: 240 },
     reaver:  { hp: 235,  speed: 74,  gold: 10,  lives: 4, rush: 1.75 },
     boss:    { hp: 780,  speed: 64,  gold: 48,  lives: 8, barrier: 210 },
-    titan:   { hp: 2050, speed: 60,  gold: 100, lives: 20, barrier: 400, escort: 'reaver', count: 2, barriers: 2 }
+    titan:   { hp: 2050, speed: 60,  gold: 100, lives: 12, barrier: 400, escort: 'reaver', count: 2, barriers: 2 }
   })
 
   const veteranEnemyDelta = freeze({
@@ -222,12 +280,11 @@ const Forces = (() => {
     [{ type: 'red', count: 6, gap: 0.7 }, { type: 'bulwark', count: 3, gap: 1.7 }, { type: 'green', count: 3, gap: 1.4 }],
     [{ type: 'carrier', count: 3, gap: 1.95 }, { type: 'mender', count: 2, gap: 1.55 }, { type: 'blue', count: 6, gap: 0.9 }, { type: 'carrier', count: 2, gap: 1.75 }],
     [{ type: 'green', count: 2, gap: 1.2 }, { type: 'blue', count: 3, gap: 0.85 }, { type: 'boss', count: 1, gap: 1.2 }, { type: 'green', count: 1, gap: 1.2 }, { type: 'yellow', count: 8, gap: 0.75 }],
-    [{ type: 'bulwark', count: 4, gap: 1.35 }, { type: 'blink', count: 6, gap: 1.05 }, { type: 'mender', count: 2, gap: 1.25 }, { type: 'blink', count: 3, gap: 0.95 }],
-    [{ type: 'green', count: 4, gap: 1.2 }, { type: 'yellow', count: 10, gap: 0.52 }, { type: 'carrier', count: 2, gap: 1.55 },
-      { type: 'reaver', count: 1, gap: 0.5 }, { type: 'blink', count: 2, gap: 0.5 }, { type: 'carrier', count: 2, gap: 1.55 }, { type: 'bulwark', count: 3, gap: 1.3 }],
-    [{ type: 'bulwark', count: 5, gap: 1.2 }, { type: 'mender', count: 3, gap: 1.15 }, { type: 'reaver', count: 4, gap: 1.4 }, { type: 'green', count: 4, gap: 1.05 }],
-    [{ type: 'blink', count: 7, gap: 0.92 }, { type: 'reaver', count: 5, gap: 1.2 }, { type: 'carrier', count: 3, gap: 1.35 }, { type: 'mender', count: 3, gap: 1.1 }],
-    [{ type: 'bulwark', count: 4, gap: 0.95 }, { type: 'titan', count: 1, gap: 1.25 }, { type: 'mender', count: 3, gap: 1.1 }, { type: 'blink', count: 7, gap: 0.82 }, { type: 'yellow', count: 6, gap: 0.65 }]
+    [{ type: 'bulwark', count: 4, gap: 1.35 }, { type: 'blue', count: 4, gap: 1.0, at: rift.at }, { type: 'blink', count: 6, gap: 1.05 }, { type: 'mender', count: 2, gap: 1.25 }, { type: 'blink', count: 3, gap: 0.95 }],
+    [{ type: 'green', count: 4, gap: 1.2 }, { type: 'yellow', count: 5, gap: 0.52 }, { type: 'yellow', count: 5, gap: 0.52, at: rift.at }, { type: 'carrier', count: 2, gap: 1.55 }, { type: 'reaver', count: 1, gap: 0.5 }, { type: 'blink', count: 2, gap: 0.5 }, { type: 'carrier', count: 2, gap: 1.55 }, { type: 'bulwark', count: 3, gap: 1.3 }],
+    [{ type: 'bulwark', count: 5, gap: 1.2 }, { type: 'mender', count: 3, gap: 1.15 }, { type: 'reaver', count: 2, gap: 1.4 }, { type: 'reaver', count: 2, gap: 1.4, at: rift.at }, { type: 'green', count: 4, gap: 1.05, at: rift.at }],
+    [{ type: 'blink', count: 7, gap: 0.92 }, { type: 'reaver', count: 3, gap: 1.2 }, { type: 'reaver', count: 2, gap: 1.2, at: rift.at }, { type: 'carrier', count: 1, gap: 1.35 }, { type: 'carrier', count: 2, gap: 1.35, at: rift.at }, { type: 'mender', count: 3, gap: 1.1 }],
+    [{ type: 'bulwark', count: 4, gap: 0.95 }, { type: 'titan', count: 1, gap: 1.25 }, { type: 'mender', count: 3, gap: 1.1 }, { type: 'blink', count: 4, gap: 0.82 }, { type: 'blink', count: 3, gap: 0.82, at: rift.at }, { type: 'yellow', count: 2, gap: 0.65 }, { type: 'yellow', count: 4, gap: 0.65, at: rift.at }]
   ])
 
   const veteranWaves = freeze([
@@ -236,12 +293,11 @@ const Forces = (() => {
     [{ type: 'red', count: 6, gap: 0.65 }, { type: 'bulwark', count: 3, gap: 1.55 }, { type: 'mender', count: 1, gap: 1.35 }, { type: 'green', count: 3, gap: 1.35 }],
     [{ type: 'carrier', count: 4, gap: 1.7 }, { type: 'mender', count: 2, gap: 1.35 }, { type: 'yellow', count: 6, gap: 0.75 }, { type: 'carrier', count: 2, gap: 1.55 }],
     [{ type: 'green', count: 2, gap: 1.1 }, { type: 'blue', count: 3, gap: 0.8 }, { type: 'boss', count: 1, gap: 1.1 }, { type: 'mender', count: 2, gap: 1.0 }, { type: 'green', count: 2, gap: 1.1 }, { type: 'yellow', count: 8, gap: 0.65 }],
-    [{ type: 'bulwark', count: 5, gap: 1.2 }, { type: 'blink', count: 7, gap: 0.95 }, { type: 'mender', count: 3, gap: 1.1 }, { type: 'blink', count: 3, gap: 0.85 }],
-    [{ type: 'green', count: 4, gap: 1.1 }, { type: 'yellow', count: 12, gap: 0.45 }, { type: 'carrier', count: 2, gap: 1.4 },
-      { type: 'reaver', count: 1, gap: 0.5 }, { type: 'blink', count: 2, gap: 0.5 }, { type: 'carrier', count: 3, gap: 1.4 }, { type: 'bulwark', count: 3, gap: 1.2 }],
-    [{ type: 'bulwark', count: 6, gap: 1.1 }, { type: 'mender', count: 3, gap: 1.05 }, { type: 'reaver', count: 5, gap: 1.25 }, { type: 'green', count: 5, gap: 0.95 }],
-    [{ type: 'blink', count: 8, gap: 0.82 }, { type: 'reaver', count: 6, gap: 1.1 }, { type: 'carrier', count: 4, gap: 1.2 }, { type: 'mender', count: 3, gap: 1.0 }],
-    [{ type: 'bulwark', count: 5, gap: 0.85 }, { type: 'titan', count: 1, gap: 1.15 }, { type: 'mender', count: 3, gap: 1.0 }, { type: 'blink', count: 8, gap: 0.72 }, { type: 'reaver', count: 2, gap: 1.0 }]
+    [{ type: 'bulwark', count: 5, gap: 1.2 }, { type: 'blue', count: 4, gap: 1.0, at: rift.at }, { type: 'blink', count: 7, gap: 0.95 }, { type: 'mender', count: 3, gap: 1.1 }, { type: 'blink', count: 3, gap: 0.85 }],
+    [{ type: 'green', count: 4, gap: 1.1 }, { type: 'yellow', count: 7, gap: 0.45 }, { type: 'yellow', count: 5, gap: 0.45, at: rift.at }, { type: 'carrier', count: 2, gap: 1.4 }, { type: 'reaver', count: 1, gap: 0.5 }, { type: 'blink', count: 2, gap: 0.5 }, { type: 'carrier', count: 3, gap: 1.4 }, { type: 'bulwark', count: 3, gap: 1.2 }],
+    [{ type: 'bulwark', count: 6, gap: 1.1 }, { type: 'mender', count: 3, gap: 1.05 }, { type: 'reaver', count: 3, gap: 1.25 }, { type: 'reaver', count: 2, gap: 1.25, at: rift.at }, { type: 'green', count: 1, gap: 0.95 }, { type: 'green', count: 4, gap: 0.95, at: rift.at }],
+    [{ type: 'blink', count: 8, gap: 0.82 }, { type: 'reaver', count: 4, gap: 1.1 }, { type: 'reaver', count: 2, gap: 1.1, at: rift.at }, { type: 'carrier', count: 2, gap: 1.2 }, { type: 'carrier', count: 2, gap: 1.2, at: rift.at }, { type: 'mender', count: 3, gap: 1.0 }],
+    [{ type: 'bulwark', count: 5, gap: 0.85 }, { type: 'titan', count: 1, gap: 1.15 }, { type: 'mender', count: 3, gap: 1.0 }, { type: 'blink', count: 5, gap: 0.72 }, { type: 'blink', count: 3, gap: 0.72, at: rift.at }, { type: 'reaver', count: 1, gap: 1.0 }, { type: 'reaver', count: 1, gap: 1.0, at: rift.at }]
   ])
 
   const modeConfig = freeze({
@@ -251,6 +307,7 @@ const Forces = (() => {
       evolveCost: 135,
       hull: 1,
       reinforcements: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1.08, 7: 1.15, 8: 1.22, 9: 1.28, 10: 1.34 },
+      hold: 3,
       waves: standardWaves,
       enemyDelta: {}
     },
@@ -260,6 +317,8 @@ const Forces = (() => {
       evolveCost: 110,
       hull: 1.18,
       reinforcements: { 1: 1, 2: 1, 3: 1, 4: 1.04, 5: 1.14, 6: 1.2, 7: 1.28, 8: 1.36, 9: 1.44, 10: 1.52 },
+      hold: 4,
+      barrierPins: true,
       waves: veteranWaves,
       enemyDelta: veteranEnemyDelta
     }
@@ -272,6 +331,7 @@ const Forces = (() => {
       throw new Error('Unknown unit: ' + (tower && tower.unit))
     }
     const spec = units[tower.unit]
+    const merged = tower.platoon ? platoon.damage : 1
     const shot = {
       unit: tower.unit,
       name: spec.name,
@@ -279,16 +339,17 @@ const Forces = (() => {
       cost: spec.cost,
       type: spec.type,
       level: spec.level,
-      next: spec.next.slice(),
-      damage: spec.damage,
+      next: merged > 1 ? [] : spec.next.slice(),
+      damage: Math.round(spec.damage * merged),
       range: spec.range,
       interval: spec.interval,
       upgrade: null,
-      sell: Math.floor(totalCostOf[tower.unit] * 0.75)
+      sell: Math.floor(totalCostOf[tower.unit] * (tower.platoon ? 2 : 1) * 0.75)
     }
     for (const key of shotFields) {
       if (spec[key] !== undefined) shot[key] = spec[key]
     }
+    if (shot.burn) shot.burn = Math.round(shot.burn * merged)
     const tech = Array.isArray(game?.tech) ? game.tech : []
     if (tech.includes('scope')) shot.range += salvageBonus.scopeRange
     if (tech.includes('split')) {
@@ -338,7 +399,14 @@ const Forces = (() => {
       safeEntryPixels: baseRules.safeEntryPixels,
       strike: { ...baseRules.strike },
       drafts: [],
-      tech: cloneValue(baseRules.tech),
+      tech: cloneValue({
+        ...baseRules.tech,
+        shatter: { ...baseRules.tech.shatter, extraDamage: 0.4 },
+        pierce: { ...baseRules.tech.pierce, extraDamage: 0.3 },
+        drive: { ...baseRules.tech.drive, duration: 6 }
+      }),
+      pin: { type: 'green', from: 5, range: 170, aim: 1.5, rest: 3.5, guard: 70, hold: cfg.hold, barriers: !!cfg.barrierPins },
+      crossfire: { window: 2, free: 3, bonus: 0.15 },
       towers: cloneValue(baseRules.towers),
       evolutions: cloneValue(baseRules.evolutions),
       upgrades: {
@@ -366,7 +434,7 @@ const Forces = (() => {
     })
   }
 
-  return freeze({ units, stats, modes, waves, salvage, flyover, rules })
+  return freeze({ units, stats, modes, waves, salvage, skills, medals, contracts, platoon, nuke, rift, flyover, rules })
 })()
 
 if (typeof module !== 'undefined') module.exports = Forces
