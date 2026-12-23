@@ -587,7 +587,7 @@ test('a boss barrier pins one squad on Veteran only', () => {
   }
 })
 
-test('the nuke waits for the Captain, spares bosses, pays nothing and costs the two nearest squads', () => {
+test('the nuke waits for the Captain, spares bosses and pays back only part of the two nearest squads', () => {
   const early = before(5)
   accept(early, build(2), { kind: 'start' })
   until(early, r => r.game.enemies.length > 0)
@@ -620,7 +620,9 @@ test('the nuke waits for the Captain, spares bosses, pays nothing and costs the 
   assert.deepEqual(blast.pads, pads)
   assert.equal(events.filter(e => e.kind === 'pop' && e.nuke && !e.merit).length, ordinary)
   assert.ok(events.every(e => e.type !== 'drone'))
-  assert.deepEqual([game.gold, game.pops, run.merit], [gold, pops, merit])
+  const { stats } = Siege.engine('standard')
+  const salvaged = pads.length * Math.floor(stats({ unit: 'infantry' }, game).sell * Forces.nuke.refund)
+  assert.deepEqual([game.gold, game.pops, run.merit], [gold + salvaged, pops, merit])
   assert.ok(game.enemies.includes(titan))
   assert.equal(titan.barrier, 0)
   assert.ok(Math.abs(hp - titan.maxHp * Forces.nuke.bossDamage - titan.hp) <= 60)
@@ -828,4 +830,43 @@ test('a barrage that clears the field first leaves the nuke in hand', () => {
   accept(run, { kind: 'pause' }, { kind: 'barrage' }, { kind: 'nuke' }, { kind: 'pause' })
   assert.ok(!Siege.step(run).some(e => e.kind === 'nuke'))
   assert.deepEqual([run.nuked, run.nuking], [false, false])
+})
+
+test('Resonance keeps slowed Blinks on the road', () => {
+  for (const tech of [[], ['shatter']]) {
+    const run = before(6)
+    run.game.tech = tech
+    accept(run, build(2), train(2, 'science'), far, { kind: 'start' })
+    run.game.queue = [{ type: 'blink', gap: 1 }]
+    Siege.step(run)
+    const [ship] = run.game.enemies
+    ship.hp = ship.maxHp = 1e5
+    const warps = until(run, r => ship.distanceAlongPath > 1200).filter(e => e.kind === 'warp')
+    assert.equal(warps.length, tech.length ? 0 : 1)
+  }
+})
+
+test('Overcharge makes every barrage cheaper and changes no other weapon number', () => {
+  const run = before(8)
+  promote(run, 3)
+  const { strike, ...plain } = Siege.kit(run)
+  run.game.tech = ['drive']
+  const { strike: quick, ...charged } = Siege.kit(run)
+  assert.deepEqual(charged, plain)
+  assert.deepEqual(quick, { ...strike, charge: strike.charge - 3 })
+  run.rank = 0
+  assert.equal(Siege.kit(run).strike, null)
+})
+
+test('late contracts say how many ships use the rift, and those ships do', () => {
+  const words = ['no', 'one', 'two', 'three', 'four']
+  for (const { text, ships } of [...Forces.contracts.early, ...Forces.contracts.late]) {
+    const through = ships.filter(group => group.at).reduce((sum, { count }) => sum + count, 0)
+    if (through) assert.match(text, new RegExp(words[through] + ' .*through the rift'))
+    else assert.doesNotMatch(text, /rift/)
+  }
+  const run = before(9)
+  while (!Siege.contract(run)) run.seed++
+  accept(run, { kind: 'contract' }, { kind: 'start' })
+  assert.ok(run.game.queue.some(ship => ship.unpaid && ship.at === Forces.rift.at))
 })

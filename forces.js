@@ -35,7 +35,7 @@ const Forces = (() => {
       text: 'Picks off armored ships across the bend.',
       cost: 70, type: 'dart', level: 2,
       next: ['sniper', 'railgun'],
-      damage: 22, range: 230, interval: 1.15, pierces: true
+      damage: 18, range: 230, interval: 1.15, pierces: true
     },
     chemical: {
       name: 'Chemical',
@@ -141,7 +141,7 @@ const Forces = (() => {
     winterFrostRadius: 90,
     winterExtraRadius: 28,
     winterExtraDuration: 0.6,
-    scopeRange: 38
+    scopeRange: 25
   })
 
   const salvage = freeze({
@@ -155,30 +155,30 @@ const Forces = (() => {
     },
     scope: {
       name: 'Long Sight',
-      text: 'Adds 38 range to every squad, so each one covers more of the road.'
+      text: 'Adds 25 range to every squad, so each one covers more of the road.'
     },
     shatter: {
       name: 'Resonance',
-      text: 'Slowed ships take 60% more damage. Pair it with Science, Cryo or Acid squads.'
+      text: 'Slowed ships take 80% more damage, and slowed Blinks can’t jump. Pair it with Science, Cryo or Acid squads.'
     },
     pierce: {
       name: 'Phase Rounds',
-      text: 'Every squad ignores armor and hits Bulwarks, Reavers, Gunships and bosses 30% harder.'
+      text: 'Every squad ignores armor and hits Bulwarks, Reavers, Gunships and bosses 20% harder.'
     },
     drive: {
       name: 'Overcharge',
-      text: 'Each barrage makes every squad fire twice as fast for 8s.'
+      text: 'Barrages need 3 fewer kills, and each one makes every squad fire twice as fast for 8s.'
     },
     repair: {
       name: 'Repair Drones',
-      text: 'Restores a shield now and another after every wave.'
+      text: 'Restores half of the shields you have lost, once.'
     }
   })
 
   const modes = freeze({
     standard: {
       name: 'Standard',
-      text: 'More credits. A good plan can hold while you watch.'
+      text: 'More credits. Walk with the fight and a sensible plan should hold.'
     },
     veteran: {
       name: 'Veteran',
@@ -205,23 +205,29 @@ const Forces = (() => {
   // The rift opens on the top stretch of the road, this far along it.
   const rift = freeze({ at: 1120, announce: 5 })
 
-  const nuke = freeze({ after: 5, bossDamage: 0.3, squads: 2 })
+  // Each squad lost to the blast pays back this share of its sale price, enough to start rebuilding.
+  const nuke = freeze({ after: 5, bossDamage: 0.3, squads: 2, refund: 0.5 })
 
   // Each campaign draws one early wave and two late ones.
   const contracts = freeze({
-    gap: 0.8,
+    gap: 0.5,
     draws: [{ waves: [3, 4], count: 1 }, { waves: [6, 8, 9], count: 2 }],
     early: [
-      { name: 'Smuggler run', text: 'Nine Speeders join the wave.', ships: [{ type: 'yellow', count: 9 }] },
-      { name: 'Armored escort', text: 'Four Bulwarks join the wave.', ships: [{ type: 'bulwark', count: 4 }] },
-      { name: 'Stray brood', text: 'Four Carriers join the wave.', ships: [{ type: 'carrier', count: 4 }] }
+      { name: 'Smuggler run', text: 'Fourteen Speeders join the wave.', ships: [{ type: 'yellow', count: 14 }] },
+      { name: 'Armored escort', text: 'Six Bulwarks join the wave.', ships: [{ type: 'bulwark', count: 6 }] },
+      { name: 'Stray brood', text: 'Six Carriers join the wave.', ships: [{ type: 'carrier', count: 6 }] }
     ],
     late: [
-      { name: 'Reaver hunt', text: 'Six Reavers join the wave.', ships: [{ type: 'reaver', count: 6 }] },
-      { name: 'Blink cell', text: 'Nine Blinks join the wave.', ships: [{ type: 'blink', count: 9 }] },
-      { name: 'Siege column', text: 'Seven Bulwarks and two Menders join the wave.', ships: [{ type: 'bulwark', count: 7 }, { type: 'mender', count: 2 }] },
-      { name: 'Gunship wing', text: 'Seven Gunships join the wave and pin squads.', ships: [{ type: 'green', count: 7 }] },
-      { name: 'Brood convoy', text: 'Six Carriers join the wave.', ships: [{ type: 'carrier', count: 6 }] }
+      { name: 'Reaver hunt', text: 'Six Reavers join the wave, one of them through the rift.',
+        ships: [{ type: 'reaver', count: 5 }, { type: 'reaver', count: 1, at: rift.at }] },
+      { name: 'Blink cell', text: 'Nine Blinks join the wave, one of them through the rift.',
+        ships: [{ type: 'blink', count: 8 }, { type: 'blink', count: 1, at: rift.at }] },
+      { name: 'Siege column', text: 'Two Menders and seven Bulwarks join the wave, one Bulwark through the rift.',
+        ships: [{ type: 'bulwark', count: 6 }, { type: 'mender', count: 2 }, { type: 'bulwark', count: 1, at: rift.at }] },
+      { name: 'Gunship wing', text: 'Seven Gunships join the wave and pin squads, three of them through the rift.',
+        ships: [{ type: 'green', count: 4 }, { type: 'green', count: 3, at: rift.at }] },
+      { name: 'Brood convoy', text: 'Six Carriers join the wave, one of them through the rift.',
+        ships: [{ type: 'carrier', count: 5 }, { type: 'carrier', count: 1, at: rift.at }] }
     ]
   })
 
@@ -255,8 +261,8 @@ const Forces = (() => {
     bulwark: { hp: 108,  speed: 64,  gold: 8,   lives: 3, armor: 4 },
     mender:  { hp: 94,   speed: 80,  gold: 7,   lives: 2, heal: 22, radius: 120, interval: 1.9 },
     blink:   { hp: 104,  speed: 112, gold: 7,   lives: 2, jump: 240 },
-    reaver:  { hp: 235,  speed: 74,  gold: 10,  lives: 4, rush: 1.75 },
-    boss:    { hp: 780,  speed: 64,  gold: 48,  lives: 8, barrier: 210 },
+    reaver:  { hp: 235,  speed: 74,  gold: 10,  lives: 3, rush: 1.75 },
+    boss:    { hp: 780,  speed: 64,  gold: 48,  lives: 6, barrier: 210 },
     titan:   { hp: 2050, speed: 60,  gold: 100, lives: 12, barrier: 400, escort: 'reaver', count: 2, barriers: 2 }
   })
 
@@ -275,15 +281,17 @@ const Forces = (() => {
   })
 
   const standardWaves = freeze([
-    [{ type: 'red', count: 10, gap: 1.25 }, { type: 'blue', count: 3, gap: 1.7 }],
-    [{ type: 'blue', count: 4, gap: 1.4 }, { type: 'yellow', count: 8, gap: 0.9 }, { type: 'blue', count: 5, gap: 1.4 }],
+    [{ type: 'red', count: 4, gap: 0.8 }, { type: 'blue', count: 1, gap: 2.2 }, { type: 'red', count: 4, gap: 0.8 }, { type: 'blue', count: 1, gap: 2.2 },
+      { type: 'red', count: 4, gap: 0.8 }],
+    [{ type: 'yellow', count: 4, gap: 0.6 }, { type: 'blue', count: 2, gap: 1.4 }, { type: 'red', count: 4, gap: 0.5 }, { type: 'yellow', count: 4, gap: 0.6 },
+      { type: 'blue', count: 2, gap: 1.4 }, { type: 'red', count: 4, gap: 0.5 }],
     [{ type: 'red', count: 6, gap: 0.8 }, { type: 'bulwark', count: 3, gap: 1.8 }, { type: 'green', count: 3, gap: 1.5 }, { type: 'blue', count: 3, gap: 1.2 }],
     [{ type: 'carrier', count: 3, gap: 1.95 }, { type: 'mender', count: 2, gap: 1.55 }, { type: 'blue', count: 6, gap: 1.0 }, { type: 'carrier', count: 2, gap: 1.75 },
       { type: 'red', count: 5, gap: 0.7 }],
     [{ type: 'green', count: 2, gap: 1.3 }, { type: 'blue', count: 4, gap: 1.0 }, { type: 'red', count: 6, gap: 0.6 }, { type: 'boss', count: 1, gap: 1.3 },
       { type: 'green', count: 2, gap: 1.3 }, { type: 'yellow', count: 9, gap: 0.8 }],
-    [{ type: 'bulwark', count: 4, gap: 1.4 }, { type: 'blue', count: 4, gap: 1.1, at: rift.at }, { type: 'blink', count: 6, gap: 1.15 }, { type: 'mender', count: 2, gap: 1.35 },
-      { type: 'blue', count: 3, gap: 1.1, at: rift.at }, { type: 'blink', count: 4, gap: 1.1 }],
+    [{ type: 'bulwark', count: 4, gap: 1.4 }, { type: 'blue', count: 4, gap: 1.1, at: rift.at }, { type: 'blink', count: 6, gap: 1.15 }, { type: 'reaver', count: 1, gap: 1.0, at: rift.at },
+      { type: 'mender', count: 2, gap: 1.35 }, { type: 'blue', count: 3, gap: 1.1, at: rift.at }, { type: 'blink', count: 4, gap: 1.1 }],
     [{ type: 'green', count: 4, gap: 1.3 }, { type: 'yellow', count: 5, gap: 0.65 }, { type: 'yellow', count: 5, gap: 0.65, at: rift.at }, { type: 'carrier', count: 2, gap: 1.65 },
       { type: 'reaver', count: 1, gap: 0.5 }, { type: 'blink', count: 2, gap: 0.5 }, { type: 'carrier', count: 2, gap: 1.65 }, { type: 'yellow', count: 4, gap: 0.65, at: rift.at },
       { type: 'bulwark', count: 3, gap: 1.4 }, { type: 'blue', count: 2, gap: 1.1 }],
@@ -298,8 +306,10 @@ const Forces = (() => {
   ])
 
   const veteranWaves = freeze([
-    [{ type: 'red', count: 10, gap: 1.15 }, { type: 'blue', count: 4, gap: 1.55 }],
-    [{ type: 'blue', count: 4, gap: 1.3 }, { type: 'yellow', count: 10, gap: 0.8 }, { type: 'blue', count: 5, gap: 1.3 }],
+    [{ type: 'red', count: 4, gap: 0.7 }, { type: 'blue', count: 1, gap: 2.0 }, { type: 'red', count: 4, gap: 0.7 }, { type: 'blue', count: 1, gap: 2.0 },
+      { type: 'red', count: 4, gap: 0.7 }, { type: 'blue', count: 1, gap: 1.0 }],
+    [{ type: 'yellow', count: 5, gap: 0.5 }, { type: 'blue', count: 1, gap: 1.8 }, { type: 'red', count: 6, gap: 0.45 }, { type: 'yellow', count: 5, gap: 0.5 },
+      { type: 'blue', count: 1, gap: 1.8 }, { type: 'red', count: 6, gap: 0.45 }, { type: 'blue', count: 1, gap: 1.0 }],
     [{ type: 'red', count: 6, gap: 0.75 }, { type: 'bulwark', count: 3, gap: 1.65 }, { type: 'mender', count: 1, gap: 1.4 }, { type: 'green', count: 3, gap: 1.4 },
       { type: 'blue', count: 3, gap: 1.1 }],
     [{ type: 'carrier', count: 4, gap: 1.7 }, { type: 'mender', count: 2, gap: 1.4 }, { type: 'yellow', count: 6, gap: 0.8 }, { type: 'carrier', count: 2, gap: 1.6 },
@@ -307,7 +317,7 @@ const Forces = (() => {
     [{ type: 'green', count: 2, gap: 1.2 }, { type: 'blue', count: 4, gap: 0.9 }, { type: 'red', count: 6, gap: 0.55 }, { type: 'boss', count: 1, gap: 1.2 },
       { type: 'mender', count: 2, gap: 1.1 }, { type: 'green', count: 2, gap: 1.2 }, { type: 'yellow', count: 9, gap: 0.75 }],
     [{ type: 'bulwark', count: 5, gap: 1.25 }, { type: 'blue', count: 5, gap: 0.7, at: rift.at }, { type: 'blink', count: 7, gap: 1.05 }, { type: 'mender', count: 2, gap: 1.2 },
-      { type: 'reaver', count: 1, gap: 1.0, at: rift.at }, { type: 'blue', count: 4, gap: 0.7, at: rift.at }, { type: 'blink', count: 4, gap: 1.0 }, { type: 'mender', count: 1, gap: 1.0 }],
+      { type: 'blue', count: 4, gap: 0.7, at: rift.at }, { type: 'reaver', count: 1, gap: 1.0, at: rift.at }, { type: 'blink', count: 4, gap: 1.0 }, { type: 'mender', count: 1, gap: 1.0 }],
     [{ type: 'green', count: 4, gap: 1.2 }, { type: 'yellow', count: 7, gap: 0.55 }, { type: 'yellow', count: 5, gap: 0.55, at: rift.at }, { type: 'carrier', count: 2, gap: 1.5 },
       { type: 'reaver', count: 1, gap: 0.5 }, { type: 'blink', count: 2, gap: 0.5 }, { type: 'carrier', count: 3, gap: 1.5 }, { type: 'yellow', count: 5, gap: 0.55, at: rift.at },
       { type: 'bulwark', count: 3, gap: 1.3 }, { type: 'blue', count: 3, gap: 1.0 }],
@@ -422,10 +432,10 @@ const Forces = (() => {
       drafts: [],
       tech: cloneValue({
         ...baseRules.tech,
-        shatter: { ...baseRules.tech.shatter, extraDamage: 0.6 },
-        pierce: { ...baseRules.tech.pierce, extraDamage: 0.3 },
-        drive: { ...baseRules.tech.drive, duration: 8 },
-        repair: { ...baseRules.tech.repair, shields: 1 }
+        shatter: { ...baseRules.tech.shatter, extraDamage: 0.8 },
+        pierce: { ...baseRules.tech.pierce, extraDamage: 0.2 },
+        drive: { ...baseRules.tech.drive, duration: 8, kills: 3 },
+        repair: { ...baseRules.tech.repair, shields: 0, restore: 0.5 }
       }),
       pin: { type: 'green', from: 5, range: 170, aim: 1.5, rest: 3.5, guard: 70, hold: cfg.hold, barriers: !!cfg.barrierPins },
       towers: cloneValue(baseRules.towers),

@@ -14,15 +14,31 @@ test('a front-only plan with a parked hero falls after the rift opens, and rear 
     assert.ok(front.wave > 5)
     assert.equal(front.report[3].lives, 20, 'the waves before the Captain are safe')
     const rear = play(opening + ' + rear', {})
-    assert.ok(rear.won && rear.lives > 10, rear.text)
+    assert.ok(rear.won && rear.lives < 17, rear.text)
   }
 })
 
-test('a hero who moves saves the same front-only squads, even with a person\'s delay', () => {
-  for (const delay of [1, 1.5]) {
-    const { won, lives, seconds } = play('Mortar front', { ...tiers.moving, delay })
-    assert.ok(won && lives > 10)
+test('a sensible first plan with a hero who follows the fight wins Standard with some shields lost', () => {
+  for (const delay of [1.25, 1.75]) {
+    const { won, lives, seconds, text } = play('First plan', { ...tiers.follows, delay })
+    assert.ok(won && lives >= 8 && lives <= 17, text)
     assert.ok(seconds >= 240, 'four minutes of combat')
+  }
+  assert.equal(play('First plan', { mode: 'veteran', ...tiers.follows }).won, false, 'Veteran asks for more')
+})
+
+test('most armies lose a shield on Standard even with perfect play', () => {
+  assert.equal(play('First plan', tiers.sharp).lives, 20)
+  for (const name of ['First plan, late rear', 'Mortar front', 'All gunners', 'Chemical', 'Frost', 'Platoons']) {
+    const { won, lives, text } = play(name, tiers.sharp)
+    assert.ok(won && lives < 20, name + ' ' + text)
+  }
+})
+
+test('a run that reaches wave seven with six shields can still finish Standard', () => {
+  for (const name of ['First plan', 'Mortar + rear', 'All gunners', 'Bends']) {
+    const { won, text } = play(name, { ...tiers.follows, enter: { wave: 7, lives: 6 } })
+    assert.ok(won, name + ' ' + text)
   }
 })
 
@@ -30,25 +46,38 @@ test('Veteran beats every hands-off plan', () => {
   for (const name of Object.keys(armies)) assert.equal(play(name, { mode: 'veteran' }).won, false, name)
 })
 
-test('four different armies win on Veteran with a moving hero and barrages, none of them untouched', () => {
-  for (const name of ['Mortar + rear', 'Chemical', 'Bends', 'Platoons']) {
+test('five different armies win on Veteran with a moving hero and barrages, none of them untouched', () => {
+  for (const name of ['Mortar + rear', 'Chemical', 'Frost', 'Bends', 'Platoons']) {
     const { won, lives, text } = play(name, veteran)
     assert.ok(won && lives < 20, name + ' ' + text)
   }
 })
 
-test('merging squads wins one Veteran campaign and loses another', () => {
-  const both = (front, back) => Object.values(pairs(front, back)).map(plan => commander(parts, { plan, ...veteran, live: true }).won)
-  assert.deepEqual(both('chemical', 'science'), [true, false])
-  assert.deepEqual(both('demolition', 'demolition'), [false, true])
+test('no single branch wins Veteran untouched', () => {
+  const sites = [2, 1, 0, 5, 8, 6]
+  for (const [branch, weapon] of [['marksman', 'railgun'], ['science', 'tesla'], ['demolition', 'rocket']]) {
+    const plan = [...sites.flatMap(pad => squad(pad, branch)), ...sites.map(pad => ({ kind: 'upgrade', pad, id: weapon }))]
+    assert.ok(commander(parts, { plan, ...veteran }).lives < 20, branch)
+  }
 })
 
-test('the nuke and contracts each save a lost campaign and cost a safe one', () => {
-  const wins = (name, options, change) => [options, { ...options, ...change }].map(o => play(name, o).won)
-  assert.deepEqual(wins('Cheap and wide', { ...tiers.sharp }, { nuke: true }), [false, true])
-  assert.deepEqual(wins('Mortar + rear', { ...veteran, delay: 1 }, { nuke: true }), [true, false])
-  assert.deepEqual(wins('Cheap and wide', { ...tiers.sharp }, { contracts: true }), [false, true])
-  assert.deepEqual(wins('Platoons', { ...veteran, delay: 1.5, seed: 3 }, { contracts: true }), [true, false])
+test('merging squads wins one Veteran campaign and loses another', () => {
+  const both = (front, back) => Object.values(pairs(front, back)).map(plan => commander(parts, { plan, ...veteran, live: true }).won)
+  assert.deepEqual(both('science', 'gunner'), [true, false])
+  assert.deepEqual(both('chemical', 'chemical'), [false, true])
+})
+
+test('a nuke and a rebuild still finish Standard, though not for free', () => {
+  for (const nukeAt of [6, 7, 8]) {
+    const { won, run } = play('Mortar + rear', { ...tiers.follows, live: true, ufo: false, nukeAt })
+    assert.ok(won && run.nuked && run.game.lives < 17)
+  }
+})
+
+test('the right contract saves an army and the wrong one sinks it', () => {
+  const wins = (name, seed) => [false, true].map(contracts => play(name, { ...veteran, live: true, seed, contracts }).won)
+  assert.deepEqual(wins('Cheap and wide', 2), [false, true])
+  assert.deepEqual(wins('All gunners', 2), [true, false])
 })
 
 test('no first squad costs shields on Standard before the Captain', () => {
@@ -58,10 +87,10 @@ test('no first squad costs shields on Standard before the Captain', () => {
   }
 })
 
-test('the wave-seven ship still trades shields for salvage', () => {
+test('the wave-seven ship pays for diverted fire with salvage', () => {
   const [ignored, chased] = [false, true].map(ufo => play('Mortar + rear', { ...veteran, ufo, tech: [], waves: 7 }))
   assert.equal(ignored.run.salvage, 0)
   assert.equal(chased.run.salvage, 1)
-  assert.ok(chased.run.game.lives < ignored.run.game.lives)
+  assert.ok(chased.run.game.lives <= ignored.run.game.lives)
   assert.equal(Siege.salvageChoices(chased.run).length, 3)
 })
