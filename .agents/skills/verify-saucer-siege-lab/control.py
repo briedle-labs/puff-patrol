@@ -26,6 +26,15 @@ BEND = (252, 350)
 BOARD = (900, 576)
 FILES = ["lab.html", "forces.js", "lab/arsenal.js", "lab/runner.js", "lab/search.js", "lab/ui.js", "lab/cli.cjs", "lab/strikes.js"]
 
+
+def chromium_launch_options(engine: str, env=None) -> dict[str, str]:
+    """Use installed Chrome when asked, or a preinstalled Chromium binary via E2E_CHROMIUM."""
+    if engine == "chrome":
+        return {"channel": "chrome"}
+    source = os.environ if env is None else env
+    executable = source.get("E2E_CHROMIUM")
+    return {"executable_path": executable} if executable else {}
+
 DIRECT_TESLA = """
 const rules = require('./rules.js'), Game = require('./game.js')
 console.log(JSON.stringify(rules.sectors.vega.pads.map((_, pad) => {
@@ -417,9 +426,9 @@ def main() -> None:
     pages = [f for f in args.features if f not in cli]
     if args.command in ("doctor", "launch") or pages:
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(channel="chrome" if args.engine == "chrome" else None)
+            browser = pw.chromium.launch(**chromium_launch_options(args.engine))
             pids = [p["id"] for p in browser.new_browser_cdp_session().send("SystemInfo.getProcessInfo")["processInfo"]]
-            log("launch", browser=browser.version, pids=pids)
+            log("launch", engine=args.engine, browser=browser.version, pids=pids)
             try:
                 for feature in pages or ["start"]:
                     page = open_page(browser, LIVE if args.live else LOCAL, phone=feature in ("aim", "missions", "arsenal"))
@@ -447,14 +456,22 @@ def main() -> None:
     print("PASS", args.command, *args.features)
 
 
-if __name__ == "__main__":
-    journeys = {"hero": hero, "compare": compare, "arsenal": arsenal, "share": share, "search": search, "missions": missions, "aim": aim}
+JOURNEYS = {"hero": hero, "compare": compare, "arsenal": arsenal, "share": share, "search": search, "missions": missions, "aim": aim}
+
+
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["doctor", "launch", "drive"])
-    parser.add_argument("features", nargs="*", metavar="feature", help=", ".join(["tesla", "strikes", *journeys]))
-    parser.add_argument("--engine", choices=["chrome", "chromium"], default="chrome")
+    parser.add_argument("features", nargs="*", metavar="feature", help=", ".join(["tesla", "strikes", *JOURNEYS]))
+    parser.add_argument("--engine", choices=["chrome", "chromium"], default="chrome", help="Browser engine (chromium honors E2E_CHROMIUM when set)")
     parser.add_argument("--root", type=Path, default=ROOT, help="Checkout whose CLI runs and whose files lab.test serves (default: this one)")
     parser.add_argument("--live", action="store_true", help=f"Open {LIVE} instead of lab.test; the CLI still runs from --root")
+    return parser
+
+
+if __name__ == "__main__":
+    journeys = JOURNEYS
+    parser = build_parser()
     args = parser.parse_args()
     if (args.command == "drive") != bool(args.features):
         parser.error("Only drive takes features and needs at least one.")
