@@ -1563,8 +1563,10 @@ const SiegeScreen = (() => {
       const name = scene(run)
       const waiting = !ended() && !arming && (fit.fixed ? !overview(run) : name !== 'choice') &&
         (run.salvage ? 'Choose an upgrade' : Siege.choices(run).length && Siege.ranks.find(r => r.choice === run.skills.length).perk)
-      const lost = !fit.fixed && !flying && !waiting && name === 'battle' && standing(run).length
+      const lost = !fit.fixed && !flying && !waiting && overview(run) && standing(run).length
       call.hidden = !flying && !waiting && !lost
+      // Both open the briefing, and there is room for one.
+      if (lost) deal.hidden = true
       answer = flying ? intercept : waiting ? openChoice : brief
       mark(call, 'aria-pressed', flying ? run.intercept : null)
       write(callText, flying ? run.intercept ? 'Stand down' : 'Intercept' : waiting || (lost ? 'Rebuild' : ''))
@@ -1901,7 +1903,7 @@ const SiegeScreen = (() => {
         say('Ships through the rift. Walk over', { seconds: 3 })
       },
       nuke({ pads: gone }) {
-        ruins = losses.filter(({ pad }) => gone.includes(pad))
+        ruins = [...standing(session.run).filter(({ pad }) => !gone.includes(pad)), ...losses.filter(({ pad }) => gone.includes(pad))]
         losses = []
         slow = 0
         dilate(.9)

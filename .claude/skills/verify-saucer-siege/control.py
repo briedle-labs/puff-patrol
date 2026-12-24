@@ -2025,6 +2025,8 @@ def rift_and_flyover(page: Page) -> None:
     fight(page, 7, during=divert)
     expect(page.locator(".siege-wave b")).to_have_text("Wave 8/30")
     choose(page)
+    put_away(page)
+    expect(call).to_contain_text("Rebuild")
     brief(page)
     rebuild = page.locator(".siege-rebuild .siege-card:not([aria-disabled])")
     while rebuild.count():
