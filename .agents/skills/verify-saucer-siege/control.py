@@ -10,6 +10,7 @@ import datetime
 import json
 import os
 import re
+import shutil
 import tempfile
 import time
 from pathlib import Path
@@ -259,8 +260,30 @@ def visibility(page: Page) -> None:
     capture(page,"after-fire")
 
 
-def local_files(page: Page) -> str:
-    root = args.root.resolve()
+SKIP_SNAPSHOT = frozenset({".git", ".agents", ".claude", "node_modules", "__pycache__"})
+
+
+def snapshot_site(source: Path, destination: Path) -> Path:
+    """Copy the local game tree once at startup so mid-run workspace edits cannot skew a journey."""
+    src = source.resolve()
+    dst = destination.resolve()
+    out_dir = dst.parent
+
+    def ignore(folder: str, names: list[str]) -> set[str]:
+        here = Path(folder).resolve()
+        skip = {name for name in names if name in SKIP_SNAPSHOT}
+        for name in names:
+            child = here / name
+            if child == out_dir or child == dst:
+                skip.add(name)
+        return skip
+
+    shutil.copytree(src, dst, ignore=ignore)
+    return dst
+
+
+def local_files(page: Page, site: Path | None = None) -> str:
+    root = (args.root if site is None else site).resolve()
 
     def serve(route):
         path = (root / urlsplit(route.request.url).path.lstrip("/")).resolve()
@@ -2166,10 +2189,11 @@ def run() -> None:
             page.on("response", lambda r: log("http-error", status=r.status, url=r.url[:180]) if r.status >= 400 else None)
             page.on("download", lambda d: log("download", name=d.suggested_filename))
             try:
-                url = (args.root.resolve() / "index.html").as_uri()
-                if args.feature in ("offline", "layout", "sectors", "checkpoint", "endurance", "research", "workshop", "blitz", "guide", "visibility", "team", "performance", "campaign", "arrival", "retreat", "battlefield") and not args.live:
-                    url = local_files(page)
-                page.goto((LIVE if args.live else url) + TOWERS)
+                site = None if args.live else snapshot_site(args.root, out / "site")
+                url = LIVE if site is None else (site / "index.html").as_uri()
+                if args.feature in ("offline", "layout", "sectors", "checkpoint", "endurance", "research", "workshop", "blitz", "guide", "visibility", "team", "performance", "campaign", "arrival", "retreat", "battlefield") and site is not None:
+                    url = local_files(page, site)
+                page.goto(url + TOWERS)
                 doctor(page)
                 capture(page, "start")
                 if args.command == "drive":

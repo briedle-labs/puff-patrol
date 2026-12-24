@@ -164,6 +164,45 @@ class ControlStartupTests(unittest.TestCase):
         launches, _ = self._run_launch("chrome", {"E2E_CHROMIUM": "/fake/chromium"})
         self.assertEqual(launches, [("chromium", {"channel": "chrome"})])
 
+    def test_run_serves_startup_snapshot_unaffected_by_later_edits(self) -> None:
+        control = _load_control()
+        launches: list[tuple[str, dict]] = []
+        events: list[tuple] = []
+        seen_html: list[str] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out = root / "out"
+            out.mkdir()
+            (root / "index.html").write_text("<!doctype html><title>v1</title>", encoding="utf-8")
+            control.args = types.SimpleNamespace(
+                command="launch",
+                feature=None,
+                engine="chromium",
+                root=root,
+                live=False,
+            )
+            control.out = out
+
+            def edit_then_read(_page) -> None:
+                (root / "index.html").write_text("<!doctype html><title>v2</title>", encoding="utf-8")
+                goto_url = next(ev[1] for ev in events if ev[0] == "goto")
+                from urllib.parse import unquote, urlsplit
+                from urllib.request import url2pathname
+
+                opened = Path(url2pathname(unquote(urlsplit(goto_url).path)))
+                seen_html.append(opened.read_text(encoding="utf-8"))
+
+            def fake_capture(_page, name: str) -> None:
+                (out / f"{name}.png").write_bytes(b"png")
+
+            with (
+                mock.patch.object(control, "sync_playwright", lambda: _FakePlaywrightCM(launches, events)),
+                mock.patch.object(control, "doctor", edit_then_read),
+                mock.patch.object(control, "capture", fake_capture),
+            ):
+                control.run()
+        self.assertEqual(seen_html, ["<!doctype html><title>v1</title>"])
+
 
 if __name__ == "__main__":
     unittest.main()
