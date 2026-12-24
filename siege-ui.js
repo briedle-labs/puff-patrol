@@ -723,6 +723,14 @@ const SiegeScreen = (() => {
     ]
     const onScreen = text => fit.view.upright ? turned.reduce((words, [from, to]) => words.replace(from, to), text) : text
 
+    // After two waves a trick is old news, and the wave's own story leads instead. Weak roads and bosses always lead.
+    const heard = new Map()
+    function familiar({ kind, title }, wave) {
+      const waves = heard.get(title) || new Set()
+      heard.set(title, waves.add(wave))
+      return waves.size > 2 && !['lane', 'barrier'].includes(kind)
+    }
+
     // The one line the closed briefing shows.
     function headline(run) {
       const { game } = run
@@ -730,7 +738,7 @@ const SiegeScreen = (() => {
       const lesson = coach(run)
       if (lesson) return lesson[0]
       const threat = SiegeAdvice.threat(run)
-      if (threat) return onScreen(threat.title)
+      if (threat && !familiar(threat, upcoming(game))) return onScreen(threat.title)
       return upcoming(game) === rift.announce ? 'Next wave the rift opens' : onScreen(waveOf(upcoming(game)).name)
     }
 
@@ -1135,7 +1143,7 @@ const SiegeScreen = (() => {
       const lesson = coach(run)
       // The opening lessons stand alone. Later ones never replace the warning about the coming wave.
       const threat = !(lesson && !game.wave) && SiegeAdvice.threat(run)
-      const special = flyover(number) || !threat
+      const special = flyover(number) || !threat || familiar(threat, number)
       const [title, text, art] = lesson || ['Wave ' + number + '. ' + onScreen(wave.name), special ? onScreen(wave.text) : '']
       briefed = { title, text, threat }
       const section = el('section', 'siege-brief', el('h2', '', ...(art ? [glyph(art)] : []), title), ...(text ? [el('p', '', text)] : []),
@@ -1359,7 +1367,8 @@ const SiegeScreen = (() => {
             el('ul', 'siege-leaks', ...[...leaks].map(([type, count]) => el('li', '', picture(Art[type]), el('b', '', '×' + count),
               el('span', 'siege-sr', shipName(type) + ' got through'), el('span', 'siege-cost', '−' + count * tollOf(type), picture(Art.heart))))),
             el('section', 'siege-counter', el('h3', '', 'Try this'), el('p', '', onScreen(advice)),
-              ...(banked >= idleCredits && !/credits/.test(advice) ? [el('p', '', 'You also started this wave with ' + banked + ' credits unspent.')] : [])),
+              ...(run.nukes ? [el('p', '', 'You still held ' + (run.nukes > 1 ? 'two nukes' : 'a nuke') + '. One clears the road when the base is close to falling.')]
+                : banked >= idleCredits && !/credits/.test(advice) ? [el('p', '', 'You also started this wave with ' + banked + ' credits unspent.')] : [])),
             ...(best ? [el('p', 'siege-best', credited(best.unit).icon, el('span', '', el('b', '', 'Best defender: ' + credited(best.unit).name),
               best.damage + ' damage, ' + plural(best.kills, 'kill')))] : []),
             verdicts(), el('div', 'siege-tray', button('siege-tool', shareResult, 'Share result'))

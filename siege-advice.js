@@ -170,6 +170,9 @@ const SiegeAdvice = (() => {
     }
   }
 
+  // By now the player has met Gunships several times, and other tricks deserve the headline.
+  const taught = 9
+
   function pinThreat(run, groups) {
     const { pin, enemies } = forces.rules(run.mode)
     const count = sum(groups.filter(group => group.type === pin.type), group => group.count)
@@ -177,7 +180,7 @@ const SiegeAdvice = (() => {
     if (!count || run.game.wave + 1 < pin.from || !squads.length) return null
     const best = squads.reduce((a, b) => b.shot.sell > a.shot.sell ? b : a).shot
     return {
-      kind: 'pin', type: pin.type, units: [], weight: count * enemies[pin.type].lives * .5,
+      kind: 'pin', type: pin.type, units: [], weight: count * enemies[pin.type].lives * (run.game.wave < taught ? .5 : .15),
       title: names[pin.type] + 's: pin your best defender',
       text: 'A pinned defender can’t fire for ' + pin.hold + 's. Stand your hero beside the ' + best.name + ' to stop it.'
     }
