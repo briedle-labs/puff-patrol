@@ -2151,22 +2151,27 @@ const SiegeArt = (() => {
       drawWreck(c, { type, x, y, size, cause: 'blast' }, last)
     }
 
-    function drawPlate(c, { name, seconds, duration, age }) {
+    function drawPlate(c, { name, chief, duration, age }) {
       const still = reducedMotion.matches
       const inward = still ? 1 : 1 - (1 - swell(age, 0, .35)) ** 3
       const outward = still ? 0 : swell(age, duration - .4, duration) ** 2
-      const size = textSize(40, 25), high = size * 2.05
+      const size = textSize(40, 25), high = size * (chief ? 2.75 : 2.05)
+      const { color, fact } = Forces.chiefs[chief] || { color: '#ff57d0' }
       const y = look.height * .465, x = look.width / 2 + (1 - inward) * 900 - outward * 900 - (still ? 0 : (age - duration / 2) * 26)
       c.globalAlpha = still ? 1 - (age / duration) ** 4 : 1
       shape(c, `M${x - 470} ${y - high / 2}H${x + 510}L${x + 470} ${y + high / 2}H${x - 510}Z`, '#1c0a30d8')
-      shape(c, `M${x - 470} ${y - high / 2}H${x + 510}M${x - 510} ${y + high / 2}H${x + 470}`, null, '#ff57d0', 3.5)
+      shape(c, `M${x - 470} ${y - high / 2}H${x + 510}M${x - 510} ${y + high / 2}H${x + 470}`, null, color, 3.5)
       c.textAlign = 'center'
       c.font = '700 ' + size * .4 + 'px Oxanium, sans-serif'
-      c.fillStyle = '#ff9ae6'
-      c.fillText('BOSS INCOMING', x, y - size * .42)
+      c.fillStyle = chief ? color : '#ff9ae6'
+      c.fillText(chief ? 'MINI-BOSS' : 'BOSS INCOMING', x, y - size * (chief ? .78 : .42))
       c.font = '800 ' + size + 'px Oxanium, sans-serif'
       c.fillStyle = '#ffffff'
-      c.fillText(name.toUpperCase(), x, y + size * .56)
+      c.fillText(name.toUpperCase(), x, y + size * (chief ? .2 : .56))
+      if (!chief) return
+      c.font = '700 ' + size * .52 + 'px Oxanium, sans-serif'
+      c.fillStyle = color
+      c.fillText(fact[0].toUpperCase() + fact.slice(1), x, y + size * .98)
     }
 
     function drawPortalFlare(c, { x, y, colors = ['#ff3dc8', '#ffffff', '#ff9af0', '#ff4fd0', '#ffc4f4'] }, t) {
@@ -2396,6 +2401,12 @@ const SiegeArt = (() => {
         const r = 760 * Math.sqrt(shock) * (1 - i * .22)
         oval(c, cx, cy, r, r, null, color, 16 * (1 - shock) + 1)
       }
+    }
+
+    // A mini-boss tears the portal in its own color.
+    const heralds = chief => {
+      const { color } = Forces.chiefs[chief]
+      return { colors: [color, '#ffffff', color, color, '#ffffff'] }
     }
 
     // By name where ships share a type, or else by type. Bosses missing here arrive with the plain flare and plate.
@@ -2708,11 +2719,12 @@ const SiegeArt = (() => {
           addSpark({ kind, x, y, lives: event.toll ?? rules.enemies[event.type].lives, duration: .9 })
           shake(4, 260)
         } else if (kind === 'boss') {
-          const { type, name } = event
-          const { colors, ...entrance } = entrances[name] || entrances[type] || {}
+          const { type, name, chief } = event
+          const { colors, ...entrance } = chief ? heralds(chief) : entrances[name] || entrances[type] || {}
           addSpark({ kind: 'portal', x, y, colors, duration: 1.1, real: true })
           if (entrance.kind) addSpark({ ...entrance, x, y, name, real: true })
-          else addSpark({ kind: 'plate', name, duration: 1.9, real: true })
+          // Twins share one plate.
+          else if (!chief || !sparks.some(spark => spark.kind === 'plate' && spark.chief === chief)) addSpark({ kind: 'plate', name, chief, duration: chief ? 2.2 : 1.9, real: true })
         } else if (kind === 'inbound') {
           addSpark({ ...event, duration: event.seconds, real: true })
         } else if (kind === 'nuke') {

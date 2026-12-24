@@ -48,7 +48,11 @@ Everything known about the coming wave, with the hero and squads. Where space is
 
 **Boss route**
 
-The Captain on wave 5, the Mothership on 12, the Regent on 20 and the Rift Titan on 30. Beating the first three opens advanced weapons, level 4 and level 5. A mini-boss waits on 10, 15 and 25.
+The Captain on wave 5, the Mothership on 12, the Regent on 20 and the Rift Titan on 30. Beating the first three opens advanced weapons, level 4 and level 5.
+
+**Mini-boss**
+
+A larger ship with one rule of its own, on waves 10, 15 and 25. Every map has three that appear nowhere else. A mini-boss waits on 10, 15 and 25.
 
 **Mini-boss**
 

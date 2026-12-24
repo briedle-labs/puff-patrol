@@ -728,7 +728,7 @@ const SiegeScreen = (() => {
     function familiar({ kind, title }, wave) {
       const waves = heard.get(title) || new Set()
       heard.set(title, waves.add(wave))
-      return waves.size > 2 && !['lane', 'barrier'].includes(kind)
+      return waves.size > 2 && !['lane', 'barrier', 'chief'].includes(kind)
     }
 
     // The one line the closed briefing shows.
@@ -737,7 +737,7 @@ const SiegeScreen = (() => {
       if (ended()) return game.phase === 'won' ? place.name + ' is safe' : 'The base fell on wave ' + game.wave
       const lesson = coach(run)
       if (lesson) return lesson[0]
-      const threat = SiegeAdvice.threat(run)
+      const threat = SiegeAdvice.chief(run) || SiegeAdvice.threat(run)
       if (threat && !familiar(threat, upcoming(game))) return onScreen(threat.title)
       return upcoming(game) === rift.announce ? 'Next wave the rift opens' : onScreen(waveOf(upcoming(game)).name)
     }
@@ -1143,17 +1143,19 @@ const SiegeScreen = (() => {
       const lesson = coach(run)
       // The opening lessons stand alone. Later ones never replace the warning about the coming wave.
       const threat = !(lesson && !game.wave) && SiegeAdvice.threat(run)
+      const chief = SiegeAdvice.chief(run)
+      const threats = [...(threat ? [threat] : []), ...(chief && threat?.kind !== 'chief' ? [chief] : [])]
       const special = flyover(number) || !threat || familiar(threat, number)
       const [title, text, art] = lesson || ['Wave ' + number + '. ' + onScreen(wave.name), special ? onScreen(wave.text) : '']
-      briefed = { title, text, threat }
+      briefed = { title, text, threats }
       const section = el('section', 'siege-brief', el('h2', '', ...(art ? [glyph(art)] : []), title), ...(text ? [el('p', '', text)] : []),
-        ...(threat ? [threatCard(threat)] : []))
+        ...threats.map(threatCard))
       return section
     }
 
     // Tall panels keep the threat where it stood while planning.
     function reminder({ game }) {
-      return game.phase === 'running' && briefed ? [el('section', 'siege-brief siege-kept', el('h2', '', briefed.title), ...(briefed.text ? [el('p', '', briefed.text)] : []), ...(briefed.threat ? [threatCard(briefed.threat)] : []))] : []
+      return game.phase === 'running' && briefed ? [el('section', 'siege-brief siege-kept', el('h2', '', briefed.title), ...(briefed.text ? [el('p', '', briefed.text)] : []), ...briefed.threats.map(threatCard))] : []
     }
 
     function lastWord({ game: { phase } }, row) {
@@ -1974,7 +1976,7 @@ const SiegeScreen = (() => {
     function arrivals({ game }) {
       return game.enemies.filter(enemy => isBoss(enemy) && !bosses.has(enemy)).map(enemy => {
         bosses.add(enemy)
-        return { kind: 'boss', type: enemy.type, name: shipName(enemy.type, enemy.chief), x: enemy.x, y: enemy.y }
+        return { kind: 'boss', type: enemy.type, chief: enemy.chief, name: shipName(enemy.type, enemy.chief), x: enemy.x, y: enemy.y }
       })
     }
 
