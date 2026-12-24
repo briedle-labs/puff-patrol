@@ -82,8 +82,9 @@ const Command = (() => {
     return run.phase === 'won' || run.phase === 'lost'
   }
 
-  function unlocked(rank) {
-    return ranks.slice(0, rank + 1).filter(r => r.choice !== undefined).length
+  // A campaign may bring a longer ladder of its own that starts with these ranks.
+  function unlocked(rank, ladder = ranks) {
+    return ladder.slice(0, rank + 1).filter(r => r.choice !== undefined).length
   }
 
   function chosen(run) {
@@ -94,8 +95,8 @@ const Command = (() => {
     return run.plan.skills.length < unlocked(run.rank) && !over(run) ? run.plan.skills.length : null
   }
 
-  function outfit(rank, picks, numbers = skills) {
-    const base = Object.assign({}, ...ranks.slice(0, rank + 1))
+  function outfit(rank, picks, numbers = skills, ladder = ranks) {
+    const base = Object.assign({}, ...ladder.slice(0, rank + 1))
     const [doctrine, rally] = picks
     const marksman = doctrine === 'marksman', signals = doctrine === 'signals'
     const ring = base.ring + (signals ? numbers.signals.ring : 0)
@@ -203,22 +204,22 @@ const Command = (() => {
     return list
   }
 
-  function promote(run, events) {
-    while (run.rank < ranks.length - 1 && run.merit >= ranks[run.rank + 1].merit) {
+  function promote(run, events, ladder) {
+    while (run.rank < ladder.length - 1 && run.merit >= ladder[run.rank + 1].merit) {
       run.rank++
-      if (ranks[run.rank].strike?.air) run.game.charge = ranks[run.rank].strike.charge
+      if (ladder[run.rank].strike?.air) (run.weapon ? run : run.game).charge = ladder[run.rank].strike.charge
       events.push({ kind: 'promote', rank: run.rank, x: run.hero.x, y: run.hero.y })
     }
   }
 
-  function battle(run, k, engine = Engine, divert) {
+  function battle(run, k, engine = Engine, divert, ladder = ranks) {
     const { game } = run
     for (const [pad, tower] of game.towers.entries()) {
       if (tower?.cooldown > 0) tower.cooldown -= dt * (boost(run, k, pad) - 1)
     }
     const events = credit(run, k, engine.tick(game, dt, divert))
     events.push(...credit(run, k, shoot(run, k, engine)))
-    promote(run, events)
+    promote(run, events, ladder)
     return events
   }
 

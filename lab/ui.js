@@ -1533,21 +1533,21 @@ const LabUI = (() => {
       const route = r => r.path.length > 1 ? [make('small', r.path.join(' › '))] : []
 
       writeText(byId('arsenalVerdict'), text)
-      byId('arsenalBest').replaceChildren(...[['Classic', classic], ['Experimental', experimental]].map(([side, r]) => {
+      byId('arsenalBest').replaceChildren(...[['Tower', classic], ['Squad', experimental]].map(([side, r]) => {
         const card = make('div', '', 'arsenalCard' + (r?.perfect ? ' perfect' : ''))
         card.append(make('small', 'Best ' + side), make('strong', r ? r.name : 'Nothing fits'))
         if (r) card.append(...route(r), make('span', shields(r)), make('span', r.spent + ' cr spent'), make('span', leak(r)))
         return card
       }))
       const [next] = trial.over
-      writeText(byId('arsenalOver'), (next ? trial.over.length + ' more cost over ' + trial.scenario.budget + ' cr. The cheapest is ' + (next.side === 'classic' ? 'Classic' : 'Experimental') + '\'s ' + next.name + ' at ' + next.spent + ' cr. ' : '') +
-        'Experimental has its own ships, and the last step of each path unlocks after wave 5.')
+      writeText(byId('arsenalOver'), (next ? trial.over.length + ' more cost over ' + trial.scenario.budget + ' cr. The cheapest is ' + (next.side === 'classic' ? 'the tower ' : 'the squad ') + next.name + ' at ' + next.spent + ' cr. ' : '') +
+        'In the campaign the last step of each path unlocks after wave 5.')
       writeText(byId('arsenalCount'), 'See all ' + ranked.length + ' results')
       byId('arsenalCount').parentElement.hidden = !ranked.length
       byId('arsenalRows').replaceChildren(...ranked.map(r => {
         const row = make('tr', '', r.side)
         const name = make('td', r.name)
-        name.append(make('small', r.path.length > 1 ? r.path.join(' › ') : r.side === 'classic' ? 'Classic' : 'Experimental'))
+        name.append(make('small', r.path.length > 1 ? r.path.join(' › ') : r.side === 'classic' ? 'Tower' : 'Squad'))
         row.append(name, make('td', r.spent + ' cr'), make('td', shields(r)), make('td', leak(r)))
         return row
       }))

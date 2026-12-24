@@ -2,28 +2,39 @@ const SiegeSave = (() => {
   const node = typeof module !== 'undefined'
   const campaign = node ? require('./siege.js') : Siege
   const forces = node ? require('./forces.js') : Forces
-  const { board, ranks, arm } = node ? require('./command.js') : Command
+  const { board } = node ? require('./command.js') : Command
+  const Past = node ? require('./progress.js') : Progress
 
   const counters = ['wave','gold','lives','pops','charge','strikes','totalDamage','waveDamage','bestShot','waveBest']
   const planning = {
-    build:['pad'], upgrade:['pad','id'], sell:['pad'], aim:['pad','id'],
+    build:['pad','id'], evolve:['pad','path'], upgrade:['pad','id'], sell:['pad'], aim:['pad','id'],
     move:['x','y'], skill:['id'], tech:['id'], merge:['pad','from'], contract:[]
   }
 
   // Saves from before seeds existed. This one offers the three upgrades they could already choose.
   const legacySeed = 113
 
-  const slot = mode => 'xeno-watch:siege-' + mode + ':1'
-  const recordSlot = mode => 'xeno-watch:siege-' + mode + '-record:1'
+  // Vega Rift keeps the names it had when it was the only map. A game brought over from the original campaign
+  // sits beside the map's own, so neither replaces the other.
+  const place = (mode, map) => 'xeno-watch:siege-' + mode + (map === 'vega' ? '' : '-' + map)
+  const slot = (mode, map = 'vega', game = 'campaign') => (game === 'classic' ? place(mode,map) + '-classic' : place(mode,map)) + ':1'
+  const recordSlot = (mode, map) => place(mode,map) + '-record:1'
   const within = (v, max = Infinity) => Number.isFinite(v) && v >= 0 && v <= max
 
   const kept = 3
 
   const tallies = ['retries','contracts','spent']
-  const squad = ({ unit, target, platoon }) => platoon ? [unit,target || 'first',1] : target ? [unit,target] : [unit]
+  // The third entry is 1 for a platoon, or the level of a squad past the third or of any tower. An evolved tower adds its path.
+  const squad = ({ unit, type, target, platoon, level, path }) => {
+    const rank = platoon ? 1 : !unit || level > 3 ? level : 0
+    return rank ? [unit || type,target || 'first',rank,...(path ? [path] : [])] : target ? [unit,target] : [unit]
+  }
+  const { evolveAfter, masterAfter } = forces.rules().upgrades
+  const { towers:built, evolutions } = forces.rules()
+  const lastWave = forces.waves().length
 
   function snapshot(run) {
-    const { game, hero, rank, merit, skills, salvage, nuked, seed } = run
+    const { game, hero, rank, merit, skills, salvage, nukes, nuked, endless, seed } = run
     const start = {
       rank, merit, skills:[...skills], hero:[hero.x,hero.y],
       salvage, tech:[...game.tech],
@@ -31,13 +42,15 @@ const SiegeSave = (() => {
     }
     for (const key of counters) start[key] = game[key]
     for (const key of tallies) start[key] = run[key]
-    return Object.assign(start,{ nuked, seed })
+    start.swarms = game.swarms
+    start.barrage = run.charge
+    return Object.assign(start,{ nuked, seed, nukes, ...(endless && { endless }) })
   }
 
   // Before contracts, salvage was true while unclaimed, then the one id claimed.
   function salvaged({ salvage, tech, wave }) {
     if (salvage === true || typeof salvage === 'string') {
-      if (wave < forces.flyover.wave) return null
+      if (wave < 7) return null
       ;[salvage, tech] = salvage === true ? [1,[]] : [0,[salvage]]
     }
     salvage ??= 0
@@ -47,13 +60,66 @@ const SiegeSave = (() => {
     return known && Number.isInteger(salvage) && within(salvage,Object.keys(forces.salvage).length - tech.length) ? { salvage, tech } : null
   }
 
-  function restore(mode, start) {
+  // Saves from the ten-wave campaign and from the original one carry no nukes. They get what those waves hand out today.
+  const passed = (waves, wave) => waves.filter(w => w <= wave).length
+  const drafted = (wave, tech) => Math.max(0,passed(forces.drafts,wave) - tech.length)
+
+  function stocked({ nukes, nuked, wave }) {
+    if (nukes === undefined) return Math.max(0,Math.min(forces.nuke.hold,Math.floor((wave + 10 - forces.nuke.after) / 10)) - (nuked === true ? 1 : 0))
+    return Number.isInteger(nukes) && within(nukes,forces.nuke.hold) ? nukes : null
+  }
+
+  // What a defense cost, credits in hand included.
+  function worth({ mode, game }) {
+    const { stats } = campaign.engine(mode)
+    return game.towers.reduce((sum, tower) => sum + (tower ? stats(tower,game).sell / .75 : 0),game.gold)
+  }
+
+  function modernize(run, claims) {
+    const { game, mode } = run
+    for (const id of claims) if (run.salvage && Object.hasOwn(forces.salvage,id) && !game.tech.includes(id)) {
+      game.tech.push(id)
+      run.salvage--
+    }
+    run.salvage = Math.max(run.salvage,drafted(game.wave,game.tech))
+    run.merit = Math.max(run.merit,forces.ranks[run.rank].merit)
+    game.gold = Math.max(game.gold,Math.round(game.gold + (forces.typical[mode][game.wave] || 0) - worth(run)))
+  }
+
+  // The orbital strike's own numbers come from the upgrades already claimed.
+  function outfit(run) {
+    const { game, mode } = run
+    const fitted = campaign.engine(mode).newGame(game.sector)
+    for (const id of game.tech) campaign.engine(mode).grant(fitted,id)
+    game.weapon = fitted.weapon
+    game.charge = Math.min(game.charge,game.weapon.charge)
+  }
+
+  function stationed(run, saved) {
+    const { game, mode } = run
+    const { unlocked } = campaign.engine(mode)
+    const [id, target, rank, path] = Array.isArray(saved) ? saved : []
+    if (typeof id !== 'string') return null
+    const open = level => level < 4 || unlocked(game,level === 4 ? evolveAfter : masterAfter)
+    if (Object.hasOwn(built,id)) {
+      if (![1,2,3,4,5].includes(rank) || !open(rank) || (rank > 3) !== (typeof path === 'string' && Object.hasOwn(evolutions[id],path))) return null
+      return { tower:{ type:id, level:rank, cooldown:0, ...(rank > 3 && { path }) }, target }
+    }
+    if (!Object.hasOwn(forces.units,id)) return null
+    const { type, level:trained } = forces.units[id]
+    const platoon = rank === 1, level = rank > 1 ? rank : trained
+    if (trained === 3 && !unlocked(game,forces.advanced) || platoon && trained !== forces.platoon.level) return null
+    if (level !== trained && !(trained === 3 && [4,5].includes(level) && open(level))) return null
+    return { tower:{ unit:id, type, level, cooldown:0, ...(platoon && { platoon:true }) }, target }
+  }
+
+  function restore(mode, map, start, claims = []) {
     const seed = Number.isInteger(start?.seed) ? start.seed : legacySeed
-    const run = campaign.create(mode,seed)
+    const run = campaign.create(mode,seed,map)
     const { game, hero } = run
     if (!start || !counters.every(key => within(start[key])) || !within(start.merit) ||
-        !Number.isInteger(start.wave) || start.wave > forces.waves.length ||
-        !Number.isInteger(start.rank) || !within(start.rank,ranks.length - 1) ||
+        !Number.isInteger(start.wave) || start.wave > lastWave && start.endless !== true ||
+        !Number.isInteger(start.rank) || !within(start.rank,campaign.ranks.length - 1) ||
         !start.lives || start.lives > game.lives || !Array.isArray(start.skills) ||
         !Array.isArray(start.hero) || !within(start.hero[0],board.width) || !within(start.hero[1],board.height) ||
         !Array.isArray(start.towers) || start.towers.length !== game.towers.length) return null
@@ -66,26 +132,33 @@ const SiegeSave = (() => {
     if (!loot) return null
     run.salvage = loot.salvage
     game.tech = [...loot.tech]
+    if (within(start.swarms)) game.swarms = start.swarms
     for (const key of tallies) if (within(start[key])) run[key] = start[key]
     run.nuked = start.nuked === true
-    const advanced = campaign.engine(mode).unlocked(game,forces.rules(mode).upgrades.evolveAfter)
+    run.nukes = stocked(start)
+    if (run.nukes === null) return null
     for (const [pad, saved] of start.towers.entries()) {
       if (saved === null) continue
-      const [unit, target, platoon] = Array.isArray(saved) ? saved : []
-      if (typeof unit !== 'string' || !Object.hasOwn(forces.units,unit)) return null
-      const { type, level } = forces.units[unit]
-      if (level === 3 && !advanced || platoon && level !== forces.platoon.level) return null
-      game.towers[pad] = { unit, type, level, cooldown:0, ...(platoon && { platoon:true }) }
-      if (target !== undefined && !campaign.order(run,{ kind:'aim', pad, id:target })) return null
+      const site = stationed(run,saved)
+      if (!site) return null
+      game.towers[pad] = site.tower
+      if (site.target !== undefined && !campaign.order(run,{ kind:'aim', pad, id:site.target })) return null
     }
-    arm(run,campaign.kit(run))
-    if (game.wave === forces.waves.length) game.phase = 'won'
+    run.endless = start.endless === true && game.wave >= lastWave
+    if (game.wave === lastWave && !run.endless) game.phase = 'won'
+    const { barrage = start.charge } = start
+    if (!within(barrage)) return null
+    run.charge = barrage
+    if (start.barrage === undefined) game.charge = 0
+    if (start.nukes === undefined) modernize(run,claims)
+    outfit(run)
+    campaign.arm(run)
     return run
   }
 
   function planned(action) {
     if (!Object.hasOwn(planning,action?.kind)) return null
-    return Object.fromEntries(['kind',...planning[action.kind]].map(field => [field,action[field]]))
+    return Object.fromEntries(['kind',...planning[action.kind]].filter(field => action[field] !== undefined).map(field => [field,action[field]]))
   }
 
   function jot(plan, action) {
@@ -93,8 +166,8 @@ const SiegeSave = (() => {
     else plan.push(action)
   }
 
-  function replay(mode, saved, orders) {
-    const run = restore(mode,saved)
+  function replay(mode, map, saved, orders) {
+    const run = restore(mode,map,saved,orders.flatMap(raw => raw?.kind === 'tech' ? [raw.id] : []))
     if (!run) return null
     const start = snapshot(run)
     const plan = []
@@ -106,56 +179,90 @@ const SiegeSave = (() => {
   }
 
   // The waves before this one, oldest first, each with its plan. A damaged one costs only itself.
-  function recalled(mode, earlier, wave) {
+  function recalled(mode, map, earlier, wave) {
     if (!Array.isArray(earlier)) return []
-    return earlier.filter(was => was?.start?.wave < wave && Array.isArray(was.plan) && restore(mode,was.start))
+    return earlier.filter(was => was?.start?.wave < wave && Array.isArray(was.plan) && restore(mode,map,was.start))
       .sort((a, b) => a.start.wave - b.start.wave).filter(({ start }, i, all) => start.wave !== all[i + 1]?.start.wave).slice(-kept)
   }
 
-  function parse(mode, text) {
+  function parse(mode, map, text) {
     try {
       const { start, plan, earlier, falls } = JSON.parse(text)
-      const state = replay(mode,start,Array.isArray(plan) ? plan : [])
-      return state && { ...state, earlier:recalled(mode,earlier,start.wave), falls:Number.isInteger(falls) && falls > 0 ? falls : 0 }
+      const state = replay(mode,map,start,Array.isArray(plan) ? plan : [])
+      return state && { ...state, earlier:recalled(mode,map,earlier,start.wave), falls:Number.isInteger(falls) && falls > 0 ? falls : 0 }
     } catch { return null }
   }
 
-  function fresh(mode, seed) {
-    const run = campaign.create(mode,seed)
+  function fresh(mode, map, seed) {
+    const run = campaign.create(mode,seed,map)
     return { run, start:snapshot(run), plan:[], earlier:[], falls:0 }
   }
 
-  function record(mode, storage) {
-    try {
-      const { shields, medals } = JSON.parse(storage.getItem(recordSlot(mode)))
-      const known = Object.keys(forces.medals).filter(id => medals.includes(id))
-      if (Number.isInteger(shields) && shields > 0) return { shields, medals:known }
-    } catch {}
-    return { shields:0, medals:[] }
+  // A game still running in the original campaign. Reading it never changes it, so it stays as a backup.
+  function original(storage, map) {
+    const past = Past.create(() => storage,'xeno-watch')
+    past.load()
+    return past.defense(map)
   }
 
-  function celebrate(mode, run, storage) {
-    const best = record(mode,storage)
+  function adopted(game, map) {
+    const run = campaign.create('standard',legacySeed,map)
+    const { gold, lives, wave, pops, charge, swarms, strikes, totalDamage, waveDamage, bestShot, waveBest, tech, towers } = game
+    Object.assign(run.game,{ gold, lives, wave, pops, charge, swarms, strikes, totalDamage, waveDamage, bestShot, waveBest, tech:[...tech], towers:structuredClone(towers) })
+    run.rank = forces.career.findLastIndex(from => wave >= from)
+    run.merit = forces.ranks[run.rank].merit
+    run.nukes = stocked({ wave })
+    run.salvage = drafted(wave,tech)
+    run.endless = wave >= lastWave
+    outfit(run)
+    campaign.arm(run)
+    return { run, start:snapshot(run), plan:[], earlier:[], falls:0 }
+  }
+
+  // `cleared` is the most waves a win held out for. Wins from before thirty waves held ten.
+  function record(mode, storage, map = 'vega') {
+    const read = key => {
+      try { return JSON.parse(storage.getItem(key)) }
+      catch { return null }
+    }
+    const whole = v => Number.isInteger(v) && v > 0 ? v : 0
+    const mine = read(recordSlot(mode,map))
+    const past = mode === 'standard' && read('xeno-watch:records:1')?.[map] || {}
+    const won = whole(mine?.shields) && Array.isArray(mine.medals)
+    return {
+      shields:won ? mine.shields : 0, medals:won ? Object.keys(forces.medals).filter(id => mine.medals.includes(id)) : [],
+      cleared:Math.max(won ? whole(mine.cleared ?? 10) : 0,whole(past.cleared)), stars:Math.min(3,Math.max(won ? whole(mine.stars) : 0,whole(past.stars)))
+    }
+  }
+
+  function celebrate(mode, map, run, storage) {
+    const best = record(mode,storage,map)
     const earned = campaign.medals(run).filter(({ state }) => state === 'earned').map(({ id }) => id)
-    const shields = Math.max(best.shields,run.game.lives)
+    const shields = run.endless && best.shields ? best.shields : Math.max(best.shields,run.game.lives)
+    const cleared = Math.max(best.cleared,run.game.wave)
+    const stars = Math.max(best.stars,campaign.goals(run).filter(({ done }) => done).length)
     const medals = Object.keys(forces.medals).filter(id => best.medals.includes(id) || earned.includes(id))
-    try { storage.setItem(recordSlot(mode),JSON.stringify({ shields, medals })) } catch {}
+    try { storage.setItem(recordSlot(mode,map),JSON.stringify({ shields, medals, cleared, stars })) } catch {}
   }
 
-  function open(mode, storage, seed) {
+  // `game` is 'campaign', or 'classic' for one that began in the original campaign on this map.
+  function open(mode, storage, seed, map = 'vega', game = 'campaign') {
+    const key = slot(mode,map,game)
     let text = null
     let persistent = true
-    try { text = storage.getItem(slot(mode)) }
+    try { text = storage.getItem(key) }
     catch { persistent = false }
-    let state = parse(mode,text) || fresh(mode,seed)
+    const old = game === 'classic' && persistent && text === null && original(storage,map)
+    let state = old ? adopted(old,map) : parse(mode,map,text) || fresh(mode,map,seed)
 
     function save() {
       const { start, plan, earlier, falls } = state
       try {
         if (start.wave || start.retries || plan.length) {
-          storage.setItem(slot(mode),JSON.stringify({ start, plan, ...(earlier.length && { earlier }), ...(falls && { falls }) }))
+          storage.setItem(key,JSON.stringify({ start, plan, ...(earlier.length && { earlier }), ...(falls && { falls }) }))
         }
-        else storage.removeItem(slot(mode))
+        else if (game === 'classic') storage.setItem(key,'{}')
+        else storage.removeItem(key)
         persistent = true
       } catch { persistent = false }
     }
@@ -163,6 +270,10 @@ const SiegeSave = (() => {
     function order(action) {
       const edit = state.run.game.phase === 'ready' && planned(action)
       if (!campaign.order(state.run,action)) return false
+      if (action.kind === 'endless') {
+        state = { ...state, start:snapshot(state.run), plan:[] }
+        save()
+      }
       if (edit) {
         jot(state.plan,edit)
         save()
@@ -177,7 +288,7 @@ const SiegeSave = (() => {
       if (running && ['ready','won'].includes(run.game.phase)) {
         state = { run, start:snapshot(run), plan:[], earlier:[...state.earlier, { start:state.start, plan:state.plan }].slice(-kept), falls:0 }
         save()
-        if (run.game.phase === 'won') celebrate(mode,run,storage)
+        if (run.game.phase === 'won' || run.endless) celebrate(mode,map,run,storage)
       }
       if (running && run.game.phase === 'lost') {
         state.start.retries = ++run.retries
@@ -192,7 +303,7 @@ const SiegeSave = (() => {
       const { start, plan, run:{ game:{ phase } } } = state
       if (phase === 'won') return false
       const retries = start.retries + (phase === 'running' ? 1 : 0)
-      state = { ...state, ...replay(mode,{ ...start, retries },keep ? plan : []) }
+      state = { ...state, ...replay(mode,map,{ ...start, retries },keep ? plan : []) }
       save()
       return true
     }
@@ -203,7 +314,7 @@ const SiegeSave = (() => {
       const was = phase !== 'won' && earlier.find(({ start }) => start.wave === wave - 1)
       if (!was) return false
       const retries = state.start.retries + (phase === 'lost' ? 0 : 1)
-      state = { ...replay(mode,{ ...was.start, retries },was.plan), earlier:earlier.filter(({ start }) => start.wave < was.start.wave), falls:0 }
+      state = { ...replay(mode,map,{ ...was.start, retries },was.plan), earlier:earlier.filter(({ start }) => start.wave < was.start.wave), falls:0 }
       save()
       return true
     }
@@ -214,13 +325,13 @@ const SiegeSave = (() => {
 
     function undo() {
       if (!canUndo()) return false
-      state = { ...state, ...replay(mode,state.start,state.plan.slice(0,-1)) }
+      state = { ...state, ...replay(mode,map,state.start,state.plan.slice(0,-1)) }
       save()
       return true
     }
 
     function reset(seed) {
-      state = fresh(mode,seed)
+      state = fresh(mode,map,seed)
       save()
     }
 
@@ -234,14 +345,22 @@ const SiegeSave = (() => {
       get run() { return state.run }, get persistent() { return persistent } }
   }
 
-  function summary(mode, storage) {
-    const { run:{ game }, canUndo } = open(mode,storage)
-    if (!game.wave && !canUndo()) return null
+  function summary(mode, storage, map = 'vega', which = 'campaign') {
+    const { run:{ game }, canUndo } = open(mode,storage,undefined,map,which)
+    if (!game.wave && !canUndo() && !(which === 'classic' && game.towers.some(Boolean))) return null
     const won = game.phase === 'won'
     return { wave:won ? game.wave : game.wave + 1, won }
   }
 
-  return { open, summary, record }
+  // Every game waiting on a map, the campaign's own first.
+  function games(mode, storage, map = 'vega') {
+    return (mode === 'standard' ? ['campaign','classic'] : ['campaign']).flatMap(game => {
+      const found = summary(mode,storage,map,game)
+      return found ? [{ game, ...found }] : []
+    })
+  }
+
+  return { open, summary, games, record, slot, worth }
 })()
 
 if (typeof module !== 'undefined') module.exports = SiegeSave

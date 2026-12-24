@@ -7,12 +7,13 @@ const Siege = (() => {
   const forces = node ? require('./forces.js') : Forces
   const dt = 1 / 60
   const { board } = Officer
-  const post = [184, 270]
   const uplink = 160
+  const { ranks } = forces
+  const tiers = [...Officer.tiers, ...[2, 3].map(tier => Object.keys(forces.skills).filter(id => forces.skills[id].tier === tier))]
 
   const campaigns = Object.fromEntries(Object.keys(forces.modes).map(mode => {
     const rules = forces.rules(mode)
-    return [mode, { engine: Engine.withRules(rules), rules, advancedAfter: rules.upgrades.evolveAfter }]
+    return [mode, { engine: Engine.withRules(rules), rules }]
   }))
 
   function campaign(mode) {
@@ -37,36 +38,77 @@ const Siege = (() => {
     return Array.from({ length: count }, (_, i) => left.splice(Math.floor(roll(seed, salt * 31 + i) * left.length), 1)[0])
   }
 
-  function contractsOf(seed) {
-    const { draws, early, late } = forces.contracts
-    const waves = draws.flatMap(({ waves, count }, i) => draw(seed, i + 1, waves, count))
-    const offers = [...draw(seed, 3, early, 1), ...draw(seed, 4, late, 2)]
-    return new Map(waves.map((wave, i) => [wave, offers[i]]))
+  // Each ten waves uses its own salts, and the first ten keep the ones saves already rely on.
+  function contractsOf({ seed, game: { sector } }) {
+    const pools = forces.contracts[sector]
+    return new Map(forces.draws.flatMap(({ waves, count, pool }, i) => {
+      const salt = i * 7
+      const offers = draw(seed, salt + 3, pools[pool], count)
+      return draw(seed, salt + 1, waves, count).map((wave, j) => [wave, offers[j]])
+    }))
   }
 
-  function create(mode = 'standard', seed = Math.floor(Math.random() * 2 ** 32)) {
-    const [x, y] = post
-    const game = engine(mode).newGame('vega')
+  function create(mode = 'standard', seed = Math.floor(Math.random() * 2 ** 32), map = 'vega') {
+    if (!Object.hasOwn(forces.maps, map)) throw new Error('Unknown Siege map: ' + map)
+    const [x, y] = forces.maps[map].post
+    const game = engine(mode).newGame(map)
     const run = {
       mode, seed: seed >>> 0, game,
       hero: { x, y, target: null, cooldown: 0 }, rank: 0, merit: 0, skills: [],
       frame: 0, paused: false, queued: false,
-      ufo: null, intercept: false, salvage: 0, contract: false, contracts: 0,
-      nuked: false, nuking: false, spent: 0, retries: 0, tally: game.towers.map(() => null)
+      ufo: null, intercept: false, salvage: 0, weapon: {}, charge: 0, contract: false, contracts: 0,
+      nukes: 0, nuked: false, nuking: false, striking: null, endless: false, spent: 0, retries: 0, tally: game.towers.map(() => null)
     }
-    Officer.arm(run, kit(run))
+    arm(run)
     return run
   }
 
   function kit(run) {
     const k = outfit(run, run.skills)
-    if (!k.strike || !run.game.tech.includes('drive')) return k
-    const { kills } = campaign(run.mode).rules.tech.drive
-    return { ...k, strike: { ...k.strike, charge: k.strike.charge - kills } }
+    if (combined(run, k)) k.local += forces.combined
+    const { tech } = run.game
+    const battery = tech.includes('battery'), nova = tech.includes('nova')
+    if (!k.strike || !battery && !nova) return k
+    const numbers = campaign(run.mode).rules.tech
+    const strike = { ...k.strike }
+    if (battery) strike.charge = Math.round(strike.charge * numbers.battery.barrage)
+    if (nova) Object.assign(strike, { damage: Math.round(strike.damage * numbers.nova.barrage), radius: strike.radius + numbers.nova.extraRadius })
+    return { ...k, strike }
+  }
+
+  // Combined arms: a tower and a squad in the ring together both fire faster.
+  function combined(run, k = outfit(run, run.skills)) {
+    const { towers } = run.game
+    let tower = false, squad = false
+    for (const pad of Officer.rallied(run, k)) towers[pad].unit ? squad = true : tower = true
+    return tower && squad
+  }
+
+  // The barrage has a weapon and a charge of its own beside the orbital strike's in run.game.
+  function arm(run, k = kit(run)) {
+    const { charge, damage, radius } = k.strike || { ...ranks[1].strike, radius: k.ring }
+    run.weapon = { charge, damage, radius, fixed: true }
+    run.charge = Math.min(run.charge, charge)
+    return k
+  }
+
+  // Lets the engine fire the barrage as if it were the strike, then puts the strike back.
+  function withBarrage(run, act) {
+    const { game } = run
+    const { weapon, charge, strikes } = game
+    Object.assign(game, { weapon: run.weapon, charge: run.charge })
+    const result = act(engine(run.mode))
+    run.charge = game.charge
+    Object.assign(game, { weapon, charge, strikes })
+    return result
   }
 
   function outfit({ rank }, skills) {
-    return Officer.outfit(rank, skills, forces.skills)
+    const k = Officer.outfit(rank, skills, forces.skills, ranks)
+    const { thunder, tempo } = forces.skills
+    if (skills.includes('thunder')) k.strike = { ...k.strike, damage: Math.round(k.strike.damage * thunder.damage), radius: k.strike.radius + thunder.radius }
+    if (skills.includes('tempo')) k.strike = { ...k.strike, charge: Math.round(k.strike.charge * tempo.charge) }
+    return k
   }
 
   function rallied(run) {
@@ -79,27 +121,43 @@ const Siege = (() => {
 
   function choices(run) {
     const { rank, skills } = run
-    return open(run) && skills.length < Officer.unlocked(rank) ? [...Officer.tiers[skills.length]] : []
+    return open(run) && skills.length < Officer.unlocked(rank, ranks) ? [...tiers[skills.length]] : []
   }
 
   function canBarrage(run) {
     const { strike } = kit(run)
-    return !!strike && !run.queued && engine(run.mode).strikeCount({ ...run.game, weapon: strike }, run.hero) > 0
+    return !!strike && !run.queued && engine(run.mode).strikeCount({ ...run.game, weapon: strike, charge: run.charge }, run.hero) > 0
+  }
+
+  // Whether the orbital strike is charged, and with a spot, whether it would hit anything there.
+  function canStrike(run, spot) {
+    const { game, mode } = run
+    const ready = game.phase === 'running' && !run.striking && game.charge >= game.weapon.charge
+    return ready && (!spot || engine(mode).strikeCount(game, spot) > 0)
   }
 
   function upcoming({ game: { phase, wave } }) {
     return phase === 'ready' ? wave + 1 : wave
   }
 
+  // The name and lesson of the wave being planned or fought. Endless rounds repeat the last ones.
+  function briefing(run) {
+    const waves = forces.waves(run.game.sector)
+    const { repeat } = campaign(run.mode).rules.endless
+    const wave = upcoming(run) - 1
+    return waves[wave < waves.length ? wave : waves.length - repeat + (wave - waves.length) % repeat]
+  }
+
   function rift(run) {
     const { mode, game } = run
-    if (upcoming(run) < forces.rift.announce) return null
+    const { at, lane, announce } = forces.maps[game.sector].rift
+    if (upcoming(run) < announce) return null
     const { locate, fleet } = engine(mode)
-    return { ...locate(game, forces.rift.at), open: game.phase === 'running' && fleet(game, game.wave).some(group => group.at) }
+    return { ...locate(game, at, lane), open: game.phase === 'running' && fleet(game, game.wave).some(group => group.at) }
   }
 
   function contract(run) {
-    const offer = run.game.phase === 'ready' && contractsOf(run.seed).get(upcoming(run))
+    const offer = run.game.phase === 'ready' && contractsOf(run).get(upcoming(run))
     return offer ? structuredClone(offer) : null
   }
 
@@ -116,8 +174,8 @@ const Siege = (() => {
   }
 
   function canNuke(run) {
-    const { mode, game, nuked } = run
-    return !nuked && game.phase === 'running' && game.enemies.length > 0 && engine(mode).unlocked(game, forces.nuke.after)
+    const { game, nukes, nuking } = run
+    return nukes > 0 && !nuking && game.phase === 'running' && game.enemies.length > 0
   }
 
   function doomed({ mode, game }) {
@@ -134,10 +192,22 @@ const Siege = (() => {
     return doomed(run).reduce((sum, pad) => sum + Math.floor(engine(mode).stats(game.towers[pad], game).sell * forces.nuke.refund), 0)
   }
 
+  // The map's own goals, a star each, on top of the medals.
+  function goals({ mode, game }) {
+    const { type, count } = engine(mode).sector(game).goal
+    const progress = { swarms: game.swarms, shot: game.bestShot, strikes: game.strikes }[type]
+    const won = game.phase === 'won' || game.wave > forces.waves().length
+    return [
+      { id: 'clear', count: 1, progress: Number(won), done: won },
+      { id: 'shields', count: 1, progress: Number(!game.totalDamage), done: game.totalDamage === 0 },
+      { id: type, count, progress, done: progress >= count }
+    ]
+  }
+
   function partners({ mode, game }, pad) {
     const { reach, level } = forces.platoon
     const squad = game.towers[pad]
-    if (game.phase !== 'ready' || squad?.level !== level || squad.platoon) return []
+    if (game.phase !== 'ready' || !squad?.unit || squad.level !== level || squad.platoon) return []
     const { pads } = engine(mode).sector(game)
     const [x, y] = pads[pad]
     return pads.flatMap(([px, py], from) => {
@@ -149,10 +219,11 @@ const Siege = (() => {
   function medals(run) {
     const { game, retries, spent, nuked, contracts } = run
     const cleared = game.phase === 'running' || game.phase === 'lost' ? game.wave - 1 : game.wave
-    const missed = [...contractsOf(run.seed).keys()].filter(wave => wave <= cleared).length > contracts
+    const ahead = [...contractsOf(run).keys()].filter(wave => wave > cleared).length
+    const missed = contracts + ahead < forces.medals.volunteer.contracts
     const lost = { flawless: game.totalDamage > 0, first: retries > 0, lean: spent > forces.medals.lean.spend, book: nuked, volunteer: missed }
     return Object.entries(forces.medals).map(([id, { name, text }]) =>
-      ({ id, name, text, state: lost[id] ? 'lost' : game.phase === 'won' ? 'earned' : 'open' }))
+      ({ id, name, text, state: lost[id] ? 'lost' : game.phase === 'won' || run.endless ? 'earned' : 'open' }))
   }
 
   function airborne({ ufo }) {
@@ -168,29 +239,67 @@ const Siege = (() => {
     return Math.hypot(ufo.x - x, ufo.y - y) <= stats(tower, game).range + uplink
   }
 
-  function enlist(run, pad, id, tower) {
+  function enlist(run, pad, id, tower, { cost, level } = forces.units[id]) {
     const { game } = run
-    const { cost, type, level } = forces.units[id]
     if (game.gold < cost) return false
     game.gold -= cost
     run.spent += cost
-    game.towers[pad] = { ...tower, unit: id, type, level }
+    game.towers[pad] = { ...tower, unit: id, type: forces.units[id].type, level }
+    return true
+  }
+
+  const discount = ({ mode, game }) => game.tech.includes('alloy') ? campaign(mode).rules.tech.alloy.discount : 0
+
+  // Level 4 or 5 of an advanced squad or an evolved tower, open or not, or null when there is none.
+  function elite(run, pad) {
+    const { mode, game } = run
+    const tower = game.towers[pad]
+    const level = tower?.level + 1
+    if (!tower || level < 4 || level > 5) return null
+    const { evolveCost, evolveAfter, masterCost, masterAfter } = campaign(mode).rules.upgrades
+    const wave = level === 4 ? evolveAfter : masterAfter
+    const cost = tower.unit ? forces.price(tower.unit, level) : level === 4 ? evolveCost : masterCost
+    return { level, cost: Math.round(cost * (1 - discount(run))), open: engine(mode).unlocked(game, wave), wave }
+  }
+
+  // The engine charges full price, so a discount is lent first and kept only if the purchase goes through.
+  function purchase(run, price, act) {
+    const { game } = run
+    const { gold } = game
+    const off = price ? price - Math.round(price * (1 - discount(run))) : 0
+    game.gold += off
+    if (!act(engine(run.mode), game)) {
+      game.gold = gold
+      return false
+    }
+    run.spent += gold - game.gold
     return true
   }
 
   const orders = {
-    build(run, { pad }) {
-      if (!Number.isInteger(pad) || run.game.towers[pad] !== null || !enlist(run, pad, 'infantry', { cooldown: 0 })) return false
+    build(run, { pad, id = 'infantry' }) {
+      if (!Number.isInteger(pad) || run.game.towers[pad] !== null) return false
+      if (id === 'infantry' ? !enlist(run, pad, id, { cooldown: 0 }) : !purchase(run, 0, (engine, game) => engine.build(game, pad, id))) return false
       run.tally[pad] = null
       return true
     },
     upgrade(run, { pad, id }) {
       const { mode, game } = run
       const tower = Number.isInteger(pad) && game.towers[pad]
-      if (!tower || tower.platoon || !forces.units[tower.unit].next.includes(id)) return false
-      const { engine, advancedAfter } = campaign(mode)
+      if (!tower) return false
+      const { engine, rules } = campaign(mode)
+      if (!tower.unit) return id === undefined && purchase(run, tower.level === 4 && rules.upgrades.masterCost, (engine, game) => engine.upgrade(game, pad))
+      if (tower.unit === id) {
+        const next = elite(run, pad)
+        return !!next?.open && enlist(run, pad, id, tower, next)
+      }
+      if (tower.platoon || !forces.units[tower.unit].next.includes(id)) return false
       const advanced = !forces.units[id].next.length
-      return (!advanced || engine.unlocked(game, advancedAfter)) && enlist(run, pad, id, tower)
+      return (!advanced || engine.unlocked(game, forces.advanced)) && enlist(run, pad, id, tower)
+    },
+    evolve(run, { pad, path }) {
+      const { evolveCost } = campaign(run.mode).rules.upgrades
+      return Number.isInteger(pad) && purchase(run, evolveCost, (engine, game) => engine.evolve(game, pad, path))
     },
     merge(run, { pad, from }) {
       const { towers } = run.game
@@ -213,14 +322,15 @@ const Siege = (() => {
     skill(run, { id }) {
       if (!choices(run).includes(id)) return false
       run.skills.push(id)
-      Officer.arm(run, kit(run))
+      arm(run)
       return true
     },
     tech(run, { id }) {
       const { mode, game } = run
+      const mended = game.lives + repairs(run)
       if (!salvageChoices(run).includes(id) || !engine(mode).grant(game, id)) return false
       run.salvage--
-      if (id === 'repair') game.lives += repairs(run)
+      if (id === 'repair') game.lives = mended
       return true
     },
     contract(run) {
@@ -228,16 +338,16 @@ const Siege = (() => {
       run.contract = !run.contract
       return true
     },
-    start(run) {
+    start(run, { swarm = false }) {
       const { mode, game } = run
       const extra = run.contract && contract(run)
-      if (!engine(mode).start(game)) return false
-      const { wave, hp } = forces.flyover
+      if (typeof swarm !== 'boolean' || !engine(mode).start(game, swarm)) return false
+      const hp = forces.flyover.waves[game.wave]
       if (extra) reinforce(game, extra.ships)
       run.tally = game.tally = game.towers.map(() => null)
       run.frame = 0
-      run.ufo = game.wave === wave ? { ...Raid.position(0), hp, maxHp: hp, status: 'incoming' } : null
-      Officer.arm(run, kit(run))
+      run.ufo = hp ? { ...Raid.position(0), hp, maxHp: hp, status: 'incoming' } : null
+      arm(run)
       return true
     },
     pause(run) {
@@ -250,26 +360,38 @@ const Siege = (() => {
       run.queued = true
       return true
     },
+    // The strike lands on the next step, so it can be aimed during a pause.
+    strike(run, { x, y }) {
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !canStrike(run, { x, y })) return false
+      run.striking = { x, y }
+      return true
+    },
     nuke(run) {
       if (!canNuke(run)) return false
-      run.nuked = run.nuking = true
+      run.nukes--
+      run.nuking = true
       return true
     },
     intercept(run) {
       if (!airborne(run)) return false
       run.intercept = !run.intercept
       return true
+    },
+    endless(run) {
+      if (!engine(run.mode).continueEndless(run.game)) return false
+      run.endless = true
+      return true
     }
   }
 
   function reinforce(game, ships) {
-    const late = ships.flatMap(({ count, ...ship }) => Array(count).fill({ ...ship, gap: forces.contracts.gap, unpaid: true }))
+    const late = ships.flatMap(({ count, ...ship }) => Array(count).fill({ ...ship, unpaid: true }))
     game.queue.splice(Math.ceil(game.queue.length / 2), 0, ...late)
     game.waveTotal = game.queue.length
   }
 
   function order(run, action) {
-    return open(run) && Object.hasOwn(orders, action?.kind) && orders[action.kind](run, action)
+    return (open(run) || action?.kind === 'endless') && Object.hasOwn(orders, action?.kind) && orders[action.kind](run, action)
   }
 
   function depart(run, status, kind) {
@@ -294,6 +416,7 @@ const Siege = (() => {
     const [{ x, y }] = game.enemies
     const pads = doomed(run)
     const events = [{ kind: 'nuke', x, y, pads }]
+    run.nuked = true
     game.gold += refund(run)
     for (const pad of pads) game.towers[pad] = null
     game.enemies = game.enemies.filter(ship => {
@@ -316,7 +439,7 @@ const Siege = (() => {
     const { mode, game } = run
     const { engine: { sector }, rules } = campaign(mode)
     const [x, y] = sector(game).pads[pad]
-    game.towers[pad].pin = rules.pin.hold
+    game.towers[pad].pin = game.tech.includes('ward') ? rules.tech.ward.hold : rules.pin.hold
     events.push({ kind: 'pin', pad, x, y })
   }
 
@@ -345,6 +468,10 @@ const Siege = (() => {
     const pick = ship => towers.reduce((best, _, pad) =>
       open(pad) && !aimedAt.has(pad) && gap(pad, ship) <= pin.range && (best === null || worth(pad) > worth(best)) ? pad : best, null)
 
+    // A large wing takes turns, so it never silences the whole base.
+    const most = pin.most[Math.min(pin.most.length, Math.ceil(wave / 10)) - 1]
+    const held = () => aimedAt.size + towers.filter(tower => tower?.pin > 0).length
+
     for (const ship of game.enemies) {
       if (ship.type !== pin.type || ship.distanceAlongPath < rules.safeEntryPixels) continue
       if (ship.aim) {
@@ -360,13 +487,13 @@ const Siege = (() => {
         ship.rest -= dt
         continue
       }
-      const pad = pick(ship)
+      const pad = held() < most ? pick(ship) : null
       if (pad === null) continue
       ship.aim = { pad, left: pin.aim, total: pin.aim }
       aimedAt.add(pad)
       events.push({ kind: 'aiming', pad, x: ship.x, y: ship.y })
     }
-    if (!pin.barriers) return
+    if (!pin.barriers || game.tech.includes('ward')) return
     for (const { kind, x, y } of events.filter(e => e.kind === 'barrier')) {
       const pad = pick({ x, y })
       if (pad !== null) pinDown(run, pad, events)
@@ -379,7 +506,8 @@ const Siege = (() => {
     const { x, y } = ufo
     const { hp } = ufo
     ufo.hp = Math.max(0, hp - Math.round(shot.damage))
-    const row = run.tally[pad] ??= { unit: shot.unit, damage: 0, kills: 0 }
+    const { unit, path, type } = run.game.towers[pad]
+    const row = run.tally[pad] ??= { unit: unit || path || type, damage: 0, kills: 0 }
     row.damage += hp - ufo.hp
     events.push({ kind: 'shot', pad, x, y, from: null, radius: shot.splash || shot.chillRadius })
     if (!ufo.hp) {
@@ -387,6 +515,26 @@ const Siege = (() => {
       events.push(depart(run, 'down', 'down'))
     }
     return true
+  }
+
+  // What a cleared wave leaves behind besides its credits: a boss's spoils, a nuke, and the supplies the hero chose.
+  function supply(run) {
+    const { mode, game, skills } = run
+    const { lives, spoils } = campaign(mode).rules
+    const { medic, quartermaster } = forces.skills
+    const spoil = spoils[game.wave]
+    if (spoil) {
+      game.gold += spoil.gold
+      game.lives += Math.floor((lives - game.lives) * spoil.repair)
+    }
+    if (skills.includes('medic')) game.lives = Math.min(lives, game.lives + medic.shields)
+    if (skills.includes('quartermaster')) game.gold += quartermaster.gold
+    if (forces.drafts.includes(game.wave)) run.salvage++
+    if (nukeAfter(game.wave)) run.nukes = Math.min(forces.nuke.hold, run.nukes + 1)
+  }
+
+  function nukeAfter(wave) {
+    return wave % 10 === forces.nuke.after
   }
 
   function finish(run) {
@@ -401,6 +549,7 @@ const Siege = (() => {
       run.salvage++
     }
     run.contract = false
+    supply(run)
     events.push({ kind: 'cleared', wave })
     if (phase === 'won') events.push({ kind: 'won' })
     return events
@@ -410,17 +559,25 @@ const Siege = (() => {
     const { mode, game, hero } = run
     if (game.phase !== 'running' || run.paused) return []
     const combat = engine(mode)
-    const k = Officer.arm(run, kit(run))
-    const events = run.queued ? Officer.barrage(run, k, combat) : []
+    const k = arm(run)
+    const events = run.queued ? withBarrage(run, engine => Officer.barrage(run, k, engine)) : []
     run.queued = false
+    if (run.striking) events.push(...combat.strike(game, run.striking))
+    run.striking = null
     // A barrage in the same moment can leave the nuke nothing to hit. It stays in hand.
     if (run.nuking && game.enemies.length) events.push(...detonate(run))
-    else if (run.nuking) run.nuked = false
+    else if (run.nuking) run.nukes++
     run.nuking = false
     Officer.walk(hero, k.speed)
-    const { rank } = run
-    events.push(...fly(run), ...Officer.battle(run, k, combat, (...fired) => divert(run, ...fired)))
-    if (run.rank !== rank) Officer.arm(run, kit(run))
+    events.push(...fly(run))
+    const fought = Officer.battle(run, k, combat, (...fired) => divert(run, ...fired), ranks)
+    run.charge += fought.filter(({ kind }) => kind === 'pop').length
+    events.push(...fought)
+    if (events.some(({ kind }) => kind === 'barrier')) {
+      game.charge = game.weapon.charge
+      run.charge = Infinity
+    }
+    arm(run)
     if (game.phase === 'running') suppress(run, events)
     if (game.tech.includes('shatter')) ground(game)
     run.frame++
@@ -429,8 +586,8 @@ const Siege = (() => {
   }
 
   return {
-    create, engine, kit, outfit, rallied, choices, canBarrage, canReachUfo, order, step,
-    canNuke, doomed, refund, repairs, partners, contract, salvageChoices, medals, rift
+    create, engine, kit, combined, arm, outfit, rallied, choices, canBarrage, canStrike, canReachUfo, order, step,
+    canNuke, doomed, refund, repairs, partners, elite, contract, contractsOf, salvageChoices, medals, goals, rift, briefing, ranks, tiers
   }
 })()
 

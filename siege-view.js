@@ -1,4 +1,4 @@
-// How the Experimental battlefield sits on the screen. Rules, saves and links always use the wide map.
+// How the battlefield sits on the screen. Rules, saves and links always use the wide map.
 const SiegeView = (() => {
   const node = typeof module !== 'undefined'
   const { width, height } = (node ? require('./command.js') : Command).board
@@ -60,7 +60,7 @@ const SiegeView = (() => {
   }
 
   // CSS pixels the controls keep for themselves. style.css gives the rows these heights.
-  const rows = { hud: 44, strip: 40, actions: 54 }
+  const rows = { hud: 44, strip: 40, actions: 54, docked: 108 }
   const dock = { least: 260, small: 152, most: 460, short: 500, slim: 230 }
 
   function largest(view, w, h) {

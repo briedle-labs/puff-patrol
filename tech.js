@@ -1,7 +1,8 @@
 const techColors = {
   split:'#c38aff', winter:'#64f6ff', battery:'#d7fc5f',
   shatter:'#65cfff', repair:'#5effba', nova:'#ff9c4f',
-  drive:'#ffbf62', scope:'#9fff6d', pierce:'#ff87bf'
+  drive:'#ffbf62', scope:'#9fff6d', pierce:'#ff87bf',
+  plasma:'#ff7a45', anchor:'#4dffc3', ward:'#8fa2ff', alloy:'#ffd76b'
 }
 
 function drawTechIcon(id) {
@@ -64,6 +65,24 @@ function drawTechIcon(id) {
         c.translate(0,-y)
       }
       shape(c,'M-7 13L0 7L7 13L0 30Z','#fff')
+    } else if (id === 'plasma') {
+      shape(c,'M1 -31C5 -17 21 -13 21 7C21 21 12 29 0 29S-21 21 -21 7C-21 -4 -12 -7 -11 -18C-5 -15 -3 -11 -3 -6C2 -12 3 -21 1 -31Z',bright,ink,2)
+      shape(c,'M1 -2C3 5 11 7 11 15C11 22 6 26 0 26S-11 22 -11 15C-11 9 -5 7 1 -2Z','#fff3c4')
+    } else if (id === 'anchor') {
+      oval(c,0,-22,6,6,null,'white',4)
+      shape(c,'M0 -15V26M-11 -8H11',null,bright,5)
+      shape(c,'M-24 4Q-21 25 0 27Q21 25 24 4M-30 10L-24 3L-17 9M30 10L24 3L17 9',null,bright,5)
+    } else if (id === 'ward') {
+      shape(c,'M0 -30L25 -20V-1Q22 20 0 30Q-22 20 -25 -1V-20Z',bright,ink,2)
+      shape(c,'M4 -17L-11 4H-2L-5 19L11 -4H2Z',ink)
+    } else if (id === 'alloy') {
+      for (const [x, y] of [[-14,10],[14,10],[0,-13]]) {
+        c.save()
+        c.translate(x,y)
+        shape(c,'M-8 -9H8L14 9H-14Z',bright,ink,2)
+        shape(c,'M-6 -6H6',null,'#fff',2)
+        c.restore()
+      }
     } else {
       shape(c,'M-22 -16L0 -23L22 -16V2Q20 18 2 28L7 12L0 7L7 -3H0L-12 11L-3 14L-7 24Q-22 12 -22 2Z',bright)
       shape(c,'M-28 6L2 -9L-2 -16L31 -17L11 7L8 -1Z','white',ink,2)

@@ -25,6 +25,8 @@ const EXPECTED_TREE = {
   tesla: []
 }
 
+const maps = ['vega', 'bloom', 'ember']
+
 const BEAM_TYPES = new Set(['dart', 'cannon', 'frost', 'storm'])
 const ALLOWED_UNIT_KEYS = new Set([
   'name', 'text', 'cost', 'type', 'level', 'next', 'damage', 'range', 'interval',
@@ -98,7 +100,7 @@ test('every upgrade advances its niche and sibling capstones offer distinct trad
   const base = Forces.units.infantry
   for (const branchId of base.next) {
     const branch = Forces.units[branchId]
-    const totalPower = dps(branch) * (branch.chain || 1) + (branch.burn ? branch.burn * 2 : 0)
+    const totalPower = dps(branch) * (branch.chain || (branch.splash ? 2 : 1)) + (branch.burn ? branch.burn * 2 : 0)
     assert.ok(totalPower > dps(base) * 1.6, `${branchId} should clearly outperform infantry`)
     const [aId, bId] = branch.next
     const a = Forces.units[aId], b = Forces.units[bId]
@@ -121,31 +123,32 @@ test('every upgrade advances its niche and sibling capstones offer distinct trad
 })
 
 test('Forces.stats derives cumulative 75% sell prices, keeps upgrade null, and isolates output', () => {
+  const sell = (...ids) => Math.floor(ids.reduce((sum, id) => sum + Forces.units[id].cost, 0) * 0.75)
   const inf = Forces.stats({ unit: 'infantry', type: 'dart', level: 1, cooldown: 0 })
   assert.equal(inf.name, 'Infantry')
-  assert.equal(inf.sell, 30)
+  assert.equal(inf.sell, sell('infantry'))
   assert.equal(inf.upgrade, null)
   assert.deepEqual(inf.next, ['gunner', 'demolition', 'marksman', 'chemical', 'science'])
 
   const mark = Forces.stats({ unit: 'marksman', type: 'dart', level: 2, cooldown: 0, target: 'weakest' }, null)
-  assert.equal(mark.sell, Math.floor((40 + 70) * 0.75))
+  assert.equal(mark.sell, sell('infantry', 'marksman'))
   assert.equal(mark.pierces, true)
   assert.deepEqual(mark.next, ['sniper', 'railgun'])
 
   const rail = Forces.stats({ unit: 'railgun', type: 'dart', level: 3, cooldown: 0, target: 'last' })
-  assert.equal(rail.sell, Math.floor((40 + 70 + 150) * 0.75))
+  assert.equal(rail.sell, sell('infantry', 'marksman', 'railgun'))
   assert.deepEqual(rail.next, [])
 
   const acid = Forces.stats({ unit: 'acid' })
-  assert.equal(acid.sell, Math.floor((40 + 60 + 135) * 0.75))
-  assert.equal(acid.burn, 11)
+  assert.equal(acid.sell, sell('infantry', 'chemical', 'acid'))
+  assert.equal(acid.burn, Forces.units.acid.burn)
   assert.equal(acid.ticks, 6)
   assert.equal(acid.brittle, 0.35)
 
   rail.damage = 9999
   rail.next.push('fake')
   const freshRail = Forces.stats({ unit: 'railgun' })
-  assert.equal(freshRail.damage, 108)
+  assert.equal(freshRail.damage, Forces.units.railgun.damage)
   assert.deepEqual(freshRail.next, [])
 })
 
@@ -157,7 +160,7 @@ test('Forces.stats applies split, winter, and scope salvage without mutating gam
   for (const id of Object.keys(Forces.units)) {
     const plain = Forces.stats({ unit: id })
     const scoped = Forces.stats({ unit: id }, techGame(['scope']))
-    assert.equal(scoped.range, plain.range + 25, id + ' scope bonus')
+    assert.equal(scoped.range, plain.range + 24, id + ' scope bonus')
   }
 
   assert.equal(Forces.stats({ unit: 'infantry' }, techGame(['split'])).targets, 2)
@@ -193,38 +196,74 @@ test('Forces.stats and Forces.rules reject invalid inputs at the boundary', () =
   }
 })
 
+test('levels 4 and 5 hit harder, keep their role and cost less for each credit than nothing', () => {
+  for (const [id, unit] of Object.entries(Forces.units)) {
+    const at = level => Forces.stats({ unit: id, level })
+    if (unit.next.length) {
+      assert.deepEqual(at(5), Forces.stats({ unit: id }), id + ' has no level past its own')
+      continue
+    }
+    const [three, four, five] = [3, 4, 5].map(at)
+    assert.deepEqual([three.level, four.level, five.level], [3, 4, 5])
+    assert.ok(three.damage < four.damage && four.damage < five.damage, id)
+    assert.notDeepEqual({ ...three, level: 5, damage: five.damage, burn: five.burn, sell: five.sell }, five, id + ' gains more than damage')
+    assert.equal(three.interval, five.interval)
+    assert.equal(five.sell, Math.floor((Forces.units.infantry.cost + Forces.units[Object.keys(Forces.units).find(p => Forces.units[p].next.includes(id))].cost +
+      Forces.price(id, 3) + Forces.price(id, 4) + Forces.price(id, 5)) * 0.75))
+  }
+})
+
+test('Plasma Cores light explosive blasts and heat fires that already burn', () => {
+  const tech = { tech: ['plasma'] }
+  assert.equal(Forces.stats({ unit: 'mortar' }).burn, undefined)
+  assert.ok(Forces.stats({ unit: 'mortar' }, tech).burn > 0 && Forces.stats({ unit: 'mortar' }, tech).ticks > 0)
+  for (const id of ['flame', 'acid', 'chemical']) assert.ok(Forces.stats({ unit: id }, tech).burn > Forces.stats({ unit: id }).burn, id)
+  assert.equal(Forces.stats({ unit: 'railgun' }, tech).burn, undefined)
+})
+
 test('modes, waves, salvage, and flyover satisfy content metadata contracts', () => {
   assert.deepEqual(Object.keys(Forces.modes).sort(), ['standard', 'veteran'])
   for (const mode of Object.values(Forces.modes)) {
     assert.ok(mode.name && mode.text)
   }
 
-  assert.deepEqual(Object.keys(Forces.salvage).sort(), ['drive', 'pierce', 'repair', 'scope', 'shatter', 'split', 'winter'])
+  assert.deepEqual(Object.keys(Forces.salvage), ['split', 'winter', 'battery', 'shatter', 'repair', 'nova', 'drive', 'scope', 'pierce', 'plasma', 'anchor', 'ward', 'alloy'])
   for (const item of Object.values(Forces.salvage)) {
     assert.ok(item.name && item.text)
   }
 
-  assert.equal(Forces.flyover.wave, 7)
-  assert.ok(Forces.flyover.hp > 0 && Forces.flyover.enterAt > 0 && Forces.flyover.duration >= 12)
+  assert.deepEqual(Object.keys(Forces.flyover.waves), ['7', '17', '27'])
+  assert.ok(Object.values(Forces.flyover.waves).every(hp => hp > 0) && Forces.flyover.enterAt > 0 && Forces.flyover.duration >= 12)
 
-  assert.equal(Forces.waves.length, 10)
-  for (const wave of Forces.waves) {
-    assert.ok(wave.name && wave.text)
-    assert.equal(/\bpad\s*\d/i.test(wave.text), false, 'wave tips must not prescribe specific pads')
+  const told = new Set()
+  for (const map of maps) {
+    const waves = Forces.waves(map)
+    assert.equal(waves.length, 30)
+    assert.equal(new Set(waves.map(({ name }) => name)).size, 30, map + ' never repeats a name')
+    for (const { name, text } of waves) {
+      assert.ok(name && name.length <= 20, name)
+      assert.ok(text.length > 40 && text.length < 160, name + ' ' + text.length)
+      assert.doesNotMatch(text, /\bpad\s*\d/i, 'wave tips must not prescribe specific pads')
+      assert.ok(!told.has(text), 'each lesson is told once: ' + name)
+      told.add(text)
+    }
+    for (const wave of [5, 15, 25]) assert.match(waves[wave - 1].text, /nuke/)
+    for (const wave of [3, 6, 9]) assert.match(waves[wave - 1].text, /draft/)
+    assert.match(waves[11].text, /[Ee]volutions and level 4/)
+    assert.match(waves[19].text, /Level 5/)
+    assert.match(waves[29].text, /ends the game/)
   }
-  assert.match(Forces.waves[4].text, /grant|capstone/i)
-  assert.match(Forces.waves[6].text, /optional/i)
-  assert.match(Forces.waves[9].text, new RegExp(Forces.rules().enemies.titan.lives + ' shields'))
+  assert.throws(() => Forces.waves('mars'), /Unknown map/)
 })
 
-test('Forces.rules returns isolated rules for both modes without mutating stock RULES', () => {
+test('Forces.rules returns frozen rules for both modes without mutating stock RULES', () => {
   const stockBefore = structuredClone(RULES)
   const stdA = Forces.rules('standard')
   const stdB = Forces.rules()
   const vet = Forces.rules('veteran')
 
-  assert.notEqual(stdA, stdB)
-  assert.deepEqual(stdA, stdB)
+  assert.equal(stdA, stdB)
+  assert.ok(Object.isFrozen(stdA.sectors.bloom.waves[3]))
   assert.equal(stdA.unitStats, Forces.stats)
   assert.equal(vet.unitStats, Forces.stats)
 
@@ -232,99 +271,61 @@ test('Forces.rules returns isolated rules for both modes without mutating stock 
     assert.equal(r.lives, 20, label + ' lives')
     assert.equal(r.firstSector, 'vega', label + ' sector')
     assert.deepEqual(r.drafts, [], label + ' no tech drafts')
-    assert.equal(r.waves.length, 10, label + ' 10 waves')
-    assert.equal(r.upgrades.evolveAfter, 5, label + ' evolveAfter')
-    assert.ok(r.upgrades.evolveCost > 0, label + ' wave 5 grant')
-    assert.ok(r.upgrades.masterAfter > 10, label + ' masterAfter beyond 10')
-    assert.equal(r.upgrades.evolvedStrike, 1, label + ' evolvedStrike')
-    assert.equal(r.upgrades.masterStrike, 1, label + ' masterStrike')
+    assert.equal(r.waves.length, 30, label + ' 30 waves')
+    assert.deepEqual(Object.keys(r.sectors), maps)
+    assert.deepEqual(r.upgrades, RULES.upgrades, label + ' towers evolve as they always have')
+    assert.deepEqual([r.towers, r.evolutions, r.strike, r.swarm], [RULES.towers, RULES.evolutions, RULES.strike, RULES.swarm])
 
-    assert.deepEqual(r.sectors.vega.paths, RULES.sectors.vega.paths, label + ' vega paths')
-    assert.deepEqual(r.sectors.vega.pads, RULES.sectors.vega.pads, label + ' vega pads')
-    assert.ok(r.sectors.vega.hull >= 1, label + ' explicit hull')
-    for (let w = 1; w <= 10; w++) {
-      assert.ok(r.sectors.vega.reinforcements[w] >= 1, `${label} wave ${w} reinforcement`)
+    for (const map of maps) {
+      assert.deepEqual(r.sectors[map].paths, RULES.sectors[map].paths, label + map + ' paths')
+      assert.deepEqual(r.sectors[map].pads, RULES.sectors[map].pads, label + map + ' pads')
+      assert.ok(r.sectors[map].hull >= 1, label + ' explicit hull')
+      for (let w = 1; w <= 30; w++) assert.ok(r.sectors[map].reinforcements[w] > 0, `${label} ${map} wave ${w} reinforcement`)
     }
 
-    for (const [id, spec] of Object.entries(r.enemies)) {
-      assert.ok(Object.hasOwn(RULES.enemies, id), `${label} unknown stock enemy ${id}`)
-      if (id === 'boss') {
-        assert.ok(spec.barrier > 0 && (spec.barriers || 1) === 1, label + ' boss single barrier')
-        assert.ok(spec.lives >= 6 && spec.lives <= 10, label + ' boss non-fatal leak around 8')
-      } else if (id === 'titan') {
-        assert.ok(spec.barrier > 0 && spec.barriers === 2, label + ' titan two barriers')
-        assert.ok(spec.escort && spec.count >= 2 && Object.hasOwn(r.enemies, spec.escort), label + ' titan escorts')
-        assert.equal(spec.lives, 12, label + ' shields saved earlier outlast a Titan breach')
-      } else {
-        assert.equal(spec.barrier, undefined, `${label} ${id} must not be a barrier boss`)
+    for (const [id, spec] of Object.entries(RULES.enemies)) {
+      if (label === 'standard') assert.deepEqual(r.enemies[id], spec, id)
+      else {
+        assert.deepEqual([r.enemies[id].hp, r.enemies[id].lives, r.enemies[id].speed], [spec.hp, spec.lives, spec.speed], id)
+        assert.ok(r.enemies[id].gold <= spec.gold, id)
       }
     }
 
-    r.waves.forEach((groups, i) => {
-      const waveNum = i + 1
-      assert.ok(Array.isArray(groups) && groups.length > 0, `${label} wave ${waveNum} non-empty`)
+    for (const map of maps) for (let wave = 1; wave <= 30; wave++) {
+      const groups = r.sectors[map].waves[wave]
+      const name = `${label} ${map} wave ${wave}`
+      const { at, lane, announce } = Forces.maps[map].rift
       let spawnSec = 0
       for (const g of groups) {
-        assert.ok(Object.hasOwn(r.enemies, g.type), `${label} wave ${waveNum} valid enemy ${g.type}`)
-        assert.ok(Number.isInteger(g.count) && g.count > 0, `${label} wave ${waveNum} count`)
-        assert.ok(typeof g.gap === 'number' && g.gap > 0, `${label} wave ${waveNum} gap`)
+        assert.ok(Object.hasOwn(r.enemies, g.type) && Number.isInteger(g.count) && g.count > 0 && g.gap > 0, name)
         spawnSec += g.count * g.gap
-        if (waveNum !== 5) assert.notEqual(g.type, 'boss')
-        if (waveNum !== 10) assert.notEqual(g.type, 'titan')
+        if (g.at) assert.deepEqual([g.at, g.lane], [at, lane], name)
+        if (g.at) assert.ok(wave > announce, name + ' uses the rift before its warning')
       }
-      assert.ok(spawnSec >= 12 && spawnSec <= 34, `${label} wave ${waveNum} spawn window (${spawnSec.toFixed(1)}s) fits the pace`)
-    })
-    assert.ok(r.waves[4].some(g => g.type === 'boss' && g.count === 1), label + ' wave 5 boss')
-    assert.ok(r.waves[9].some(g => g.type === 'titan' && g.count === 1), label + ' wave 10 titan')
+      assert.ok(spawnSec >= 6 && spawnSec <= 36, `${name} spawn window (${spawnSec.toFixed(1)}s) fits the pace`)
+      const bosses = groups.filter(g => r.enemies[g.type].barrier).map(g => g.type)
+      assert.deepEqual(bosses, { 5: ['boss'], 12: ['boss'], 20: ['regent'], 30: ['titan'] }[wave] || [], name)
+      if (wave === 5) assert.deepEqual(groups.filter(g => g.type === 'boss').map(g => g.toll), [6], 'the Captain never ends a game alone')
+      if (label === 'veteran') continue
+      const count = list => list.filter(g => !(wave === 5 && g.type === 'boss')).reduce((all, g) => ({ ...all, [g.type]: (all[g.type] || 0) + g.count }), {})
+      assert.deepEqual(count(groups), count(RULES.sectors[map].waves?.[wave] ?? RULES.waves[wave - 1]), name + ' is the original fleet')
+    }
   }
 
   assert.deepEqual(RULES, stockBefore)
 })
 
-test('economy stays affordable early, scarce late, and strictly tighter on Veteran', () => {
-  function waveBudgetCurve(r) {
-    let gold = r.gold
-    const beforeWave = []
-    r.waves.forEach((groups, i) => {
-      const w = i + 1
-      beforeWave.push(gold)
-      for (const g of groups) {
-        const e = r.enemies[g.type]
-        gold += g.count * e.gold
-        if (e.hatch) gold += g.count * e.hatch * r.enemies.drone.gold
-        if (e.escort) gold += g.count * e.count * (e.barriers || 1) * r.enemies[e.escort].gold
-      }
-      gold += r.waveBonus + (w === r.upgrades.evolveAfter ? r.upgrades.evolveCost : 0)
-    })
-    return beforeWave
+test('Veteran is poorer, tougher and larger', () => {
+  const std = Forces.rules('standard'), vet = Forces.rules('veteran')
+  assert.ok(vet.gold < std.gold && vet.waveBonus < std.waveBonus)
+  assert.ok(vet.gold >= Forces.units.infantry.cost + Math.max(...Forces.units.infantry.next.map(id => Forces.units[id].cost)))
+  for (const map of maps) {
+    assert.ok(vet.sectors[map].hull > std.sectors[map].hull)
+    const ships = r => Object.values(r.sectors[map].waves).flat().reduce((sum, g) => sum + g.count, 0)
+    assert.ok(ships(vet) > ships(std))
   }
-
-  const std = Forces.rules('standard')
-  const vet = Forces.rules('veteran')
-  const stdCurve = waveBudgetCurve(std)
-  const vetCurve = waveBudgetCurve(vet)
-  const cheapestSpec = Math.min(...Forces.units.infantry.next.map(id => Forces.units[id].cost))
-  const priciestSpec = Math.max(...Forces.units.infantry.next.map(id => Forces.units[id].cost))
-  const cheapestCapstone = Math.min(...Object.values(Forces.units).filter(u => u.level === 3).map(u => u.cost))
-
-  assert.ok(std.gold >= Forces.units.infantry.cost * 3)
-  assert.ok(std.gold >= Forces.units.infantry.cost + priciestSpec)
-  assert.ok(vet.gold >= Forces.units.infantry.cost * 2)
-  assert.ok(vet.gold >= Forces.units.infantry.cost + cheapestSpec)
-
-  assert.ok(stdCurve[5] - stdCurve[4] >= cheapestCapstone * 1.5)
-  assert.ok(vetCurve[5] - vetCurve[4] >= cheapestCapstone * 1.5)
-
-  assert.ok(stdCurve[9] >= 1350 && stdCurve[9] <= 1650, 'standard scarce wave 10 budget: ' + stdCurve[9])
-  assert.ok(vetCurve[9] >= 1200 && vetCurve[9] <= 1500, 'veteran scarce wave 10 budget: ' + vetCurve[9])
-
-  for (let i = 0; i < 10; i++) {
-    assert.ok(vetCurve[i] < stdCurve[i], `wave ${i + 1} veteran (${vetCurve[i]}) < standard (${stdCurve[i]})`)
-  }
-  assert.ok(vet.sectors.vega.hull > std.sectors.vega.hull)
   assert.ok(vet.enemies.bulwark.armor > std.enemies.bulwark.armor)
-  assert.ok(vet.enemies.boss.barrier > std.enemies.boss.barrier)
-  assert.ok(vet.enemies.titan.barrier > std.enemies.titan.barrier)
+  for (const id of ['boss', 'regent', 'titan']) assert.ok(vet.enemies[id].barrier > std.enemies[id].barrier)
 })
 
 test('browser script execution exposes global Forces without polluting global scope or mutating RULES', () => {
@@ -335,6 +336,6 @@ test('browser script execution exposes global Forces without polluting global sc
   assert.equal(typeof context.__out.Forces.rules, 'function')
   assert.equal(typeof context.__out.Forces.stats, 'function')
   const r = context.__out.Forces.rules('standard')
-  assert.equal(r.waves.length, 10)
+  assert.equal(r.waves.length, 30)
   assert.deepEqual(Object.keys(context), ['__out'])
 })

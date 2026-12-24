@@ -11,7 +11,7 @@ const aims = {
 const repo = 'https://github.com/briedle-labs/saucer-siege'
 let progress
 let saved
-let state = experimentalMode ? null : openGame()
+let state = siegeMode ? null : openGame()
 const changes = []
 let selected = null
 let choice = null
@@ -60,7 +60,7 @@ function enableAudio(event) {
     if (audio.state === 'suspended') audio.resume()
   }
 }
-if (!experimentalMode) document.addEventListener('pointerdown', enableAudio)
+if (!siegeMode) document.addEventListener('pointerdown', enableAudio)
 
 function toast(message) {
   clearTimeout(toastTimer)
@@ -447,6 +447,7 @@ function setup() {
   }
   refresh()
   if (state.blitz) blitzLobby(state.blitz)
+  else if (location.hash === '#make') workshop()
   else if (saved) toast('Welcome back · Wave ' + (state.wave+1) + ' ready')
 }
 
@@ -519,10 +520,10 @@ byId('help').onclick = () => state.blitz ? pauseBlitz() : howToPlay()
 byId('remix').onclick = () => workshop()
 modal.oncancel = e => { if (ended()) e.preventDefault() }
 modal.onclose = requestDraw
-if (!experimentalMode) document.addEventListener('visibilitychange', () => {
+if (!siegeMode) document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.phase === 'running' && !modal.open) pause()
 })
-if (!experimentalMode) document.addEventListener('keydown', event => {
+if (!siegeMode) document.addEventListener('keydown', event => {
   if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return
   if (ended() && !modal.open) return
   enableAudio()
@@ -701,7 +702,7 @@ function frame(now) {
   else last = null
 }
 
-if (!experimentalMode) {
+if (!siegeMode) {
   new ResizeObserver(() => {
     resizing = true
     requestDraw()

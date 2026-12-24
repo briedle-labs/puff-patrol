@@ -909,29 +909,25 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   #upgrade > .primary { grid-column: auto }
 }
 
-.experimental body > main { display: none }
-#experimental {
+.campaign body > main { display: none }
+#campaign {
   position: relative; flex: 0 1 auto; align-self: stretch; min-width: 0; min-height: 32px; overflow: hidden;
   gap: .45em; padding: .15em .8em .15em .45em;
   font-size: clamp(13px,1.2cqw,20px); line-height: 1.12; text-align: left; white-space: nowrap;
   color: #2b1207; background: linear-gradient(165deg,#ffe793,#ffbd4a 55%,#ff8f56); border-color: #fff0bd;
   box-shadow: 0 3px #93431f,0 0 1.4em #ffb84a4d;
 }
-#experimental i { flex: 0 1 2.4em; min-width: 0 }
-#experimental i canvas { scale: 1.2 }
-#experimental > span { flex: none }
-#experimental small { display: block; font-size: max(10px,.78em); font-weight: 700 }
-#experimental b { display: block; font-weight: 800; letter-spacing: -.02em }
-#experimental small span,#experimental > canvas { display: none }
-#experimental::before {
+#campaign i { flex: 0 1 2.4em; min-width: 0 }
+#campaign i canvas { scale: 1.2 }
+#campaign > span { flex: none }
+#campaign small { display: block; font-size: max(10px,.78em); font-weight: 700 }
+#campaign b { display: block; font-weight: 800; letter-spacing: -.02em }
+#campaign::before {
   content: ''; position: absolute; inset: 0; translate: -100% 0; pointer-events: none;
   background: linear-gradient(105deg,transparent 35%,#fffbe054 50%,transparent 65%);
   animation: glint 1.1s .9s ease-in-out 2;
 }
 @keyframes glint { to { translate: 100% 0 } }
-@container (min-width: 1601px) {
-  #experimental small span { display: inline }
-}
 @container (max-width: 1600px) {
   #mapName { display: none }
 }
@@ -945,114 +941,35 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 @media (min-width: 600px), (min-aspect-ratio: 5/4) {
 @container (max-width: 980px) {
   h1 { font-size: 20px }
-  #experimental { font-size: 14px }
+  #campaign { font-size: 14px }
   .hud #map svg:last-child { display: none }
 }
 @container (max-width: 810px) {
   h1 { font-size: clamp(15px,2.75cqw,20px) }
-  #experimental { font-size: clamp(12px,2cqw,14px); gap: .35em; padding-inline: .4em .65em }
+  #campaign { font-size: clamp(12px,2cqw,14px); gap: .35em; padding-inline: .4em .65em }
 }
 @container (max-width: 600px) {
-  .hud > span:nth-child(3) > i,#experimental i { display: none }
-  #experimental { padding-inline: .6em }
+  .hud > span:nth-child(3) > i,#campaign i { display: none }
+  #campaign { padding-inline: .6em }
 }
 }
 @media (max-width: 599px) and (min-aspect-ratio: 501/1000) and (max-aspect-ratio: 5/4) {
   h1 { font-size: 16px }
-  #experimental { flex: 1 1 0; max-width: 11.5em; font-size: clamp(12px,3.5cqw,14px); gap: .3em; padding-inline: .4em .6em }
+  #campaign { flex: 1 1 0; max-width: 11.5em; font-size: clamp(12px,3.5cqw,14px); gap: .3em; padding-inline: .4em .6em }
 @container (max-width: 340px) {
   h1 { font-size: 14px }
-  #experimental i { display: none }
+  #campaign i { display: none }
 }
 }
 @media (max-width: 599px) and (max-aspect-ratio: 1/2) {
-  #experimental { order: 1; flex: 0 0 100%; justify-content: start; min-height: 56px; font-size: 19px; padding: 0 .6em 0 .3em }
-  #experimental i { flex-basis: 50px }
-  #experimental small { font-size: 13px }
-  #experimental small span { display: inline }
-  #experimental > canvas { display: block; width: 68px; margin-left: auto }
-  #experimental::after { content: '›'; font-size: 1.5em; line-height: 1 }
+  #campaign { order: 1; flex: 0 0 100%; justify-content: start; min-height: 56px; font-size: 19px; padding: 0 .6em 0 .3em }
+  #campaign i { flex-basis: 50px }
+  #campaign small { font-size: 13px }
+  #campaign::after { content: '›'; font-size: 1.5em; line-height: 1 }
 }
 
-.campaigns[open] { display: grid; grid-template-columns: minmax(0,1fr) }
-.campaigns {
-  width: min(700px,93vw); padding: 0 clamp(14px,2.6vw,24px) clamp(12px,2.2vw,22px);
-  background: linear-gradient(170deg,#3a2150,#1a1636 45%,#0d1228); border-color: #8a5f8f;
-}
-.campaigns form { position: absolute; inset: 0 0 auto; z-index: 1 }
-.campaigns #close { background: #140f35b8; border-radius: 10px }
-.campaigns #content { display: contents }
-.campaigns #content > canvas {
-  width: calc(100% + 2*clamp(14px,2.6vw,24px)); max-width: none; height: clamp(110px,33svh,300px);
-  margin-inline: calc(-1*clamp(14px,2.6vw,24px)); object-fit: cover; object-position: 50% 45%; order: -1;
-  mask-image: linear-gradient(#000 78%,transparent);
-}
-.campaigns h2 { margin: 0; padding: 0; line-height: 1.1; color: #ffdf8c }
-.campaigns #content p { margin: 6px 0 0; color: #e2d8f3 }
-#campaigns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px }
-.campaignCard {
-  --tint: #8fe57c; justify-content: start; align-items: start; gap: 10px; min-width: 0; padding: 11px 12px;
-  text-align: left; border-radius: 14px; border-color: color-mix(in srgb,var(--tint) 60%,#252e51);
-  background: linear-gradient(150deg,color-mix(in srgb,var(--tint) 26%,#1b2440),#171f3a 70%);
-}
-.campaignCard[data-mode=veteran] { --tint: #ff7d5c }
-.campaignCard:focus-visible { outline-color: var(--tint) }
-.campaignCard canvas { flex: none; width: 58px }
-.campaignCard > span { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px 8px }
-.campaigns #content .campaignCard b { font-size: 19px; font-weight: 800 }
-.campaignCard em {
-  padding: .3em .7em; border-radius: 2em; font: 800 13px/1.2 Oxanium,sans-serif; white-space: nowrap;
-  color: #14210d; background: var(--tint);
-}
-.campaignCard span span { width: 100%; color: #dbe5f9; font: 500 14px/1.32 system-ui,sans-serif }
-.campaigns #classicNote:empty { display: none }
-.campaigns #content #classicNote { margin-top: 10px; font-size: 14px; text-align: center }
-.campaigns #actions { margin-top: 12px }
-.campaigns #actions .primary { padding: .62em; color: #dceaff; background: #ffffff0f; border-color: #6a6394; box-shadow: none }
-@media (max-width: 519px) {
-  .campaigns #content > canvas { height: 24svh }
-  #campaigns { grid-template-columns: 1fr }
-}
-@media (min-width: 520px) and (max-width: 700px) {
-  .campaignCard { flex-direction: column }
-  .campaignCard > span { width: 100% }
-}
-@media (max-width: 519px) and (max-height: 700px) {
-  .campaigns #content > canvas { height: clamp(96px,20svh,150px) }
-  .campaigns #content p { margin-top: 4px; font-size: 13px; line-height: 1.32 }
-  #campaigns { gap: 7px; margin-top: 9px }
-  .campaignCard { padding: 7px 9px }
-  .campaignCard canvas { width: 46px }
-  .campaigns #content .campaignCard b { font-size: 17px }
-  .campaignCard span span { font-size: 13px; line-height: 1.25 }
-  .campaigns #content #classicNote { margin-top: 7px; font-size: 13px }
-  .campaigns #actions { margin-top: 8px }
-  .campaigns #actions .primary { padding: .5em }
-}
-@media (max-width: 350px) {
-  .campaignCard canvas { display: none }
-}
-@media (min-width: 520px) and (max-height: 560px) {
-  .campaigns { width: min(780px,96vw); padding: 0 12px 10px 0; font-size: 15px }
-  .campaigns[open] {
-    grid-template: "art title" auto "art cards" auto "pitch note" auto "pitch actions" auto / 40% minmax(0,1fr);
-    column-gap: 14px;
-  }
-  .campaigns #content > canvas { grid-area: art; width: 100%; height: 100%; min-height: 0; margin: 0; object-position: 62% 45% }
-  .campaigns h2 { grid-area: title; padding: 11px 44px 0 0; font-size: 18px }
-  .campaigns #content .pitch { grid-area: pitch; padding-left: 12px; font-size: 13px; line-height: 1.32 }
-  #campaigns { grid-area: cards; grid-template-columns: 1fr; gap: 7px; margin-top: 7px; align-content: start }
-  .campaignCard { flex-direction: row; padding: 7px 9px }
-  .campaignCard canvas { width: 44px }
-  .campaigns #content .campaignCard b { font-size: 16px }
-  .campaignCard em { font-size: 12px }
-  .campaignCard span span { font-size: 12.5px; line-height: 1.25 }
-  .campaigns #content #classicNote { grid-area: note; margin-top: 6px; font-size: 12.5px }
-  .campaigns #actions { grid-area: actions; align-self: end; margin-top: 6px }
-  .campaigns #actions .primary { padding: .4em; min-height: 34px }
-}
 @media (prefers-reduced-motion: reduce) {
-  #experimental::before { animation: none }
+  #campaign::before { animation: none }
 }
 
 #siege {
@@ -1074,7 +991,10 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-stat canvas { width: 19px }
 .siege-stat b { font-weight: 800; font-variant-numeric: tabular-nums }
 .siege-gold b { color: #ffdb66 }
-.siege-wave { flex-direction: column; justify-content: center; gap: 0; font-size: 14px; line-height: 1.1 }
+.siege-hud button.siege-wave { flex-direction: column; align-items: start; justify-content: center; gap: 0; height: 44px; padding: 0 10px; font-size: 14px; line-height: 1.2; border: 1px solid #4a5b86; border-radius: 12px; background: #1a2645; pointer-events: auto }
+.siege-wave>span:first-child { display: flex; align-items: baseline; gap: 6px }
+.siege-where { display: flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; color: #ffe9a6 }
+.siege-where svg { width: 13px; height: 13px; stroke-width: 3 }
 .siege-mode { font-size: 12px; color: var(--cyan) }
 #siege[data-mode=veteran] .siege-mode { color: #ff9f6b }
 .siege-tools { display: flex; gap: 4px; margin-left: auto }
@@ -1170,20 +1090,23 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-chip[data-pinned] { border-color: #ff5f7d; background: #57152b }
 .siege-chip[data-pinned] canvas { opacity: .55 }
 .siege-chip[data-rallied] { border-color: var(--hero); background: radial-gradient(#6b5218, #2a2417 75%) }
-.siege-enlist { grid-column: span 2; display: grid; grid-template: "icon copy" auto "icon price" auto / auto auto; align-content: center; gap: 0 4px; line-height: 1.15 }
-.siege-enlist>canvas { grid-area: icon; width: 28px }
-.siege-enlist b { font-size: 13px }
-.siege-enlist .siege-price { justify-self: start }
-.siege-enlist :is(small, b span) { display: none }
-.siege-enlist:only-child { grid-column: 1/-1; display: flex; justify-content: start; gap: 10px; height: auto; min-height: 58px; padding: 5px 12px; text-align: left }
-.siege-enlist:only-child>canvas { width: 46px }
-.siege-enlist:only-child b { font-size: 18px }
-.siege-enlist:only-child :is(small, b span) { display: inline }
-.siege-enlist:only-child small { font: 500 13px/1.25 var(--prose); color: #d5f7c0 }
-.siege-enlist:only-child .siege-price { margin-left: auto; font-size: 18px }
-#siege .siege-enlist:only-child .siege-price canvas { width: 17px }
 .siege-prompt { justify-content: center; min-height: 46px; font-size: 15px; font-weight: 800; color: #241a02; background: linear-gradient(#ffe48c,#ffc93f); border-color: #fff0b4 }
-.siege-enlist:only-child:not([aria-disabled]) { animation: siege-glow 1.6s ease-in-out infinite alternate }
+
+.siege-shop { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px }
+.siege-ware { flex-direction: column; gap: 0; min-height: 66px; padding: 2px 1px 5px; border-radius: 10px; font-size: 12px; line-height: 1.15; touch-action: none }
+.siege-ware canvas { width: 38px; margin: -3px 0 -2px; pointer-events: none }
+.siege-ware b { font-weight: 800; letter-spacing: -.03em }
+.siege-ware .siege-price { font-size: 12px }
+.siege-ware[aria-pressed=true] { border-color: var(--lime); background: linear-gradient(160deg,#2b4a3a,#1b2f3a); box-shadow: 0 0 0 2px #b6ff5c70 }
+.siege-ware[aria-disabled=true] { opacity: .5 }
+#siege .siege-wares { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+#siege .siege-wares .siege-card { grid-column: span 3; grid-template: "icon name" auto "icon price" auto "facts facts" auto "text text" auto / auto minmax(0, 1fr); gap: 0 6px; padding: 4px 7px 5px }
+#siege .siege-wares .siege-card:nth-child(-n+3) { grid-column: span 2 }
+#siege .siege-wares .siege-side>canvas { display: block; width: 40px }
+[data-room=compact] .siege-wares .siege-facts { display: none }
+.siege-wares .siege-copy>b { align-self: end }
+.siege-ghost { position: fixed; z-index: 5; left: 0; top: 0; pointer-events: none }
+.siege-ghost canvas { width: 72px; margin: -36px 0 0 -36px }
 
 .siege-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 5px }
 #siege p+.siege-cards { margin-top: 6px }
@@ -1211,10 +1134,9 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-units[data-many] { grid-template-columns: 1fr }
 .siege-units[data-many] .siege-card { grid-template: "icon name price" auto "facts facts facts" auto "text text text" auto / auto 1fr auto }
 .siege-units[data-many] :is(.siege-price, .siege-copy>b) { align-self: center }
-:is(.siege-card, .siege-enlist)[aria-disabled=true] { background: #17203a; border-color: #28344f }
-:is(.siege-card, .siege-enlist)[aria-disabled=true]>:not(.siege-side, .siege-copy), :is(.siege-card, .siege-enlist)[aria-disabled=true] :is(.siege-side, .siege-copy)>* { opacity: .62 }
-:is(.siege-card, .siege-enlist)[aria-disabled=true] .siege-price { color: #ff9aa6 }
-.siege-enlist:not([aria-disabled]), .siege-recruit .siege-card:not([aria-disabled]) { border-color: var(--lime); background: linear-gradient(160deg,#2b4a3a,#1b2f3a) }
+.siege-card[aria-disabled=true] { background: #17203a; border-color: #28344f }
+.siege-card[aria-disabled=true]>:not(.siege-side, .siege-copy), .siege-card[aria-disabled=true] :is(.siege-side, .siege-copy)>* { opacity: .62 }
+.siege-card[aria-disabled=true] .siege-price { color: #ff9aa6 }
 .siege-decision { padding: 8px; border-radius: 12px; background: #33290f; box-shadow: inset 0 0 0 1px #b8923a }
 .siege-decision h2 { color: #ffe08a }
 .siege-decision .siege-card { background: #1c2543; border-color: #b8923a }
@@ -1240,12 +1162,19 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-rebuild h2 { color: var(--lime); margin-bottom: 4px }
 .siege-rebuild .siege-card { border-color: var(--lime); background: linear-gradient(160deg,#2b4a3a,#1b2f3a) }
 .siege-rebuild .siege-copy { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px }
-.siege-rail { display: grid; grid-template-columns: repeat(10, 1fr); align-items: center; position: relative }
-.siege-rail::before { content: ''; position: absolute; left: 5%; right: 5%; top: 50%; border-top: 2px dashed #4a5b86 }
+.siege-rail { display: grid; gap: 5px }
+.siege-tens { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 5px }
+.siege-tens button { position: relative; height: 28px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #a6b6d7 }
+.siege-tens button::before { content: ''; position: absolute; inset: -8px 0 }
+.siege-tens [data-done] { color: var(--lime); background: #24402c; border-color: #3f6a3f }
+.siege-tens [aria-pressed=true] { color: #ffe9a6; background: #3a3016; border-color: var(--hero) }
+.siege-rail ol { display: grid; grid-template-columns: repeat(10, 1fr); align-items: center; position: relative; min-height: 30px }
+.siege-rail ol::before { content: ''; position: absolute; left: 5%; right: 5%; top: 50%; border-top: 2px dashed #4a5b86 }
 .siege-rail li { position: relative; justify-self: center; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #1c2747; color: #a6b6d7; font-size: 13px; font-weight: 800 }
 .siege-rail canvas { width: 30px; max-width: none }
-.siege-rail [data-done] { background: #35542f; color: var(--lime) }
+.siege-rail li[data-done] { background: #35542f; color: var(--lime) }
 .siege-rail [aria-current] { background: var(--hero); color: #241a02; box-shadow: 0 0 0 3px #ffd35c50 }
+
 
 .siege-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: center }
 .siege-medal { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(#1a2544 0 60%, transparent 62%), conic-gradient(var(--hero) var(--merit), #35405f 0) }
@@ -1259,6 +1188,14 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 #siege .siege-loot p { display: flex; align-items: center; gap: 9px; font-size: 13px; margin-bottom: 5px }
 .siege-loot canvas { width: 34px; flex: none }
 .siege-loot b { display: block; color: #fff }
+.siege-route ol, .siege-goals ul { display: grid; gap: 4px; margin-top: 5px !important }
+.siege-route li, .siege-goals li { display: flex; align-items: center; gap: 9px; font: 400 13px/1.3 var(--prose); color: #c9d7f0 }
+.siege-route canvas { width: 34px; flex: none }
+.siege-route b { display: block; font: 700 14px/1.2 Oxanium, sans-serif; color: #fff }
+.siege-route [data-done] { opacity: .5 }
+.siege-goals li>span { flex: 1 }
+.siege-goals svg { flex: none; width: 20px; height: 20px; color: #6d7ca3 }
+.siege-goals [data-done] svg { color: var(--hero); fill: var(--hero) }
 .siege-manifest li { display: flex; align-items: center; gap: 9px; min-height: 38px; font: 400 13px/1.3 var(--prose); color: #c9d7f0 }
 .siege-manifest li>canvas { width: 32px; flex: none }
 .siege-manifest li>span:nth-child(2) { flex: 1 }
@@ -1297,9 +1234,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-tray { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px }
 .siege-tool { min-height: 44px; padding: 4px 8px; font-size: 14px; font-weight: 700; line-height: 1.15 }
 .siege-summon[aria-disabled=true] { color: var(--hero); background: none; border-color: #6d5a24; cursor: default }
-.siege-paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 4px }
-.siege-paths span { display: grid; justify-items: center; font-size: 12px }
-.siege-paths canvas { width: 38px }
 
 .siege-result { display: grid; justify-items: center; gap: 4px; text-align: center }
 .siege-result canvas { width: 50px }
@@ -1337,16 +1271,15 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-victory~.siege-medals li:nth-child(4) svg { animation-delay: .36s }
 .siege-victory~.siege-medals li:nth-child(5) svg { animation-delay: .48s }
 @keyframes siege-award { from { transform: scale(0) } }
-.campaignCard .siege-medals { width: 100%; grid-template-columns: repeat(5, auto); justify-content: start }
-.campaignCard .siege-medals span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
-.campaignCard .siege-medals svg { width: 24px; height: 24px; padding: 4px; border-width: 1px }
 
 .siege-actions { position: relative; z-index: 1; flex: none; height: 54px; display: grid; grid-template-columns: minmax(44px, .5fr) 1.35fr 1fr; gap: 6px; padding: 4px 8px; background: #0c142b }
 .siege-actions>* { height: 46px; font-size: 15px; font-weight: 800; line-height: 1.1 }
-.siege-actions[data-nuke=held] { grid-template-columns: 44px 1fr 1fr 44px }
-.siege-actions[data-nuke=urgent] { grid-template-columns: 44px .8fr .9fr 1.1fr }
+#siege:is([data-moment=running], [data-moment=paused]) .siege-actions:not([data-nuke=armed]) { grid-template-columns: 44px 44px 1fr 1fr }
+#siege:is([data-moment=running], [data-moment=paused]) .siege-actions:is([data-nuke=held], [data-nuke=urgent]) { grid-template-columns: 44px 44px 1fr 1fr 44px }
+#siege :is([data-step=running], [data-step=paused]) span, .siege-nuke b { display: none }
+[data-nuke=armed] .siege-nuke b { display: inline }
 .siege-actions[data-nuke=armed] { grid-template-columns: 1fr 1.6fr }
-.siege-actions[data-nuke=armed] .siege-power { display: none }
+.siege-actions[data-nuke=armed] :is(.siege-power, .siege-orbit) { display: none }
 #siege[data-moment=lost] .siege-actions { grid-template-columns: .7fr 1.3fr }
 #siege[data-moment=won] .siege-go { grid-column: 1/-1 }
 .siege-actions[data-detour] { height: auto }
@@ -1356,7 +1289,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-nuke { gap: 6px; padding: 0 6px; color: #ffc4b0; background: #43203a; border-color: #8a4a60 }
 .siege-nuke svg { flex: none; width: 24px; height: 24px }
 .siege-nuke[aria-disabled=true] { opacity: .5 }
-[data-nuke=held] .siege-nuke b { display: none }
 :is([data-nuke=urgent], [data-nuke=armed]) .siege-nuke { color: #fff; background: linear-gradient(#ff7350,#c7283d); border-color: #ffd0a0 }
 [data-nuke=urgent] .siege-nuke:not([aria-disabled]) { animation: siege-alarm .8s ease-in-out infinite alternate }
 @keyframes siege-alarm { from { box-shadow: 0 0 0 0 #ff735000 } to { box-shadow: 0 0 0 4px #ff7350a0 } }
@@ -1373,6 +1305,12 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 @keyframes siege-glow { from { box-shadow: 0 0 0 0 #b6ff5c00 } to { box-shadow: 0 0 0 4px #b6ff5c70 } }
 .siege-undo:disabled { opacity: .45 }
 .siege-power { position: relative; isolation: isolate; overflow: hidden; flex-direction: column; gap: 0; color: #e8dcff; background: #1e2141; border-color: #64498b }
+.siege-orbit { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template: "icon name" auto "icon note" auto / auto auto; place-content: center; gap: 0 5px; color: #ffd9fb; background: #2b1a3c; border-color: #8c4f97; touch-action: none }
+.siege-orbit svg { grid-area: icon; align-self: center; width: 22px; height: 22px }
+.siege-orbit small { grid-area: note; font: 600 12px/1.1 var(--prose) }
+.siege-orbit .siege-charge { background: #6b2f78 }
+.siege-orbit[data-state=ready] { border-color: #ffa0f6; box-shadow: 0 0 0 2px #ff6fee90 }
+.siege-orbit[data-state=ready] .siege-charge { background: #a5308f }
 .siege-charge { position: absolute; z-index: -1; left: 0; top: 0; bottom: 0; background: #593786 }
 .siege-power small { font: 600 12px/1.1 var(--prose) }
 .siege-power[data-state=locked] { color: #97a3c4; border-color: #323d5e }
@@ -1393,7 +1331,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 [data-room=compact] .siege-cycle { display: flex }
 /* Short screens show what a training gives and leave out what the squad has now. */
 @container siege (max-height: 740px) {
-  [data-room=compact] :is(.siege-units .siege-minor, .siege-units[data-many] .siege-was, .siege-becomes, .siege-paths) { display: none }
+  [data-room=compact] :is(.siege-units .siege-minor, .siege-units[data-many] .siege-was) { display: none }
 }
 @container dock (min-width: 340px) {
   @container siege (max-height: 740px) {
@@ -1406,7 +1344,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 
 :is([data-layout=dock], [data-layout=drawer]) .siege-hud { position: absolute; z-index: 1; left: calc(var(--left) + 5px); right: 5px; top: max(4px, env(safe-area-inset-top)); align-items: start; pointer-events: none }
 :is([data-layout=dock], [data-layout=drawer]) .siege-stat { height: 30px; padding: 0 8px; background: #0b1329d9 }
-:is([data-layout=dock], [data-layout=drawer]) .siege-wave { flex-direction: row; gap: 6px }
+:is([data-layout=dock], [data-layout=drawer]) .siege-hud button.siege-wave { height: 38px; background: #1a2645e6 }
 :is([data-layout=dock], [data-layout=drawer]) .siege-icon { pointer-events: auto; background: #1a2542e0 }
 :is([data-layout=dock], [data-layout=drawer]) .siege-note { left: calc(var(--left) + 282px); right: 54px }
 :is([data-layout=dock], [data-layout=drawer]) .siege-note[data-big] { left: 0; right: 0 }
@@ -1447,10 +1385,9 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 [data-layout=drawer] .siege-open svg { rotate: -90deg }
 [data-layout=drawer] .siege-open[aria-expanded=true] svg { rotate: 90deg }
 [data-layout=drawer] .siege-actions { height: auto; grid-template-columns: 1fr 1fr; gap: 5px; padding: 6px }
-[data-layout=drawer] :is(.siege-go, .siege-hire, .siege-power, .siege-again) { grid-column: 1/-1; order: -1 }
-[data-layout=drawer] .siege-nuke b { display: none }
-[data-layout=drawer] [data-nuke=armed] .siege-nuke { grid-column: 1/-1 }
-[data-layout=drawer] [data-nuke=armed] .siege-nuke b { display: inline }
+[data-layout=drawer] .siege-actions { grid-template-columns: 1fr 1fr !important }
+[data-layout=drawer] :is(.siege-hire, .siege-orbit, .siege-power, .siege-again, .siege-nuke), [data-layout=drawer]:not([data-moment=running], [data-moment=paused]) .siege-go { grid-column: 1/-1; order: -1 }
+[data-layout=drawer] .siege-nuke b { display: inline }
 [data-layout=sheet]:is([data-moment=won], [data-moment=lost]) .siege-panel { max-height: 74cqh }
 :is([data-layout=sheet], [data-layout=drawer]) .siege-panel>.siege-close:first-child { position: absolute; z-index: 1; right: 6px; top: 6px }
 [data-layout=sheet] .siege-strip>.siege-left { margin-right: 2px }
@@ -1464,10 +1401,14 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-deal[data-accepted] { color: #e3ffc4; background: #234d3a; border-color: var(--lime) }
 .siege-call { position: relative }
 .siege-top { position: sticky; top: -6px; z-index: 1; margin: -6px -8px 0; padding: 2px 6px 0 10px; background: #121b35 }
-.siege-hire { gap: 7px; padding: 0 8px; border-color: var(--lime); background: linear-gradient(160deg,#2b4a3a,#1b2f3a) }
+.siege-swarm { flex-direction: column; gap: 0; color: #ffd9f4; background: linear-gradient(#7c2f6b,#4d1d4f); border-color: #ff8be6 }
+.siege-swarm small { font: 600 12px/1.1 var(--prose); color: #ffdb66 }
+.siege-hire svg { width: 18px; height: 18px; stroke-width: 3 }
+.siege-hire { gap: 5px; padding: 0 8px; border-color: var(--lime); background: linear-gradient(160deg,#2b4a3a,#1b2f3a) }
 .siege-hire[aria-disabled=true] { opacity: .5 }
 .siege-hire[data-suggest]:not([aria-disabled]) { animation: siege-glow 1.6s ease-in-out infinite alternate }
-[data-layout=sheet] .siege-actions[data-hire] { grid-template-columns: 44px 1.25fr 1.15fr 44px }
+[data-layout=sheet] .siege-actions[data-hire] { grid-template-columns: 1.5fr 1fr 1fr 44px }
+[data-layout=sheet][data-moment=ready] .siege-actions:not([data-hire]) { grid-template-columns: 1.5fr 1fr 44px }
 [data-layout=sheet] .siege-actions[data-hire] .siege-undo b { display: none }
 @container siege (max-width: 359px) {
   [data-layout=sheet] [data-hire] :is(.siege-go i, .siege-go small) { display: none }
@@ -1480,30 +1421,36 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 :is([data-layout=sheet], [data-layout=drawer]) .siege-panel>:is(.siege-brief, .siege-contract, .siege-forecast, .siege-rebuild, .siege-prompt) { order: -1 }
 @container dock (min-width: 224px) {
   :is([data-layout=sheet], [data-layout=drawer], [data-room=snug], [data-room=tall]) .siege-army { grid-template-columns: 1fr 1fr; gap: 6px }
-  :is([data-layout=sheet], [data-layout=drawer], [data-room=snug], [data-room=tall]) .siege-army>:is(.siege-chip, .siege-enlist:not(:only-child)) { height: 52px }
+  :is([data-layout=sheet], [data-layout=drawer], [data-room=snug], [data-room=tall]) .siege-army>.siege-chip { height: 52px }
   :is([data-layout=sheet], [data-layout=drawer], [data-room=snug], [data-room=tall]) .siege-chip { display: grid; grid-template: "icon name" auto "icon deeds" auto / 40px minmax(0, 1fr); align-content: center; justify-content: stretch; gap: 0 7px; padding: 2px 6px 8px; text-align: left; line-height: 1.2 }
   :is([data-layout=sheet], [data-layout=drawer], [data-room=snug], [data-room=tall]) .siege-chip canvas { grid-area: icon; width: 40px; margin: 0 }
   #siege:is([data-layout=sheet], [data-layout=drawer], [data-room=snug], [data-room=tall]) .siege-chip>:is(b, small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
   .siege-chip>b { grid-area: name; font-size: 14px; font-weight: 800; letter-spacing: -.02em }
   .siege-chip>small { grid-area: deeds; font: 500 12px/1.2 var(--prose); color: #a9bbdd }
   .siege-chip[data-pinned]>small { color: #ffb0bf }
-  :is([data-layout=sheet], [data-layout=drawer], [data-room=snug], [data-room=tall]) .siege-enlist:not(:only-child) { grid-column: auto; gap: 0 8px; justify-content: start; padding: 0 8px; text-align: left }
   [data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-panel>.siege-hero { order: 1 }
-  [data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-panel>:not(.siege-rail, .siege-army, .siege-hero) { order: 2 }
+  [data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-panel>:not(.siege-rail, .siege-shop, .siege-army, .siege-hero) { order: 2 }
   :is([data-layout=sheet], [data-layout=drawer], [data-room=snug], [data-room=tall]) .siege-hero { padding: 8px 10px; border-radius: 12px; background: #1a2645 }
 }
 /* From the fourth squad the cards slim down, so the coming threat still fits below them while planning. */
 [data-room=snug] .siege-rail:has(+[data-crowded]) { display: none }
-[data-room=snug] .siege-army[data-crowded]>:is(.siege-chip, .siege-enlist) { height: 46px }
+[data-room=snug] .siege-army[data-crowded]>.siege-chip { height: 46px }
 
+@container dock (max-width: 294px) {
+  #siege .siege-wares .siege-card.siege-card { grid-column: 1/-1; grid-template: "icon name price" auto "icon text text" auto / auto minmax(0, 1fr) auto; min-height: 50px }
+  #siege .siege-wares .siege-facts { display: none }
+}
+#siege[data-layout=dock][data-room=compact] .siege-wares .siege-card.siege-card.siege-card { grid-column: span 3; grid-template: "icon name" auto "icon price" auto / auto minmax(0, 1fr); min-height: 46px; padding: 2px 5px }
+[data-layout=dock][data-room=compact] .siege-wares .siege-text { display: none }
+@container siege (max-width: 359px) {
+  .siege-hud button.siege-wave { padding: 0 6px }
+  .siege-stat { padding: 0 4px !important; font-size: 15px }
+  .siege-mode { font-size: 12px }
+}
+@container siege (max-width: 359px) { #siege .siege-wares .siege-side>canvas { width: 28px } }
 @container dock (max-width: 223px) {
   .siege-army { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)) }
   .siege-chip canvas { width: 34px }
-  .siege-enlist:only-child { gap: 4px; padding-inline: 5px }
-  .siege-enlist:only-child>canvas { width: 32px }
-  .siege-enlist:only-child b { font-size: 16px }
-  .siege-enlist:only-child .siege-copy small { display: none }
-  .siege-enlist:only-child .siege-price { flex-shrink: 0; font-size: 15px }
   .siege-squad { grid-template: "name close" auto "stats cycle" auto / minmax(0, 1fr) auto }
   .siege-squad>canvas { display: none }
   .siege-close { justify-self: end }
@@ -1527,22 +1474,24 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .siege-contract { grid-template-columns: minmax(0, 1fr) }
   .siege-threat>b, .siege-strip:has(.siege-fleet>:nth-child(5)) .siege-left { display: none }
   .siege-fleet { gap: 5px }
-  .siege-go i { display: none }
+  .siege-go:not([data-step=running], [data-step=paused]) i { display: none }
   .siege-rail canvas { width: 24px }
   .siege-rail li { width: 22px; height: 22px; font-size: 12px }
 }
-/* In a narrow dock the strike has the longest words, so the other buttons shrink to their icons. */
-@container dock (max-width: 310px) {
-  [data-layout=dock]:is([data-moment=running], [data-moment=paused]) .siege-actions:not([data-nuke=armed]) { grid-template-columns: 44px 44px minmax(0, 1fr) }
-  [data-layout=dock]:is([data-moment=running], [data-moment=paused]) .siege-actions:is([data-nuke=held], [data-nuke=urgent]) { grid-template-columns: 44px 44px minmax(0, 1fr) 44px }
-  [data-layout=dock]:is([data-moment=running], [data-moment=paused]) .siege-actions { gap: 3px; padding-inline: 3px }
-  [data-layout=dock] :is([data-step=running], [data-step=paused]) i { display: block }
-  [data-layout=dock] :is([data-step=running], [data-step=paused]) span, [data-layout=dock] [data-nuke=urgent] .siege-nuke b { display: none }
-}
+/* A dock keeps two rows of buttons in every phase, so the squads above them never move. */
+[data-layout=dock] .siege-actions { height: 108px; grid-template: 46px 46px / repeat(6, minmax(0, 1fr)) !important; align-content: center; gap: 6px }
+[data-layout=dock] .siege-actions>* { grid-column: span 3 }
+[data-layout=dock] .siege-actions>:is(.siege-nuke, .siege-undo) { order: 0 }
+[data-layout=dock][data-moment=ready] .siege-go { grid-column: 1/-1; order: -1 }
+[data-layout=dock]:is([data-moment=running], [data-moment=paused]) .siege-actions:not([data-nuke=none], [data-nuke=armed])>:is(.siege-pace, .siege-go, .siege-nuke) { grid-column: span 2 }
+[data-layout=dock] .siege-actions>:is(.siege-orbit, .siege-power) { order: 1 }
+[data-layout=dock][data-moment=won] .siege-go { grid-column: 1/-1 }
+[data-layout=dock] [data-detour] { height: auto; grid-template-rows: none !important; grid-auto-rows: 46px }
+[data-layout=dock] .siege-back { grid-column: 1/-1 }
 @container siege (min-width: 1000px) {
   [data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-hud { gap: 8px; left: calc(var(--left) + 10px); right: 10px; top: 8px }
   [data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-stat { height: 40px; padding: 0 13px; font-size: 20px }
-  [data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-wave { font-size: 17px }
+  [data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-hud button.siege-wave { height: 48px; font-size: 16px }
   [data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-tools>* { display: flex }
   [data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-note:not([data-big]) { top: 10px; left: calc(var(--left) + 350px); right: 160px; font-size: 16px }
 }
@@ -1564,12 +1513,91 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 #siege .siege-keys { margin-top: 12px; font-size: 13px }
 .siege-words, .siege-link { display: block; resize: none; user-select: text; -webkit-user-select: text }
 .siege-words { width: 100%; margin-top: 10px; padding: 10px; font: 500 16px var(--prose); color: #fff; background: #1a2645; border: 1px solid var(--border); border-radius: 8px }
+.siege-say { position: relative; margin-top: 10px }
+.siege-say .siege-words { min-height: 66px; margin-top: 0; padding-right: 56px }
+.siege-mic { position: absolute; top: 11px; right: 6px; width: 44px; height: 44px; font-size: 19px; color: #a9bbdd; background: none; border-color: transparent; border-radius: 50% }
+.siege-mic[aria-pressed=true] { color: #fff; background: #a3264a; border-color: #ff9db6 }
+/* Its line is always reserved, so the button stays under the finger for the second tap. */
+.siege-menu .siege-hearing { min-height: calc(1.4em + 4px); margin-top: 0; padding-top: 4px; line-height: 1.4; color: #ffe08a }
+.siege-say+div .siege-link { margin-top: 5px }
 .siege-send { color: #15260c; background: linear-gradient(#ceff7b,#a3eb43); border-color: #d4ff8a }
 .siege-tray button:disabled { opacity: .45 }
 .siege-menu .siege-medals { margin-top: 10px }
 #siege .siege-bests { margin-top: 8px; color: #ffe08a }
 .siege-list .siege-home { grid-column: 1/-1; border-color: var(--cyan) }
 .siege-link { width: 100%; margin-top: 10px; padding: 10px; font: 500 14px var(--prose); color: #e8f4ff; background: #0b132a; border: 1px solid var(--border); border-radius: 8px }
+.siege-chapter { display: grid; justify-items: center; gap: 4px; padding: 14px 12px; border-radius: 12px; text-align: center; background: radial-gradient(circle at 50% 0, #5b2b72, #221a46 70%); box-shadow: inset 0 0 0 1px #9d6bd0 }
+.siege-chapter>canvas { width: 92px; margin-bottom: -4px }
+#siege .siege-chapter h2 { font-size: 22px; color: #ffe08a }
+.siege-chapter ul { display: grid; gap: 8px; width: 100%; margin-top: 8px !important; text-align: left }
+.siege-chapter li { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 10px; font: 400 13px/1.35 var(--prose); color: #dcd2f2 }
+.siege-chapter li>:is(canvas, svg) { width: 44px; height: 44px; justify-self: center }
+.siege-chapter li>svg { padding: 6px; color: #ffb08a }
+.siege-chapter li b { display: block; font: 800 15px/1.2 Oxanium, sans-serif; color: #fff }
+.siege-next-ten { display: grid; place-items: center; width: 40px; height: 40px; justify-self: center; border-radius: 50%; font-style: normal; font-weight: 800; color: #241a02; background: var(--hero) }
+.siege-onward { color: #15260c; background: linear-gradient(#ceff7b,#a3eb43); border-color: #d4ff8a }
+.siege-elite { --metal: #a9c4e8; grid-template-columns: auto minmax(0, 1fr); border-color: var(--metal); background: linear-gradient(120deg, color-mix(in srgb, var(--metal) 26%, #1b2440), #1a2342 70%) }
+.siege-elite[data-level='5'] { --metal: #ffd35c }
+.siege-elite .siege-side>canvas { width: 44px }
+.siege-elite .siege-text:empty { display: none }
+.siege-nuke { position: relative }
+.siege-nuke[data-count]::after { content: attr(data-count); position: absolute; right: -4px; top: -4px; min-width: 18px; padding: 0 4px; border-radius: 9px; font: 800 12px/18px Oxanium, sans-serif; text-align: center; color: #2b1207; background: var(--hero) }
+
+/* The map screen takes the whole window. */
+#siege .siege-menu[data-page=maps] { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 10px max(12px, calc(50% - 560px)) calc(14px + env(safe-area-inset-bottom)); border: 0; border-radius: 0; background: radial-gradient(circle at 50% -10%, #33225e, #0b1026 60%) }
+.siege-menu[data-page=maps][open] { display: flex; flex-direction: column; gap: 10px }
+#siege [data-page=maps] .siege-head h2 { margin: 0; font-size: 24px }
+.siege-levels { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: #0b1329 }
+.siege-levels button { height: 44px; border-radius: 10px; border-color: transparent; background: none; font-weight: 800; color: #a6b6d7 }
+.siege-levels [aria-pressed=true] { color: #15260c; background: linear-gradient(#ceff7b,#a3eb43) }
+.siege-levels button:last-child[aria-pressed=true] { color: #2b1207; background: linear-gradient(#ffc08a,#ff8a5c) }
+#siege .siege-pitch { flex: none; text-align: center }
+.siege-places { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(150px, 1fr); gap: 10px }
+.siege-place { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template: "about about" 1fr "medals standing" auto / minmax(0, 1fr) auto; align-items: end; gap: 6px 10px; padding: 10px 12px; border: 1px solid #55699c; border-radius: 16px; color: #fff; text-decoration: none; text-shadow: 0 1px 3px #050817 }
+.siege-place>canvas { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.siege-place::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(#0a103099, #0a103000 40%, #0a103000 55%, #0a1030d9) }
+.siege-place[aria-current] { border-color: var(--hero); box-shadow: 0 0 0 2px var(--hero) }
+.siege-place:focus-visible { outline: 3px solid #fff; outline-offset: 2px }
+.siege-about { grid-area: about; align-self: start; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 10px }
+.siege-about b { font-size: 21px; font-weight: 800; letter-spacing: -.02em }
+.siege-lore { grid-column: 1/-1; font: 500 13px/1.35 var(--prose); color: #dbe5f9 }
+.siege-hazard { display: flex; gap: 4px }
+.siege-hazard i { width: 9px; height: 9px; rotate: 45deg; background: #ffffff38 }
+.siege-hazard [data-on] { background: #ff8a5c }
+.siege-standing { grid-area: standing; display: flex; align-items: center; gap: 12px; justify-self: end }
+.siege-standing b { display: block; font-size: 15px; text-align: right }
+.siege-standing small { display: block; font: 600 12px/1.3 var(--prose); color: #ffe08a; text-align: right }
+.siege-standing em { display: grid; place-items: center; min-width: 96px; height: 44px; padding: 0 14px; border-radius: 12px; font-style: normal; font-weight: 800; text-shadow: none; color: #15260c; background: linear-gradient(#ceff7b,#a3eb43) }
+[aria-current] .siege-standing em { color: #dfe9ff; background: #22304fe6 }
+.siege-place .siege-medals { grid-area: medals; grid-template-columns: repeat(5, 26px); justify-content: start; gap: 3px }
+.siege-place .siege-medals span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.siege-place .siege-medals svg { width: 26px; height: 26px; padding: 4px; border-width: 1px }
+#siege .siege-leaving { flex: none; font-size: 13px; text-align: center; color: #ffe9a6 }
+.siege-stars { margin-left: 8px; font-size: .72em; letter-spacing: 1px }
+.siege-stars i { font-style: normal; color: #ffffff52 }
+.siege-stars [data-on] { color: var(--hero) }
+.siege-spot { display: flex; flex-direction: column; min-width: 0 }
+.siege-spot>.siege-place { flex: 1 }
+.siege-second { display: grid; place-items: center; height: 44px; font: 600 14px/1.2 var(--prose); color: #cfe0ff }
+.siege-change { grid-column: 1/-1; border-color: var(--hero) !important; color: #ffe9a6 }
+@media (min-width: 720px), (min-aspect-ratio: 23/20) {
+  .siege-places { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr) }
+  .siege-place { grid-template: "about" 1fr "medals" auto "standing" auto / minmax(0, 1fr) }
+  .siege-standing { justify-self: stretch; justify-content: space-between }
+  .siege-standing :is(b, small) { text-align: left }
+}
+@media (min-width: 720px) and (min-height: 600px) {
+  .siege-places { flex: 0 1 520px }
+  .siege-about b { font-size: 26px }
+  .siege-lore { font-size: 15px }
+  .siege-levels { align-self: center; width: 420px }
+}
+@media (max-height: 500px) {
+  #siege .siege-pitch, .siege-place .siege-medals { display: none }
+  .siege-menu[data-page=maps][open] { gap: 6px }
+  .siege-about b { font-size: 17px }
+  .siege-standing em { min-width: 80px; height: 38px; padding: 0 10px }
+}
 .siege-menu output { display: block; min-height: 1.4em; margin-top: 6px; font-size: 14px; color: var(--lime) }
 @media (hover: none) { #siege .siege-keys { display: none } }
 @media (max-height: 420px) {
@@ -1581,6 +1609,6 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 }
 @media (prefers-reduced-motion: reduce) {
   .siege-world, .siege-panel { transition: none !important }
-  .siege-pad[data-suggest=first]::before, .siege-pad[data-partner]::before, .siege-beacon i::before, .siege-medals svg, .siege-nuke, .siege-go[data-suggest], .siege-enlist:only-child:not([aria-disabled]) { animation: none !important }
+  .siege-pad[data-suggest=first]::before, .siege-pad[data-partner]::before, .siege-beacon i::before, .siege-medals svg, .siege-nuke, .siege-go[data-suggest] { animation: none !important }
   .siege-go[data-suggest] { box-shadow: 0 0 0 4px #b6ff5c70 }
 }

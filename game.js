@@ -169,7 +169,7 @@ const Game = (function withRules(rules) {
       }
       if (type === 'frost') shot.chillRadius = Math.max(shot.chillRadius || 0, tech.winter.radius)
     }
-    return shot
+    return rules.temper ? rules.temper(shot, s) : shot
   }
 
   function canEdit(s, pad) {
@@ -231,12 +231,13 @@ const Game = (function withRules(rules) {
     return true
   }
 
-  function spawn(s, type, lane, distanceAlongPath = 0) {
+  // A group may carry its own strength (might) and the shields it costs (toll).
+  function spawn(s, type, lane, distanceAlongPath = 0, { might = 1, toll } = {}) {
     const endless = Math.max(0, s.wave - rules.waves.length) * rules.endless.extraHealth
     const strength = sector(s).reinforcements?.[campaignWave(s.wave)] ?? 1
     const hull = s.blitz ? (type === 'boss' ? s.blitz.bossHull : s.blitz.hull) :
       s.wave === 1 ? 1 : sector(s).hull
-    const hp = Math.round(rules.enemies[type].hp * hull * strength * (1 + endless))
+    const hp = Math.round(rules.enemies[type].hp * hull * strength * (1 + endless) * might)
     const ship = { type, lane, hp, maxHp: hp, distanceAlongPath, chill: 0 }
     const spec = rules.enemies[type]
     if (spec.heal) ship.nextPulse = spec.interval
@@ -246,6 +247,8 @@ const Game = (function withRules(rules) {
       if (point + spec.jump < route.length - 100) ship.jumpAt = point
     }
     if (spec.barrier) ship.phases = spec.barriers || 1
+    if (might !== 1) ship.might = might
+    if (toll) ship.toll = toll
     s.enemies.push(ship)
     return ship
   }
@@ -355,14 +358,15 @@ const Game = (function withRules(rules) {
 
   function strikePower(s) {
     const { evolveAfter, masterAfter, evolvedStrike, masterStrike } = rules.upgrades
-    const scale = unlocked(s,masterAfter) ? masterStrike : unlocked(s,evolveAfter) ? evolvedStrike : 1
+    const scale = s.weapon.fixed ? 1 : unlocked(s,masterAfter) ? masterStrike : unlocked(s,evolveAfter) ? evolvedStrike : 1
     return Math.round(s.weapon.damage * scale)
   }
 
   function score(s, pad, damage, kills) {
-    const unit = s.towers[pad]?.unit
-    const row = s.tally[pad] ??= { unit, damage: 0, kills: 0 }
-    if (unit) row.unit = unit
+    const { unit, path, type } = s.towers[pad] || {}
+    const name = unit || path || type
+    const row = s.tally[pad] ??= { unit: name, damage: 0, kills: 0 }
+    if (name) row.unit = name
     row.damage += damage
     row.kills += kills
   }
@@ -392,7 +396,7 @@ const Game = (function withRules(rules) {
     if (s.tally && pad !== undefined) score(s, pad, barrier - (enemy.barrier || 0) + Math.min(hp, damage), enemy.hp > 0 ? 0 : 1)
     if (enemy.phases && enemy.hp > 0 && enemy.hp <= enemy.maxHp * enemy.phases / ((spec.barriers || 1) + 1)) {
       enemy.phases--
-      enemy.barrier = spec.barrier
+      enemy.barrier = Math.round(spec.barrier * (enemy.might || 1))
       s.charge = s.weapon.charge
       events.push({ kind:'barrier', x:enemy.x, y:enemy.y })
       if (spec.escort) launchEscorts(s,enemy,spec.escort,spec.count)
@@ -405,7 +409,7 @@ const Game = (function withRules(rules) {
     s.pops++
     if (s.blitz) blitzRules.kill(s.blitz)
     if (!enemy.unpaid) s.gold += rules.enemies[type].gold
-    events.push({ kind: 'pop', type, x, y, pad })
+    events.push({ kind: 'pop', type, x, y, pad, ...(enemy.might && { might: enemy.might }) })
     if (spec.hatch) launchEscorts(s,enemy,'drone',spec.hatch)
   }
 
@@ -555,12 +559,13 @@ const Game = (function withRules(rules) {
     s.delay -= dt
     if (s.queue.length && s.delay <= 0) {
       const group = s.queue.shift()
-      const lane = s.launched % lanes.length
-      const ship = spawn(s, group.type, lane, group.at)
+      const lane = group.lane ?? s.launched % lanes.length
+      const ship = spawn(s, group.type, lane, group.at, group)
       if (group.unpaid) ship.unpaid = true
       if (group.at) {
         // Arriving through the rift is the jump.
         delete ship.jumpAt
+        if (s.tech.includes('anchor')) Object.assign(ship, { chill: tech.anchor.duration, slow: tech.anchor.slow })
         place(ship, lanes[lane])
         events.push({ kind: 'rift', x: ship.x, y: ship.y })
       }
@@ -579,11 +584,12 @@ const Game = (function withRules(rules) {
         continue
       }
       const { type, x, y } = enemy
+      const { toll = rules.enemies[type].lives } = enemy
       if (s.blitz) blitzRules.breakChain(s.blitz)
-      s.waveDamage += rules.enemies[type].lives
-      s.totalDamage += rules.enemies[type].lives
-      s.lives = Math.max(0, s.lives - rules.enemies[type].lives)
-      events.push({ kind: 'leak', type, x, y })
+      s.waveDamage += toll
+      s.totalDamage += toll
+      s.lives = Math.max(0, s.lives - toll)
+      events.push({ kind: 'leak', type, x, y, ...(enemy.toll && { toll }) })
     }
     enemies.length = keep
     if (s.lives === 0) {

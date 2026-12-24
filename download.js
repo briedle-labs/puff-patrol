@@ -67,8 +67,8 @@ async function offlineGame(settings) {
     let source = bundle.sources.get(path)
     if (path === 'rules.js' && settings) source = Remix.source(source,settings)
     inline.textContent = source.replace(/<\/script/gi, '<\\/script')
-    // This one hides Classic before the page paints, so it stays in the head.
-    if (path === 'experimental.js') script.replaceWith(inline)
+    // This one hides the tower game before the page paints, so it stays in the head.
+    if (path === 'opening.js') script.replaceWith(inline)
     else {
       script.remove()
       page.body.append(inline,'\n')

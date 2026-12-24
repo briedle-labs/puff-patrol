@@ -6,16 +6,17 @@ Run each drive as `uv run --script .agents/skills/verify-saucer-siege/control.py
 | --- | --- |
 | [Open the guide and clear the first wave](sectors.md) | `guide` |
 | [See the board at every size](layout.md) | `layout` |
-| [Undo, reload and retry](campaign.md) | `checkpoint`, `campaign` |
+| [Play the campaign and keep every save](campaign.md) | `campaign`, `retreat` |
+| [Undo, reload and retry in the tower game](towergame.md) | `checkpoint`, `endurance` |
 | [Find, drag, rotate, upgrade and sell towers](towers.md) | `visibility`, `placement`, `towers` |
 | [Pause, change speed and fire a strike](battle.md) | `battle`, `targeting` |
 | [Play a one-wave score challenge](blitz.md) | `blitz`, `performance` |
 | [Try a perfect Swarm](swarm.md) | `swarm` |
-| [Choose tech, evolve towers and fight bosses](campaign.md) | `research`, `campaign` |
+| [Choose tech, evolve towers and fight bosses in the tower game](towergame.md) | `research`, `endurance` |
 | [Fill the screen with the battlefield, whichever way the phone is held](battlefield.md) | `battlefield`, `arrival` |
-| [Play Experimental and keep every save](experimental.md) | `experimental`, `retreat` |
-| [Open a texted link, play a shared run and come back](arrival.md) | `arrival` |
-| [Switch and play sectors](sectors.md) | `sectors`, `bloom`, `ember` |
+| [Open a texted link, an old save or a shared run and come back](arrival.md) | `arrival` |
+| [Switch and play sectors in the tower game](sectors.md) | `sectors`, `bloom`, `ember` |
+| [Speak a note to the makers](campaign.md) | `voice` |
 | [Download, edit and share the game](offline.md) | `offline`, `workshop`, `team` |
 
 Inspect the named screenshots even on a passing run. If a price or wave changes intentionally, update the expected outcomes from the new rules and check them through the controls.

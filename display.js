@@ -265,7 +265,7 @@ function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, be
         const type = tower.type
         const [px,py] = pads[event.pad]
         const angle = Math.atan2(y-py+6,x-px)
-        const length = drawTower ? 24 * towerScale[s.sector] : guns[type] ? towerSize * towerScale[s.sector] * .4 : 0
+        const length = drawTower && tower.unit ? 24 * towerScale[s.sector] : guns[type] ? towerSize * towerScale[s.sector] * .4 : 0
         const start = event.from || {x:px+Math.cos(angle)*length, y:py-6+Math.sin(angle)*length}
         aim[event.pad] = {angle, time}
         const tint = beamColor && beamColor(tower)
@@ -457,20 +457,19 @@ function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, be
         }
         continue
       }
-      if (drawTower) {
-        drawTower(c, { tower, pad: i, x, y, scale, aim: aim[i], time, focus: i === focus, stamp })
-        continue
-      }
-      if (s.boost > 0) stamp(boostHalo,x,y,152*scale)
-      if (i===focus) oval(c,x,y,55*scale,55*scale,'#172645',beams[tower.type],3*scale)
-      stamp(towerSprite(tower),x,y,128*scale)
-      const gun = guns[tower.path || tower.type]
-      if (gun) {
+      const plain = () => {
+        if (s.boost > 0) stamp(boostHalo,x,y,152*scale)
+        if (i===focus) oval(c,x,y,55*scale,55*scale,'#172645',beams[tower.type],3*scale)
+        stamp(towerSprite(tower),x,y,128*scale)
+        const gun = guns[tower.path || tower.type]
+        if (!gun) return
         const slot = aim[i]
         const kick = slot == null ? 0 : Math.max(0,1-(time-slot.time)*7)
         drawRotated(gun.head,x,y-5*scale,(slot?.angle ?? -.65)+.65,-6*kick,-3+5*kick,towerSize,scale)
         c.drawImage(ranks[tower.type][tower.level-1],x-36*scale,y+19*scale,72*scale,30*scale)
       }
+      if (drawTower) drawTower(c, { tower, pad: i, x, y, scale, aim: aim[i], time, focus: i === focus, stamp, plain })
+      else plain()
     }
     const target = aiming && Game.strikeTarget(s,aimPoint)
     if (target) {

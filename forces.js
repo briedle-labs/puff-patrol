@@ -11,106 +11,106 @@ const Forces = (() => {
     infantry: {
       name: 'Infantry',
       text: 'Fires a rifle. Train this squad in one of five roles.',
-      cost: 40, type: 'dart', level: 1,
+      cost: 50, type: 'dart', level: 1,
       next: ['gunner', 'demolition', 'marksman', 'chemical', 'science'],
-      damage: 4, range: 145, interval: 0.5
+      damage: 3, range: 145, interval: 0.5
     },
 
     gunner: {
       name: 'Gunner',
       text: 'Rapid fire struggles against armor.',
-      cost: 55, type: 'dart', level: 2,
+      cost: 70, type: 'dart', level: 2,
       next: ['nest', 'minigun'],
-      damage: 8, range: 155, interval: 0.4
+      damage: 6, range: 155, interval: 0.4
     },
     demolition: {
       name: 'Demolition',
       text: 'Clears tight packs. Reloads slowly.',
-      cost: 65, type: 'cannon', level: 2,
+      cost: 85, type: 'cannon', level: 2,
       next: ['mortar', 'rocket'],
-      damage: 20, range: 160, interval: 1.2, splash: 88
+      damage: 11, range: 160, interval: 1.2, splash: 88
     },
     marksman: {
       name: 'Marksman',
       text: 'Picks off armored ships across the bend.',
-      cost: 70, type: 'dart', level: 2,
+      cost: 85, type: 'dart', level: 2,
       next: ['sniper', 'railgun'],
-      damage: 18, range: 230, interval: 1.15, pierces: true
+      damage: 14, range: 230, interval: 1.15, pierces: true
     },
     chemical: {
       name: 'Chemical',
       text: 'Sets nearby ships on fire for 2.5s. The fire eats through armor.',
-      cost: 60, type: 'cannon', level: 2,
+      cost: 75, type: 'cannon', level: 2,
       next: ['flame', 'acid'],
-      damage: 8, range: 140, interval: 0.85, splash: 62, burn: 5, ticks: 5, pierces: true
+      damage: 5, range: 140, interval: 0.85, splash: 62, burn: 3, ticks: 5, pierces: true
     },
     science: {
       name: 'Science',
       text: 'Slows two ships with one shot.',
-      cost: 60, type: 'frost', level: 2,
+      cost: 80, type: 'frost', level: 2,
       next: ['cryo', 'tesla'],
-      damage: 9, range: 155, interval: 0.7, chain: 2, reach: 100, slow: 0.35, duration: 1.5
+      damage: 7, range: 155, interval: 0.7, chain: 2, reach: 100, slow: 0.35, duration: 1.5
     },
 
     nest: {
       name: 'MG Nest',
       text: 'Fires at three ships at once.',
-      cost: 125, type: 'dart', level: 3, next: [],
-      damage: 14, range: 180, interval: 0.35, targets: 3
+      cost: 165, type: 'dart', level: 3, next: [],
+      damage: 10, range: 180, interval: 0.35, targets: 3
     },
     minigun: {
       name: 'Minigun',
       text: 'Pours fire into a single hull or barrier.',
-      cost: 135, type: 'dart', level: 3, next: [],
-      damage: 11, range: 150, interval: 0.16
+      cost: 170, type: 'dart', level: 3, next: [],
+      damage: 7, range: 150, interval: 0.16
     },
     mortar: {
       name: 'Mortar',
       text: 'Hits a wide area from a distance.',
-      cost: 140, type: 'cannon', level: 3, next: [],
-      damage: 60, range: 250, interval: 1.55, splash: 130
+      cost: 175, type: 'cannon', level: 3, next: [],
+      damage: 29, range: 250, interval: 1.55, splash: 130
     },
     rocket: {
       name: 'Rocket',
       text: 'Pierces armor and hits nearby escorts.',
-      cost: 145, type: 'cannon', level: 3, next: [],
-      damage: 62, range: 195, interval: 1.2, splash: 60, pierces: true
+      cost: 180, type: 'cannon', level: 3, next: [],
+      damage: 33, range: 195, interval: 1.2, splash: 60, pierces: true
     },
     sniper: {
       name: 'Sniper',
       text: 'Longest reach. Picks off distant targets.',
-      cost: 140, type: 'dart', level: 3, next: [],
-      damage: 58, range: 315, interval: 1.05, pierces: true
+      cost: 170, type: 'dart', level: 3, next: [],
+      damage: 35, range: 315, interval: 1.05, pierces: true
     },
     railgun: {
-      name: 'Railgun',
+      name: 'Rail Team',
       text: 'Heavy hits for bosses and armored ships.',
-      cost: 150, type: 'dart', level: 3, next: [],
-      damage: 108, range: 235, interval: 1.5, pierces: true
+      cost: 185, type: 'dart', level: 3, next: [],
+      damage: 70, range: 235, interval: 1.5, pierces: true
     },
     flame: {
       name: 'Flamethrower',
       text: 'Burns whole packs at close range, armor and all.',
-      cost: 130, type: 'cannon', level: 3, next: [],
-      damage: 22, range: 150, interval: 0.6, splash: 86, burn: 9, ticks: 5, pierces: true
+      cost: 165, type: 'cannon', level: 3, next: [],
+      damage: 12, range: 150, interval: 0.6, splash: 86, burn: 5, ticks: 5, pierces: true
     },
     acid: {
       name: 'Acid',
       text: 'Melts armor and makes other shots hit 35% harder.',
-      cost: 135, type: 'dart', level: 3, next: [],
-      damage: 24, range: 180, interval: 0.85, pierces: true, burn: 11, ticks: 6, slow: 0.18, duration: 3, brittle: 0.35
+      cost: 170, type: 'dart', level: 3, next: [],
+      damage: 14, range: 180, interval: 0.85, pierces: true, burn: 6, ticks: 6, slow: 0.18, duration: 3, brittle: 0.35
     },
     cryo: {
-      name: 'Cryo',
+      name: 'Frost Team',
       text: 'Slows a whole pack by 58%.',
-      cost: 125, type: 'frost', level: 3, next: [],
-      damage: 22, range: 175, interval: 0.8, slow: 0.58, duration: 2.4, chillRadius: 118
+      cost: 160, type: 'frost', level: 3, next: [],
+      damage: 13, range: 175, interval: 0.8, slow: 0.58, duration: 2.4, chillRadius: 118
     },
     tesla: {
-      name: 'Tesla',
+      name: 'Shock Team',
       text: 'Arcs between scattered ships.',
-      cost: 145, type: 'storm', level: 3, next: [],
-      damage: 28, range: 175, interval: 0.65, chain: 5, reach: 145
+      cost: 180, type: 'storm', level: 3, next: [],
+      damage: 17, range: 175, interval: 0.65, chain: 5, reach: 145
     }
   })
 
@@ -133,6 +133,33 @@ const Forces = (() => {
   // Two identical squads fire as one. The extra eighth pays for the emptied site.
   const platoon = freeze({ reach: 240, damage: 2.25, level: 2 })
 
+  // Advanced weapons open once this wave is cleared.
+  const advanced = 5
+
+  // Advanced weapons past level 3. Cost is a share of the weapon's own price, damage multiplies its level 3 hits.
+  const elite = freeze({
+    4: { cost: 1.4, damage: 1.9 },
+    5: { cost: 2.4, damage: 3.7 }
+  })
+
+  // What each level past 3 adds besides damage.
+  const growth = freeze({
+    nest: { range: 10 },
+    minigun: { range: 10 },
+    mortar: { splash: 12 },
+    rocket: { splash: 12 },
+    sniper: { range: 20 },
+    railgun: { range: 12 },
+    flame: { range: 10, splash: 8 },
+    acid: { range: 10, brittle: 0.05 },
+    cryo: { chillRadius: 14, duration: 0.3 },
+    tesla: { chain: 1 }
+  })
+
+  function price(id, level) {
+    return level > 3 ? Math.round(units[id].cost * elite[level].cost / 5) * 5 : units[id].cost
+  }
+
   const salvageBonus = freeze({
     splitTargets: 1,
     splitChains: 2,
@@ -141,37 +168,68 @@ const Forces = (() => {
     winterFrostRadius: 90,
     winterExtraRadius: 28,
     winterExtraDuration: 0.6,
-    scopeRange: 25
+    scopeRange: 24,
+    plasmaBurn: 0.12,
+    plasmaTicks: 4,
+    plasmaHeat: 1.6
   })
 
+  // How much more the ring speeds up fire while it holds a tower and a squad together.
+  const combined = 0.6
+
+  // One pool for the drafts, the flyovers and the contracts. Each works on towers and squads alike.
   const salvage = freeze({
     split: {
-      name: 'Split Optics',
-      text: 'Rifle, Gunner, Marksman, and Acid squads fire at 1 extra ship. Science and Tesla jump to 2 more.'
+      name: 'Forked Fire',
+      text: 'Pulse towers and Rifle, Gunner, Marksman and Acid squads fire at 1 extra ship. Tesla towers, Shock Teams and Science jump to 2 more.'
     },
     winter: {
-      name: 'Cryo Shells',
-      text: 'Explosive and Chemical blasts slow packs by 30% for 1.4s. Science and Cryo chill wider and longer.'
+      name: 'Frost Shells',
+      text: 'Cannon, Explosive and Chemical blasts slow packs. Cryo towers, Frost Teams and Science chill wider and longer.'
+    },
+    battery: {
+      name: 'Power Cells',
+      text: 'Your strike and your barrage need a third fewer kills.'
+    },
+    shatter: {
+      name: 'Shatter',
+      text: 'Slowed ships take 40% more damage, and slowed Blinks can’t jump.'
+    },
+    repair: {
+      name: 'Repair Bots',
+      text: 'Restores 30% of the shields you have lost now, and 1 more after each wave.'
+    },
+    nova: {
+      name: 'Supernova',
+      text: 'Your strike and your barrage hit harder and reach 40 farther.'
+    },
+    drive: {
+      name: 'Overdrive',
+      text: 'Each strike or barrage makes every tower and squad fire twice as fast for 5s.'
     },
     scope: {
       name: 'Long Sight',
-      text: 'Adds 25 range to every squad, so each one covers more of the road.'
-    },
-    shatter: {
-      name: 'Resonance',
-      text: 'Slowed ships take 80% more damage, and slowed Blinks can’t jump. Pair it with Science, Cryo or Acid squads.'
+      text: 'Adds 24 range to every tower and squad, so each one covers more of the road.'
     },
     pierce: {
-      name: 'Phase Rounds',
-      text: 'Every squad ignores armor and hits Bulwarks, Reavers, Gunships and bosses 20% harder.'
+      name: 'Armor Breaker',
+      text: 'Everything ignores armor and hits Bulwarks, Reavers, Gunships and bosses 30% harder.'
     },
-    drive: {
-      name: 'Overcharge',
-      text: 'Barrages need 3 fewer kills, and each one makes every squad fire twice as fast for 8s.'
+    plasma: {
+      name: 'Plasma Cores',
+      text: 'Cannon and Explosive blasts set ships on fire. Chemical, Flamethrower and Acid fires burn 60% hotter.'
     },
-    repair: {
-      name: 'Repair Drones',
-      text: 'Restores half of the shields you have lost, once.'
+    anchor: {
+      name: 'Rift Anchor',
+      text: 'Ships that arrive through the rift crawl at half speed for 5s.'
+    },
+    ward: {
+      name: 'Static Ward',
+      text: 'A pinned tower or squad recovers in 1s, and bosses can’t pin at all.'
+    },
+    alloy: {
+      name: 'Alien Alloys',
+      text: 'Evolutions and levels 4 and 5 cost a fifth less.'
     }
   })
 
@@ -188,171 +246,327 @@ const Forces = (() => {
 
   // The hero's choices with the campaign's own numbers. Field command keeps the ones in command.js.
   const skills = freeze({
-    marksman: { tier: 0, name: 'Marksman', text: 'Rifle hits three times as hard, fires twice as fast and pierces armor.', damage: 3, interval: 0.5 },
-    signals: { tier: 0, name: 'Signals', text: 'Widen your ring and make squads inside it fire faster.', ring: 25, rally: 0.3 },
-    point: { tier: 1, name: 'Rally point', text: 'Give squads in your ring a bigger firing speed bonus.', rally: 0.8 },
-    order: { tier: 1, name: 'Battalion order', text: 'Squads outside your ring fire 60% faster. Every squad’s kills earn merit.', order: 1.6 }
+    marksman: { tier: 0, name: 'Marksman', text: 'Rifle hits four times as hard, fires twice as fast and pierces armor.', damage: 4, interval: 0.5 },
+    signals: { tier: 0, name: 'Signals', text: 'Widen your ring and make everything inside it fire faster.', ring: 25, rally: 0.2 },
+    point: { tier: 1, name: 'Rally point', text: 'Give towers and squads in your ring a bigger firing speed bonus.', rally: 0.5 },
+    order: { tier: 1, name: 'Battalion order', text: 'Everything outside your ring fires 35% faster, and all kills earn merit.', order: 1.35 },
+    thunder: { tier: 2, name: 'Heavy guns', text: 'Barrages hit 50% harder and reach 30 farther.', damage: 1.5, radius: 30 },
+    tempo: { tier: 2, name: 'Quick reload', text: 'Barrages need a third fewer kills.', charge: 0.65 },
+    medic: { tier: 3, name: 'Field medic', text: 'Every cleared wave restores 1 shield.', shields: 1 },
+    quartermaster: { tier: 3, name: 'Quartermaster', text: 'Every cleared wave pays 50 more credits.', gold: 50 }
   })
 
   const medals = freeze({
     flawless: { name: 'Flawless', text: 'Win without losing a shield.' },
     first: { name: 'First try', text: 'Win without retrying a wave.' },
-    lean: { name: 'Lean', text: 'Win after spending no more than 700 credits.', spend: 700 },
-    book: { name: 'By the book', text: 'Win without the emergency nuke.' },
-    volunteer: { name: 'Volunteer', text: 'Win after completing all three contracts.' }
+    lean: { name: 'Lean', text: 'Win after spending no more than 5,000 credits.', spend: 5000 },
+    book: { name: 'By the book', text: 'Win without an emergency nuke.' },
+    volunteer: { name: 'Volunteer', text: 'Win after completing four contracts.', contracts: 4 }
   })
 
-  // The rift opens on the top stretch of the road, this far along it.
-  const rift = freeze({ at: 1120, announce: 5 })
+  // Clearing wave `after` of each ten hands over one nuke, and at most `hold` wait in hand. Each squad lost to the blast pays back this share
+  // of its sale price, enough to start rebuilding.
+  const nuke = freeze({ after: 5, hold: 2, bossDamage: 0.3, squads: 2, refund: 0.5 })
 
-  // Each squad lost to the blast pays back this share of its sale price, enough to start rebuilding.
-  const nuke = freeze({ after: 5, bossDamage: 0.3, squads: 2, refund: 0.5 })
+  // Free picks from the upgrade pool after these waves.
+  const drafts = freeze([3, 6, 9])
 
-  // Each campaign draws one early wave and two late ones.
-  const contracts = freeze({
-    gap: 0.5,
-    draws: [{ waves: [3, 4], count: 1 }, { waves: [6, 8, 9], count: 2 }],
-    early: [
-      { name: 'Smuggler run', text: 'Fourteen Speeders join the wave.', ships: [{ type: 'yellow', count: 14 }] },
-      { name: 'Armored escort', text: 'Six Bulwarks join the wave.', ships: [{ type: 'bulwark', count: 6 }] },
-      { name: 'Stray brood', text: 'Six Carriers join the wave.', ships: [{ type: 'carrier', count: 6 }] }
-    ],
-    late: [
-      { name: 'Reaver hunt', text: 'Six Reavers join the wave, one of them through the rift.',
-        ships: [{ type: 'reaver', count: 5 }, { type: 'reaver', count: 1, at: rift.at }] },
-      { name: 'Blink cell', text: 'Nine Blinks join the wave, one of them through the rift.',
-        ships: [{ type: 'blink', count: 8 }, { type: 'blink', count: 1, at: rift.at }] },
-      { name: 'Siege column', text: 'Two Menders and seven Bulwarks join the wave, one Bulwark through the rift.',
-        ships: [{ type: 'bulwark', count: 6 }, { type: 'mender', count: 2 }, { type: 'bulwark', count: 1, at: rift.at }] },
-      { name: 'Gunship wing', text: 'Seven Gunships join the wave and pin squads, three of them through the rift.',
-        ships: [{ type: 'green', count: 4 }, { type: 'green', count: 3, at: rift.at }] },
-      { name: 'Brood convoy', text: 'Six Carriers join the wave, one of them through the rift.',
-        ships: [{ type: 'carrier', count: 5 }, { type: 'carrier', count: 1, at: rift.at }] }
-    ]
+  // The wave from which a hero usually holds each rank, for games that began without one.
+  const career = freeze([0, 2, 4, 8, 12, 15, 18, 21, 23, 26])
+
+  // What a typical army on Vega Rift is worth, credits in hand included, after this many waves. Older saves are topped up to it.
+  const typical = freeze({
+    standard: [150, 195, 265, 360, 455, 800, 930, 1105, 1345, 1545, 1845],
+    veteran: [135, 170, 220, 300, 375, 655, 760, 895, 1090, 1285, 1560]
   })
 
-  const waves = freeze([
-    { name: 'Scout Probe', text: 'Light scouts and a few fighters test the first bend. Deploy infantry and keep your Hero near active squads.' },
-    { name: 'Speeder Raid', text: 'Fast raiders slip past slow reloads. Recruit a second squad and keep your hero where both can shoot.' },
-    { name: 'Armored Column', text: 'Bulwarks soak light hits with thick plating. Check how each specialization handles armor.' },
-    { name: 'Brood and Medics', text: 'Carriers split into fast drones while Menders patch nearby hulls. Aim one squad at Weakest to finish the drones.' },
-    { name: 'Shield Captain', text: 'The Captain raises a barrier at half health. Win a training grant, your final upgrades and one emergency nuke.' },
-    { name: 'Warp Skirmish', text: 'The rift opens on the top stretch and Fighters pour out behind your front squads. Blinks jump past them too.' },
-    { name: 'Research Flyover', text: 'The research ship is optional. Divert fire for alien tech, but Speeders come through the rift while your squads look up.' },
-    { name: 'Iron Phalanx', text: 'Gunships come through the rift and pin your best squads. Stand beside one to free it. Reavers sprint at half health.' },
-    { name: 'Twin Blitz', text: 'Blinks and Reavers hit your front line while Carriers open their bays at the rift.' },
-    { name: 'Rift Titan', text: 'The Rift Titan raises two barriers, launches escorts and costs 12 shields if it gets through. Blinks arrive by the rift behind it.' }
+  // Credits and repairs a boss wave leaves behind. The Mothership's grant for the first evolution is in the upgrade rules.
+  const spoils = freeze({
+    standard: { 5: { gold: 100, repair: 0 }, 12: { gold: 0, repair: 0.5 }, 20: { gold: 150, repair: 0.5 } },
+    veteran: { 5: { gold: 80, repair: 0 }, 12: { gold: 0, repair: 0.35 }, 20: { gold: 100, repair: 0.35 } }
+  })
+
+  // The rift opens this far along one lane, the wave after it is announced.
+  const maps = freeze({
+    vega: { post: [184, 270], rift: { at: 1120, lane: 0, announce: 5 } },
+    bloom: { post: [325, 245], rift: { at: 1325, lane: 0, announce: 4 } },
+    ember: { post: [165, 245], rift: { at: 717, lane: 1, announce: 6 } }
+  })
+
+  // 'count type gap', then optionally the lane (high or low), the rift, a boss's strength against the usual one
+  // as x2, and the shields it costs as t6.
+  function fleet(text, map) {
+    return text.split(', ').map(entry => {
+      const [count, type, gap, ...rest] = entry.split(' ')
+      return rest.reduce((group, word) => place(group, word, map), { type, count: Number(count), gap: Number(gap) })
+    })
+  }
+
+  function place(group, word, map) {
+    const { at, lane } = maps[map].rift
+    if (word === 'rift') return { ...group, at, lane }
+    if (word === 'high' || word === 'low') return { ...group, lane: word === 'low' ? 1 : 0 }
+    return { ...group, [word[0] === 't' ? 'toll' : 'might']: Number(word.slice(1)) }
+  }
+
+  // Lays the campaign over one of the original fleets. 'rift 2' sends its second group through the rift, 'half 2'
+  // sends every other quarter of it, 'high 2' or 'low 2' keep it to one road, and 'add 1 ...' puts ships after the first group.
+  function overlay(groups, text, map) {
+    const laid = groups.map(group => [group])
+    if (text) for (const entry of text.split(', ')) {
+      const [word, at, ...ships] = entry.split(' ')
+      const i = at - 1
+      const [group] = laid[i]
+      if (word === 'add') laid[i].push(...fleet(ships.join(' '), map))
+      else if (word === 'half') {
+        const part = Math.floor(group.count / 4)
+        const parts = [group.count - part * 3, part, part, part].map(count => ({ ...group, count }))
+        laid[i] = parts.map((quarter, k) => k % 2 ? place(quarter, 'rift', map) : quarter)
+      } else laid[i][0] = place(group, word, map)
+    }
+    return laid.flat()
+  }
+
+  // Two contracts in each ten waves, away from the bosses and the flyovers.
+  const draws = freeze([
+    { waves: [4, 8, 10], count: 2, pool: 'early' },
+    { waves: [13, 14, 16], count: 1, pool: 'late' }, { waves: [18, 19], count: 1, pool: 'late' },
+    { waves: [22, 23], count: 1, pool: 'deep' }, { waves: [26, 28, 29], count: 1, pool: 'deep' }
   ])
 
+  const offers = {
+    vega: {
+      early: [
+        ['Smuggler run', 'Sixteen Speeders join the wave.', '16 yellow 0.4'],
+        ['Armored escort', 'Four Bulwarks join the wave.', '4 bulwark 0.8'],
+        ['Stray brood', 'Seven Carriers join the wave.', '7 carrier 0.5']
+      ],
+      late: [
+        ['Reaver hunt', 'Six Reavers join the wave, two of them through the rift.', '4 reaver 0.6, 2 reaver 0.6 rift'],
+        ['Blink cell', 'Fourteen Blinks join the wave, four of them through the rift.', '10 blink 0.4, 4 blink 0.4 rift'],
+        ['Siege column', 'Four Menders and eight Bulwarks join the wave, three Bulwarks through the rift.', '5 bulwark 0.6, 4 mender 0.6, 3 bulwark 0.6 rift'],
+        ['Gunship wing', 'Twelve Gunships join the wave, four of them through the rift.', '8 green 0.5, 4 green 0.5 rift']
+      ],
+      deep: [
+        ['Reaver warband', 'Ten Reavers join the wave, four of them through the rift.', '6 reaver 0.5, 4 reaver 0.5 rift'],
+        ['Rogue Captain', 'A Shield Captain and six Menders join the wave.', '1 boss 0.5 x0.6 t6, 6 mender 0.5'],
+        ['Ghost squadron', 'Eighteen Blinks join the wave, six of them through the rift.', '12 blink 0.4, 6 blink 0.4 rift'],
+        ['Rear guard', 'Nine Bulwarks join the wave, all nine through the rift.', '9 bulwark 0.5 rift']
+      ]
+    },
+    bloom: {
+      early: [
+        ['Seed thieves', 'Sixteen Speeders join the wave.', '16 yellow 0.4'],
+        ['Lost brood', 'Eight Carriers join the wave.', '8 carrier 0.5'],
+        ['Bark hide', 'Four Bulwarks join the wave.', '4 bulwark 0.8']
+      ],
+      late: [
+        ['Brood convoy', 'Fourteen Carriers join the wave, four of them through the rift.', '10 carrier 0.4, 4 carrier 0.4 rift'],
+        ['Marsh runners', 'Six Reavers join the wave, two of them through the rift.', '4 reaver 0.6, 2 reaver 0.6 rift'],
+        ['Spore surgeons', 'Six Menders and eight Carriers join the wave, two Carriers through the rift.', '6 mender 0.5, 6 carrier 0.5, 2 carrier 0.5 rift'],
+        ['Gunship wing', 'Twelve Gunships join the wave, four of them through the rift.', '8 green 0.5, 4 green 0.5 rift']
+      ],
+      deep: [
+        ['Queen’s escort', 'Twenty Carriers join the wave, six of them through the rift.', '14 carrier 0.4, 6 carrier 0.4 rift'],
+        ['Rogue Captain', 'A Shield Captain and six Menders join the wave.', '1 boss 0.5 x0.6 t6, 6 mender 0.5'],
+        ['Reaver warband', 'Ten Reavers join the wave, four of them through the rift.', '6 reaver 0.5, 4 reaver 0.5 rift'],
+        ['Hopping mad', 'Eighteen Blinks join the wave, six of them through the rift.', '12 blink 0.4, 6 blink 0.4 rift']
+      ]
+    },
+    ember: {
+      early: [
+        ['Upper smugglers', 'Sixteen Speeders join the wave on the upper road.', '16 yellow 0.4 high'],
+        ['Lower escort', 'Four Bulwarks join the wave on the lower road.', '4 bulwark 0.8 low'],
+        ['Stray brood', 'Seven Carriers join the wave.', '7 carrier 0.5']
+      ],
+      late: [
+        ['Reaver hunt', 'Six Reavers join the wave on the upper road.', '6 reaver 0.6 high'],
+        ['Blink cell', 'Fourteen Blinks join the wave, four of them through the rift.', '10 blink 0.4, 4 blink 0.4 rift'],
+        ['Slag column', 'Four Menders and eight Bulwarks join the wave on the lower road.', '8 bulwark 0.6 low, 4 mender 0.6 low'],
+        ['Gunship wing', 'Twelve Gunships join the wave, four of them through the rift.', '8 green 0.5 high, 4 green 0.5 rift']
+      ],
+      deep: [
+        ['Twin warbands', 'Ten Reavers join the wave, four of them through the rift.', '6 reaver 0.5 high, 4 reaver 0.5 rift'],
+        ['Rogue Captain', 'A Shield Captain and six Menders join the wave on the upper road.', '1 boss 0.5 x0.6 t6 high, 6 mender 0.5 high'],
+        ['Ghost squadron', 'Eighteen Blinks join the wave, six of them through the rift.', '12 blink 0.4, 6 blink 0.4 rift'],
+        ['Rear guard', 'Nine Bulwarks join the wave, all nine through the rift.', '9 bulwark 0.5 rift']
+      ]
+    }
+  }
+  const contracts = freeze(Object.fromEntries(Object.entries(offers).map(([map, pools]) => [map,
+    Object.fromEntries(Object.entries(pools).map(([pool, list]) => [pool, list.map(([name, text, ships]) => ({ name, text, ships: fleet(ships, map) }))]))])))
+
+  // One row per wave of the original campaign: its name, its lesson and what the rift, the roads and the Captain add.
+  const campaigns = {
+    vega: [
+      ['Scout Probe', 'A dozen Scouts test the first bend. Build a tower or a squad there and stand your hero beside it.'],
+      ['Second Look', 'Scouts first, then Fighters with thicker hulls. Two sites on one bend can share your hero.'],
+      ['Speeder Raid', 'Speeders outrun slow reloads. Mix something quick with something heavy. Clear it to draft an upgrade.'],
+      ['Gunships', 'Four heavy Gunships follow a crowd of Scouts. Blast the crowd, then keep steady fire on the hulls.'],
+      ['Shield Captain', 'The Captain raises a barrier at half health. Strike it then. Clear it for advanced squads and a nuke.', 'add 1 1 boss 1 x0.35 t6'],
+      ['Rift Opens', 'Half the Scouts now land on the top stretch, behind your front line. Cover that road. Clear it to draft again.', 'half 2'],
+      ['Research Flyover', 'The research ship is optional. Divert fire for alien tech, but Speeders use the rift while your guns look up.', 'rift 3'],
+      ['Speed Tide', 'Speeders in front, Speeders through the rift and Fighters between them. A Swarm start pays well here.', 'rift 3'],
+      ['Gunship Wing', 'Gunships pin your dearest site. Stand beside it to free it. Clear it for your last draft.', 'half 2'],
+      ['Both Ends', 'Fighters come from the portal and the rift at once. Your hero can hold one end, so build for the other.', 'half 1'],
+      ['Full Fleet', 'The largest fleet yet, Gunships first. Hold your strike until they bunch at a bend.', 'rift 3'],
+      ['Mothership', 'It raises a barrier while Speeders run past. One direct strike breaks it. Evolutions and level 4 open behind it.', 'half 3'],
+      ['First Armor', 'Bulwarks block small hits. Evolve a piercing tower or train squads that ignore armor.', 'rift 3'],
+      ['Field Hospital', 'Menders ride between the Bulwarks. Kill the green crosses first or the armor never thins out.', 'rift 5'],
+      ['Broad Front', 'Speeders on both ends, then Gunships, then armor. Decide which third your hero skips. Clear it for a nuke.', 'half 1'],
+      ['Slow Parade', 'Worn hulls march by in close order. An easy wave for a Swarm bonus.'],
+      ['Blink Raid', 'Blinks jump past your first bend, and more land by the rift. Guard the exit or slow them early. A research ship passes.', 'rift 3'],
+      ['Combined Arms', 'Gunships pin, Bulwarks block, Menders heal and Blinks leap from the rift. Name the one you cannot handle.', 'rift 4'],
+      ['Iron and Lightning', 'Armor soaks up your fire while Blinks slip by. Aim one long-range site at Last.', 'half 2'],
+      ['The Regent', 'It calls Blinks when its barrier rises. Save a strike for it and guard the exit. Level 5 opens behind it.', 'half 4'],
+      ['Reaver Scouts', 'Reavers sprint at half health, but these are lightly built. Learn where they break away.', 'half 3'],
+      ['Breakaway', 'Reavers lead and armor follows from both ends. Finish each Reaver with a heavy hit or slow it.', 'half 2'],
+      ['Blink Storm', 'Blinks, Reavers, then Blinks again behind you. Frost and long range beat raw damage here.', 'rift 3'],
+      ['Armored Clinic', 'Twelve Menders keep a wall of Bulwarks standing. Spend your strike on the crosses, not the wall.', 'half 3'],
+      ['Three Threats', 'Reavers sprint, Blinks land behind you and armor closes the road. Clear it for a nuke.', 'rift 2'],
+      ['Thin Hulls', 'Many Reavers, but half-built ones. Take the credits, or the Swarm bonus if you dare.', 'rift 3'],
+      ['Last Flyover', 'One more research ship above a road full of armor. Three waves remain to use what it carries.', 'half 1'],
+      ['Rift Flood', 'Blinks and Bulwarks pour from both ends together. Put your hero at the rift before you start.', 'half 1, half 4'],
+      ['Iron Dawn', 'Reavers and armor with a full hospital, and more Reavers by the rift. Keep a nuke or a strike in hand.', 'rift 4'],
+      ['Rift Titan', 'The Titan raises two barriers and launches Reavers. A leak ends the game. Hold a strike for each barrier.', 'half 4']
+    ],
+    bloom: [
+      ['Spore Scouts', 'Scouts wander in on the long way round. A site inside the big loop fires at them twice.'],
+      ['First Brood', 'A Carrier drops three fast drones where it dies. Kill it early, with the road still ahead of them.'],
+      ['Marsh Speeders', 'Fighters, then Speeders on the long straights. Clear it to draft an upgrade.'],
+      ['Carrier Nest', 'Seven Carriers hatch around the first bend. Something with a blast belongs there.'],
+      ['Brood Captain', 'The Captain hides between Speeders and a brood. Clear it for advanced squads and a nuke.', 'add 2 1 boss 1 x0.35 t6'],
+      ['Rift Spores', 'The rift opens on the lower loop and half the Carriers land there. Clear it to draft again.', 'half 2'],
+      ['Swarm Season', 'Ten Carriers hatch as a research ship passes. Chase the tech or stay on the drones.', 'half 2'],
+      ['Hatch and Pin', 'Gunships arrive behind the brood and pin the guns that clear it. Free the blast weapon first.', 'rift 3'],
+      ['Crowded Loop', 'Gunships and sixteen Carriers share the loop. One strike at the right bend saves three. Your last draft follows.', 'half 2'],
+      ['Fighter Bloom', 'Thirty Fighters in a stream, with Speeders by the rift. Fast fire up front, wide fire below.', 'rift 3'],
+      ['Great Hatch', 'Twenty-three Carriers come first. Everything you fire should splash, chain or slow.', 'rift 3'],
+      ['Mothership', 'It crosses behind a screen of Carriers. Clear the screen, then break the barrier. Evolutions and level 4 follow.', 'half 3'],
+      ['Bark Armor', 'Bulwarks shield the brood from light hits. Split your guns between armor and drones.', 'half 1'],
+      ['Marsh Hospital', 'Menders walk between Bulwarks round the whole loop. Aim early sites at the green crosses.', 'rift 5'],
+      ['Broodguard', 'Armor, then a flood of Carriers, then Gunships from the rift. Clear it for a nuke.', 'half 3'],
+      ['Driftwood', 'Old hulls float by in close order. Start a Swarm for the bonus or save for the next flyover.'],
+      ['Blink Bloom', 'Blinks jump across the loop and drones chase them. Slow both at one bend while a research ship passes.', 'rift 3'],
+      ['Mixed Spores', 'Pins, armor, repairs and jumps in one wave. Long range from the middle covers most of it.', 'rift 4'],
+      ['Rot March', 'Healed armor grinds round behind a brood. It is slow, so steady fire gets every shot it needs.', 'half 1'],
+      ['The Regent', 'Its brood runs ahead and it calls Blinks when its barrier rises. Level 5 opens behind it.', 'half 1'],
+      ['Low Tide', 'Reavers show themselves on weak hulls. Find the bend where they start to sprint.', 'half 3'],
+      ['Rushing Roots', 'Blast a Carrier beside a Reaver and both start to run. Choose which one dies first.', 'half 2'],
+      ['Leap and Sprint', 'Nothing here walks for long. Chill the lower loop, where both waves of Blinks land.', 'rift 3'],
+      ['Living Wall', 'Carriers, armor, medics and Reavers in that order. Your strike is worth most on the medics.', 'half 1'],
+      ['Undergrowth', 'Blinks leave the rift while Reavers run the upper loop. Clear it for a nuke.', 'rift 2'],
+      ['Loose Seeds', 'A big brood on thin hulls. The best Swarm bonus of the campaign.', 'rift 3'],
+      ['Last Flyover', 'Armor below and tech above, for the last time. Three waves remain to use it.', 'half 1'],
+      ['Overgrowth', 'Blinks and Carriers flood both halves of the loop. Your hero can only thin one.', 'half 1, half 3'],
+      ['Black Bloom', 'Reavers, armor and a hospital, then Reavers at the rift. Keep a nuke or a strike in hand.', 'rift 4'],
+      ['Rift Titan', 'The Titan walks the whole loop behind its brood. A leak ends the game. Hold a strike for each barrier.', 'half 1']
+    ],
+    ember: [
+      ['Two Portals', 'Scouts split between two roads. Guard one with your hero and the other with a build.'],
+      ['Uneven Roads', 'Scouts take turns, but every Fighter comes from below. Lean your second site that way.', 'low 2'],
+      ['Fast and Slow', 'Speeders above, Fighters below. Match each road to what it faces. Clear it to draft an upgrade.', 'high 1, low 2'],
+      ['Upper Weight', 'Gunships take the upper road behind a crowd of Scouts. Keep something cheap below.', 'high 2'],
+      ['Ash Captain', 'The Captain comes down the upper road as Speeders spread out. Clear it for advanced squads and a nuke.', 'add 1 1 boss 1 x0.35 t6 high'],
+      ['Crossfire', 'Gunships fly low and pin sites on either road. Stand where you can free both. Clear it to draft again.', 'low 1'],
+      ['Rift Below', 'The rift opens halfway down the lower road, just as a research ship arrives. Two calls on the same guns.', 'rift 3'],
+      ['Hammer', 'Speeders above, then Speeders from the rift below. Start high, then run.', 'high 1, rift 3'],
+      ['Pinned Down', 'Gunships on both roads at once. Two cheap sites are harder to pin than one dear one. Your last draft follows.', 'half 2'],
+      ['Low Road', 'Scouts flood the rift while Gunships cross above. Move your hero before the start.', 'high 1, half 2'],
+      ['Ember Tide', 'A full fleet, with Speeders from the rift at the end. Keep a strike for where the roads meet.', 'rift 3'],
+      ['Mothership', 'It takes the lower road while Speeders split. Break its barrier with a strike. Evolutions and level 4 follow.', 'low 2, half 3'],
+      ['Armor Above', 'Bulwarks take the upper road and Speeders the lower. One side needs strength, the other speed.', 'high 1, low 2'],
+      ['Slag Hospital', 'Gunships above, then a healed wall below. Your hero is needed twice.', 'high 1, low 2, low 3'],
+      ['Furnace Doors', 'Speeders on both ends of the lower road, then armor on both. Clear it for a nuke.', 'half 1'],
+      ['Cinder Parade', 'Cracked hulls on both roads. Take the Swarm bonus and even out your two sides.'],
+      ['Twin Tides', 'Blinks above, armor below, then Blinks at the rift. They all land near the last bend. A research ship passes.', 'high 1, low 2, rift 3'],
+      ['Four Problems', 'Pins above and armor below, with medics on both. Blinks finish from the rift.', 'high 1, low 2, rift 4'],
+      ['Slag Wall', 'A slow wall fills the lower road. Pull your hero down and let long range hold the top.', 'high 1, low 3'],
+      ['The Regent', 'It takes the upper road and calls Blinks when its barrier rises. Level 5 opens behind it.', 'high 2, half 4'],
+      ['Banked Coals', 'Light Reavers feel out both roads. Use the rest to raise the weaker side.', 'half 3'],
+      ['Firebreak', 'Reavers high, armor low. Slow the Reavers so your hero has time to come back.', 'high 1, low 2'],
+      ['Leaping Fire', 'Blinks on both roads with Reavers between them, then more by the rift. Stack the exit.', 'rift 3'],
+      ['Blind Side', 'Armor and medics fill the lower road before Reavers break out above. Keep your quiet sites.', 'low 1, low 2, high 3'],
+      ['Meeting Point', 'Armor, Blinks and Reavers all reach the junction together. Clear it for a nuke.', 'half 2'],
+      ['Ash Fall', 'Reavers on brittle hulls. Good credits, and a Swarm bonus for the brave.'],
+      ['Last Flyover', 'Reavers above, armor below and tech overhead. Pick two.', 'high 1, low 3, half 2'],
+      ['Backdraft', 'The rift empties into the lower road while Reavers run the upper. Save the road you cannot rebuild.', 'half 1, high 2, half 4'],
+      ['Meltdown', 'Both roads at full strength with no pause. Keep a nuke or a strike for the junction.', 'half 2'],
+      ['Rift Titan', 'The Titan takes the lower road and launches Reavers. A leak ends the game. Leave enough above to hold.', 'high 1, low 2, half 3']
+    ]
+  }
+
+  // Veteran's fleets are larger and closer together.
+  const press = { count: 1.1, gap: 0.9 }
+
+  const tables = freeze(Object.fromEntries(Object.entries(campaigns).map(([map, rows]) => {
+    const standard = rows.map(([, , text], i) => overlay(baseRules.sectors[map].waves?.[i + 1] ?? baseRules.waves[i], text, map))
+    const veteran = standard.map(groups => groups.map(group =>
+      ({ ...group, count: group.count < 3 ? group.count : Math.round(group.count * press.count), gap: Math.round(group.gap * press.gap * 100) / 100 })))
+    return [map, { standard, veteran, lessons: rows.map(([name, text]) => ({ name, text })) }]
+  })))
+
+  // The names and lessons of a map's waves.
+  function waves(map = 'vega') {
+    if (!Object.hasOwn(tables, map)) throw new Error('Unknown map: ' + map)
+    return tables[map].lessons
+  }
+
+  // The bonus mothership's hull on each wave it visits.
   const flyover = freeze({
-    wave: 7,
-    hp: 1700,
+    waves: { 7: 600, 17: 3300, 27: 9500 },
     enterAt: 4,
     duration: 20
   })
 
-  const baseEnemies = freeze({
-    red:     { hp: 13,   speed: 88,  gold: 3,   lives: 1 },
-    blue:    { hp: 32,   speed: 78,  gold: 5,   lives: 2 },
-    yellow:  { hp: 20,   speed: 155, gold: 4,   lives: 1 },
-    green:   { hp: 92,   speed: 66,  gold: 7,   lives: 3 },
-    carrier: { hp: 78,   speed: 72,  gold: 6,   lives: 3, hatch: 2 },
-    drone:   { hp: 18,   speed: 156, gold: 2,   lives: 1 },
-    bulwark: { hp: 108,  speed: 64,  gold: 8,   lives: 3, armor: 4 },
-    mender:  { hp: 94,   speed: 80,  gold: 7,   lives: 2, heal: 22, radius: 120, interval: 1.9 },
-    blink:   { hp: 104,  speed: 112, gold: 7,   lives: 2, jump: 240 },
-    reaver:  { hp: 235,  speed: 74,  gold: 10,  lives: 3, rush: 1.75 },
-    boss:    { hp: 780,  speed: 64,  gold: 48,  lives: 6, barrier: 210 },
-    titan:   { hp: 2050, speed: 60,  gold: 100, lives: 12, barrier: 400, escort: 'reaver', count: 2, barriers: 2 }
+  const veteranEnemies = freeze({
+    red: { gold: 2 },
+    blue: { gold: 4 },
+    yellow: { gold: 3 },
+    green: { gold: 7 },
+    carrier: { gold: 3 },
+    bulwark: { gold: 8, armor: 9 },
+    mender: { gold: 6, heal: 38 },
+    blink: { gold: 5 },
+    reaver: { gold: 10 },
+    boss: { gold: 80, barrier: 200 },
+    regent: { gold: 140, barrier: 620, count: 6 },
+    titan: { gold: 200, barrier: 1000, count: 4 }
   })
 
-  const veteranEnemyDelta = freeze({
-    red:     { gold: 2 },
-    blue:    { gold: 4 },
-    yellow:  { gold: 3 },
-    green:   { gold: 6 },
-    carrier: { gold: 5 },
-    bulwark: { armor: 6, gold: 7 },
-    mender:  { heal: 26, gold: 6 },
-    blink:   { gold: 5 },
-    reaver:  { gold: 8 },
-    boss:    { barrier: 310, gold: 42 },
-    titan:   { hp: 1600, barrier: 480, count: 3 }
-  })
-
-  const standardWaves = freeze([
-    [{ type: 'red', count: 4, gap: 0.8 }, { type: 'blue', count: 1, gap: 2.2 }, { type: 'red', count: 4, gap: 0.8 }, { type: 'blue', count: 1, gap: 2.2 },
-      { type: 'red', count: 4, gap: 0.8 }],
-    [{ type: 'yellow', count: 4, gap: 0.6 }, { type: 'blue', count: 2, gap: 1.4 }, { type: 'red', count: 4, gap: 0.5 }, { type: 'yellow', count: 4, gap: 0.6 },
-      { type: 'blue', count: 2, gap: 1.4 }, { type: 'red', count: 4, gap: 0.5 }],
-    [{ type: 'red', count: 6, gap: 0.8 }, { type: 'bulwark', count: 3, gap: 1.8 }, { type: 'green', count: 3, gap: 1.5 }, { type: 'blue', count: 3, gap: 1.2 }],
-    [{ type: 'carrier', count: 3, gap: 1.95 }, { type: 'mender', count: 2, gap: 1.55 }, { type: 'blue', count: 6, gap: 1.0 }, { type: 'carrier', count: 2, gap: 1.75 },
-      { type: 'red', count: 5, gap: 0.7 }],
-    [{ type: 'green', count: 2, gap: 1.3 }, { type: 'blue', count: 4, gap: 1.0 }, { type: 'red', count: 6, gap: 0.6 }, { type: 'boss', count: 1, gap: 1.3 },
-      { type: 'green', count: 2, gap: 1.3 }, { type: 'yellow', count: 9, gap: 0.8 }],
-    [{ type: 'bulwark', count: 4, gap: 1.4 }, { type: 'blue', count: 4, gap: 1.1, at: rift.at }, { type: 'blink', count: 6, gap: 1.15 }, { type: 'reaver', count: 1, gap: 1.0, at: rift.at },
-      { type: 'mender', count: 2, gap: 1.35 }, { type: 'blue', count: 3, gap: 1.1, at: rift.at }, { type: 'blink', count: 4, gap: 1.1 }],
-    [{ type: 'green', count: 4, gap: 1.3 }, { type: 'yellow', count: 5, gap: 0.65 }, { type: 'yellow', count: 5, gap: 0.65, at: rift.at }, { type: 'carrier', count: 2, gap: 1.65 },
-      { type: 'reaver', count: 1, gap: 0.5 }, { type: 'blink', count: 2, gap: 0.5 }, { type: 'carrier', count: 2, gap: 1.65 }, { type: 'yellow', count: 4, gap: 0.65, at: rift.at },
-      { type: 'bulwark', count: 3, gap: 1.4 }, { type: 'blue', count: 2, gap: 1.1 }],
-    [{ type: 'bulwark', count: 5, gap: 1.3 }, { type: 'mender', count: 2, gap: 1.25 }, { type: 'reaver', count: 2, gap: 1.5 }, { type: 'green', count: 2, gap: 1.2, at: rift.at },
-      { type: 'reaver', count: 2, gap: 1.5, at: rift.at }, { type: 'bulwark', count: 4, gap: 1.3 }, { type: 'mender', count: 1, gap: 1.25 }, { type: 'green', count: 2, gap: 1.2, at: rift.at }],
-    [{ type: 'blink', count: 7, gap: 1.0 }, { type: 'reaver', count: 3, gap: 1.3 }, { type: 'reaver', count: 2, gap: 1.3, at: rift.at }, { type: 'carrier', count: 1, gap: 1.45 },
-      { type: 'carrier', count: 2, gap: 1.45, at: rift.at }, { type: 'mender', count: 3, gap: 1.2 }, { type: 'blink', count: 4, gap: 1.0 }, { type: 'carrier', count: 1, gap: 1.45, at: rift.at },
-      { type: 'reaver', count: 1, gap: 1.3 }],
-    [{ type: 'bulwark', count: 4, gap: 1.05 }, { type: 'titan', count: 1, gap: 1.35 }, { type: 'mender', count: 3, gap: 1.2 }, { type: 'blink', count: 4, gap: 0.95 },
-      { type: 'blink', count: 3, gap: 0.95, at: rift.at }, { type: 'yellow', count: 2, gap: 0.75 }, { type: 'yellow', count: 4, gap: 0.75, at: rift.at }, { type: 'green', count: 3, gap: 1.3 },
-      { type: 'bulwark', count: 4, gap: 1.2 }]
+  // The hero's career in a thirty-wave campaign. Field command keeps the ranks in command.js.
+  const ranks = freeze([
+    { name: 'Private', merit: 0, ring: 100, damage: 4, rally: 1.4, speed: 1, strike: null, perk: 'Rifle and a ×1.4 rally ring' },
+    { name: 'Corporal', merit: 12, ring: 105, damage: 5, strike: { charge: 14, damage: 20 }, perk: 'Barrage: 20 damage across your ring' },
+    { name: 'Sergeant', merit: 45, ring: 110, damage: 7, choice: 0, perk: 'Pick a doctrine' },
+    { name: 'Lieutenant', merit: 100, ring: 115, rally: 1.5, damage: 10, strike: { charge: 14, damage: 45 }, perk: 'Barrage 45 · rally ×1.5' },
+    { name: 'Captain', merit: 165, ring: 120, damage: 14, choice: 1, perk: 'Pick a rally order' },
+    { name: 'Colonel', merit: 220, damage: 20, speed: 1.4, strike: { charge: 14, damage: 90 }, perk: 'Double time: moves 40% faster · barrage 90' },
+    { name: 'General', merit: 290, ring: 135, damage: 28, strike: { charge: 16, damage: 170, radius: 200, air: true }, perk: 'Air strike: 170 damage, wide blast' },
+    { name: 'Two-star General', merit: 370, damage: 40, choice: 2, perk: 'Pick a barrage drill' },
+    { name: 'Three-star General', merit: 460, ring: 145, damage: 58, rally: 1.6, strike: { charge: 16, damage: 420, radius: 220, air: true }, perk: 'Barrage 420 · rally ×1.6' },
+    { name: 'Four-star General', merit: 550, damage: 85, choice: 3, strike: { charge: 16, damage: 700, radius: 230, air: true }, perk: 'Pick how the base is supplied' }
   ])
 
-  const veteranWaves = freeze([
-    [{ type: 'red', count: 4, gap: 0.7 }, { type: 'blue', count: 1, gap: 2.0 }, { type: 'red', count: 4, gap: 0.7 }, { type: 'blue', count: 1, gap: 2.0 },
-      { type: 'red', count: 4, gap: 0.7 }, { type: 'blue', count: 1, gap: 1.0 }],
-    [{ type: 'yellow', count: 5, gap: 0.5 }, { type: 'blue', count: 1, gap: 1.8 }, { type: 'red', count: 6, gap: 0.45 }, { type: 'yellow', count: 5, gap: 0.5 },
-      { type: 'blue', count: 1, gap: 1.8 }, { type: 'red', count: 6, gap: 0.45 }, { type: 'blue', count: 1, gap: 1.0 }],
-    [{ type: 'red', count: 6, gap: 0.75 }, { type: 'bulwark', count: 3, gap: 1.65 }, { type: 'mender', count: 1, gap: 1.4 }, { type: 'green', count: 3, gap: 1.4 },
-      { type: 'blue', count: 3, gap: 1.1 }],
-    [{ type: 'carrier', count: 4, gap: 1.7 }, { type: 'mender', count: 2, gap: 1.4 }, { type: 'yellow', count: 6, gap: 0.8 }, { type: 'carrier', count: 2, gap: 1.6 },
-      { type: 'blue', count: 4, gap: 1.0 }],
-    [{ type: 'green', count: 2, gap: 1.2 }, { type: 'blue', count: 4, gap: 0.9 }, { type: 'red', count: 6, gap: 0.55 }, { type: 'boss', count: 1, gap: 1.2 },
-      { type: 'mender', count: 2, gap: 1.1 }, { type: 'green', count: 2, gap: 1.2 }, { type: 'yellow', count: 9, gap: 0.75 }],
-    [{ type: 'bulwark', count: 5, gap: 1.25 }, { type: 'blue', count: 5, gap: 0.7, at: rift.at }, { type: 'blink', count: 7, gap: 1.05 }, { type: 'mender', count: 2, gap: 1.2 },
-      { type: 'blue', count: 4, gap: 0.7, at: rift.at }, { type: 'reaver', count: 1, gap: 1.0, at: rift.at }, { type: 'blink', count: 4, gap: 1.0 }, { type: 'mender', count: 1, gap: 1.0 }],
-    [{ type: 'green', count: 4, gap: 1.2 }, { type: 'yellow', count: 7, gap: 0.55 }, { type: 'yellow', count: 5, gap: 0.55, at: rift.at }, { type: 'carrier', count: 2, gap: 1.5 },
-      { type: 'reaver', count: 1, gap: 0.5 }, { type: 'blink', count: 2, gap: 0.5 }, { type: 'carrier', count: 3, gap: 1.5 }, { type: 'yellow', count: 5, gap: 0.55, at: rift.at },
-      { type: 'bulwark', count: 3, gap: 1.3 }, { type: 'blue', count: 3, gap: 1.0 }],
-    [{ type: 'bulwark', count: 6, gap: 1.2 }, { type: 'mender', count: 3, gap: 1.15 }, { type: 'reaver', count: 3, gap: 1.35 }, { type: 'green', count: 3, gap: 1.1, at: rift.at },
-      { type: 'reaver', count: 3, gap: 1.35, at: rift.at }, { type: 'bulwark', count: 3, gap: 1.2 }, { type: 'mender', count: 1, gap: 1.1, at: rift.at }, { type: 'green', count: 2, gap: 1.1, at: rift.at },
-      { type: 'yellow', count: 6, gap: 0.35, at: rift.at }],
-    [{ type: 'blink', count: 8, gap: 0.9 }, { type: 'reaver', count: 4, gap: 1.2 }, { type: 'reaver', count: 3, gap: 1.2, at: rift.at }, { type: 'carrier', count: 2, gap: 1.3 },
-      { type: 'carrier', count: 3, gap: 1.3, at: rift.at }, { type: 'mender', count: 2, gap: 1.1 }, { type: 'blink', count: 4, gap: 0.9 }, { type: 'reaver', count: 2, gap: 1.2, at: rift.at }],
-    [{ type: 'bulwark', count: 5, gap: 0.95 }, { type: 'titan', count: 1, gap: 1.25 }, { type: 'mender', count: 3, gap: 1.1 }, { type: 'blink', count: 4, gap: 0.85 },
-      { type: 'blink', count: 4, gap: 0.85, at: rift.at }, { type: 'reaver', count: 2, gap: 1.1, at: rift.at }, { type: 'green', count: 3, gap: 1.2 }, { type: 'bulwark', count: 3, gap: 1.1 },
-      { type: 'reaver', count: 1, gap: 1.1, at: rift.at }, { type: 'yellow', count: 6, gap: 0.35, at: rift.at }]
-  ])
+  // Extra health for every ship of a wave, on top of the difficulty's hull.
+  const reinforcements = {
+    vega: {
+      standard: [0.89, 0.95, 1.06, 0.78, 0.77, 1.77, 1.87, 1.86, 2.46, 5.3, 3.4, 1.77, 5.5, 2.16, 5.5, 4.2, 4, 5.1, 6.6, 3.8, 4.9, 8.4, 7.8, 5.4, 9.1, 3.6, 9.2, 13.6, 6.8, 4],
+      veteran: [0.89, 0.89, 1.07, 1.69, 0.91, 1.65, 2.76, 2.02, 3.2, 4.9, 4, 2.93, 6.9, 3.4, 8.7, 5.7, 4.4, 6.4, 5.8, 5.1, 5.3, 8.7, 10, 6.2, 8.8, 5.7, 9.1, 13.7, 9.1, 6]
+    },
+    bloom: {
+      standard: [1.04, 0.6, 1.24, 0.84, 1.54, 2.23, 4, 5.3, 3, 15, 13.7, 6.3, 15.7, 11, 20.8, 13.2, 17.9, 17, 23.3, 10.8, 11.4, 23.5, 21.5, 24.4, 23.5, 6.6, 22.9, 26.4, 14.3, 10.6],
+      veteran: [0.86, 0.6, 0.95, 0.88, 1.62, 1.36, 2.28, 2.44, 2.83, 14.4, 18, 6.8, 15.7, 11.2, 16.6, 11.9, 17, 15.6, 22.4, 11, 9.5, 18.6, 17.8, 23.1, 18.8, 7, 21.9, 24.9, 13, 11.3]
+    },
+    ember: {
+      standard: [0.72, 0.6, 0.6, 0.68, 0.68, 1.66, 1.11, 4, 2.9, 5.8, 5.3, 1.44, 7.5, 3.9, 5.6, 4.3, 5.1, 7.5, 10.9, 4, 4.3, 8.8, 9.4, 12.3, 11.2, 5.3, 7.3, 13.6, 11.6, 4.5],
+      veteran: [0.6, 0.6, 0.6, 0.79, 0.64, 1.23, 1.51, 1.85, 2.32, 5.6, 3.9, 2.1, 6.8, 4.2, 7.8, 4.3, 6.1, 6.7, 10.3, 4.9, 3.6, 6.9, 9.4, 11, 9.7, 4.6, 7.4, 11.9, 9.9, 4.7]
+    }
+  }
 
   const modeConfig = freeze({
-    standard: {
-      gold: 120,
-      waveBonus: 16,
-      evolveCost: 135,
-      hull: 1,
-      reinforcements: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1.12, 7: 1.2, 8: 1.3, 9: 1.38, 10: 1.45 },
-      hold: 3,
-      waves: standardWaves,
-      enemyDelta: {}
-    },
-    veteran: {
-      gold: 105,
-      waveBonus: 10,
-      evolveCost: 110,
-      hull: 1.18,
-      reinforcements: { 1: 1, 2: 1, 3: 1, 4: 1.04, 5: 1.14, 6: 1.26, 7: 1.36, 8: 1.5, 9: 1.6, 10: 1.66 },
-      hold: 4,
-      barrierPins: true,
-      waves: veteranWaves,
-      enemyDelta: veteranEnemyDelta
-    }
+    standard: { gold: 150, waveBonus: 12, hull: 1, hold: 3, enemies: {} },
+    veteran: { gold: 135, waveBonus: 8, hull: 1.18, hold: 4, barrierPins: true, enemies: veteranEnemies }
   })
 
   const shotFields = ['splash', 'targets', 'chain', 'reach', 'slow', 'duration', 'pierces', 'chillRadius', 'brittle', 'burn', 'ticks']
@@ -363,24 +577,27 @@ const Forces = (() => {
     }
     const spec = units[tower.unit]
     const merged = tower.platoon ? platoon.damage : 1
+    const level = spec.level === 3 && Object.hasOwn(elite, tower.level) ? tower.level : spec.level
+    const extra = level - spec.level
     const shot = {
       unit: tower.unit,
       name: spec.name,
       text: spec.text,
       cost: spec.cost,
       type: spec.type,
-      level: spec.level,
+      level,
       next: merged > 1 ? [] : spec.next.slice(),
-      damage: Math.round(spec.damage * merged),
+      damage: Math.round(spec.damage * merged * (extra ? elite[level].damage : 1)),
       range: spec.range,
       interval: spec.interval,
       upgrade: null,
-      sell: Math.floor(totalCostOf[tower.unit] * (tower.platoon ? 2 : 1) * 0.75)
+      sell: Math.floor((totalCostOf[tower.unit] * (tower.platoon ? 2 : 1) + (extra > 0 ? price(tower.unit, 4) : 0) + (extra > 1 ? price(tower.unit, 5) : 0)) * 0.75)
     }
     for (const key of shotFields) {
       if (spec[key] !== undefined) shot[key] = spec[key]
     }
-    if (shot.burn) shot.burn = Math.round(shot.burn * merged)
+    if (shot.burn) shot.burn = Math.round(shot.burn * merged * (extra ? elite[level].damage : 1))
+    if (extra) for (const [key, step] of Object.entries(growth[tower.unit])) shot[key] = Math.round((shot[key] + step * extra) * 100) / 100
     const tech = Array.isArray(game?.tech) ? game.tech : []
     if (tech.includes('scope')) shot.range += salvageBonus.scopeRange
     if (tech.includes('split')) {
@@ -399,6 +616,14 @@ const Forces = (() => {
         shot.duration = Math.round(((shot.duration || 0) + salvageBonus.winterExtraDuration) * 100) / 100
       }
     }
+    return temper(shot, game)
+  }
+
+  // Plasma Cores, for towers and squads alike.
+  function temper(shot, game) {
+    if (!game?.tech?.includes('plasma')) return shot
+    if (shot.burn) shot.burn = Math.round(shot.burn * salvageBonus.plasmaHeat)
+    else if (shot.splash) Object.assign(shot, { burn: Math.max(1, Math.round(shot.damage * salvageBonus.plasmaBurn)), ticks: salvageBonus.plasmaTicks })
     return shot
   }
 
@@ -410,62 +635,70 @@ const Forces = (() => {
     return value
   }
 
+  // Numbered from 1, the way the engine looks waves up.
+  const numbered = list => Object.fromEntries(list.map((item, i) => [i + 1, item]))
+
+  const table = Object.fromEntries(Object.keys(modeConfig).map(mode => [mode, build(mode)]))
+
   function rules(mode = 'standard') {
-    if (typeof mode !== 'string' || !Object.hasOwn(modeConfig, mode)) {
+    if (typeof mode !== 'string' || !Object.hasOwn(table, mode)) {
       throw new Error('Unknown campaign mode: ' + mode)
     }
+    return table[mode]
+  }
+
+  function build(mode) {
     const cfg = modeConfig[mode]
-    const vegaBase = baseRules.sectors.vega
     const enemies = {}
-    for (const [id, spec] of Object.entries(baseEnemies)) {
-      enemies[id] = freeze({ ...spec, ...(cfg.enemyDelta[id] || {}) })
+    for (const [id, spec] of Object.entries(baseRules.enemies)) {
+      enemies[id] = freeze({ ...spec, ...cfg.enemies[id] })
     }
     return freeze({
       gold: cfg.gold,
       lives: 20,
       firstSector: 'vega',
       waveBonus: cfg.waveBonus,
-      swarm: { ...baseRules.swarm, bonus: 0 },
-      endless: { repeat: 1, extraHealth: 0 },
+      swarm: { ...baseRules.swarm },
+      endless: { ...baseRules.endless },
       safeEntryPixels: baseRules.safeEntryPixels,
       strike: { ...baseRules.strike },
       drafts: [],
       tech: cloneValue({
         ...baseRules.tech,
-        shatter: { ...baseRules.tech.shatter, extraDamage: 0.8 },
-        pierce: { ...baseRules.tech.pierce, extraDamage: 0.2 },
-        drive: { ...baseRules.tech.drive, duration: 8, kills: 3 },
-        repair: { ...baseRules.tech.repair, shields: 0, restore: 0.5 }
+        shatter: { ...baseRules.tech.shatter, extraDamage: 0.4 },
+        pierce: { ...baseRules.tech.pierce, extraDamage: 0.3 },
+        drive: { ...baseRules.tech.drive, duration: 5 },
+        battery: { ...baseRules.tech.battery, barrage: 2 / 3 },
+        repair: { ...baseRules.tech.repair, shields: 1, restore: 0.3 },
+        nova: { ...baseRules.tech.nova, barrage: 1.5 },
+        plasma: {},
+        anchor: { slow: 0.5, duration: 5 },
+        ward: { hold: 1 },
+        alloy: { discount: 0.2 }
       }),
-      pin: { type: 'green', from: 5, range: 170, aim: 1.5, rest: 3.5, guard: 70, hold: cfg.hold, barriers: !!cfg.barrierPins },
+      pin: { type: 'green', from: 5, most: [1, 2, 3], range: 170, aim: 1.5, rest: 3.5, guard: 70, hold: cfg.hold, barriers: !!cfg.barrierPins },
       towers: cloneValue(baseRules.towers),
       evolutions: cloneValue(baseRules.evolutions),
-      upgrades: {
-        evolveAfter: 5,
-        evolveCost: cfg.evolveCost,
-        evolvedStrike: 1,
-        masterAfter: 11,
-        masterCost: 0,
-        masterStrike: 1
-      },
+      upgrades: { ...baseRules.upgrades },
       enemies,
-      waves: cloneValue(cfg.waves),
-      sectors: {
-        vega: {
-          name: vegaBase.name,
+      spoils: cloneValue(spoils[mode]),
+      waves: cloneValue(tables.vega[mode]),
+      sectors: Object.fromEntries(Object.keys(maps).map(map => {
+        const { name, brief, goal, paths, pads } = baseRules.sectors[map]
+        return [map, {
+          name, brief, goal: { ...goal }, paths: cloneValue(paths), pads: cloneValue(pads),
           rank: modes[mode].name,
           hull: cfg.hull,
-          reinforcements: { ...cfg.reinforcements },
-          brief: vegaBase.brief,
-          paths: cloneValue(vegaBase.paths),
-          pads: cloneValue(vegaBase.pads)
-        }
-      },
-      unitStats: stats
+          reinforcements: numbered(reinforcements[map][mode]),
+          waves: numbered(cloneValue(tables[map][mode]))
+        }]
+      })),
+      unitStats: stats,
+      temper
     })
   }
 
-  return freeze({ units, stats, modes, waves, salvage, skills, medals, contracts, platoon, nuke, rift, flyover, rules })
+  return freeze({ units, stats, advanced, combined, elite, price, modes, maps, waves, salvage, drafts, career, typical, skills, ranks, medals, draws, contracts, platoon, nuke, flyover, rules })
 })()
 
 if (typeof module !== 'undefined') module.exports = Forces

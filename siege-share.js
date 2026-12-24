@@ -22,7 +22,7 @@ const SiegeShare = (() => {
   const shortest = 3
   const longest = shortest + 31
 
-  const slot = mode => 'xeno-watch:siege-' + mode + ':1'
+  const { slot } = saves
   const bytes = text => [...new TextEncoder().encode(text)]
 
   function pack(text) {
@@ -102,9 +102,10 @@ const SiegeShare = (() => {
     return JSON.stringify(run)
   }
 
-  // Without a run to share this is the plain campaign link.
-  function link(mode, text) {
-    const campaign = home + '?campaign=' + mode
+  // Without a run to share this is the plain campaign link. A run without a map is from Vega Rift, like every
+  // link sent before there were three.
+  function link(mode, text, map = 'vega') {
+    const campaign = home + '?campaign=' + mode + (map === 'vega' ? '' : '&map=' + map)
     return saved(text) ? campaign + '#run=' + version + pack(slim(text)) : campaign
   }
 
@@ -117,14 +118,14 @@ const SiegeShare = (() => {
     } catch { return null }
   }
 
-  function current(mode, storage) {
-    try { return storage.getItem(slot(mode)) }
+  function current(mode, storage, map = 'vega', game = 'campaign') {
+    try { return storage.getItem(slot(mode,map,game)) }
     catch { return null }
   }
 
   // Writes stay in memory. Reads of anything but the visiting run still see this device.
-  function borrowed(mode, text, storage) {
-    const own = new Map([[slot(mode),text]])
+  function borrowed(mode, map, text, storage) {
+    const own = new Map([[slot(mode,map),text]])
     return {
       getItem(key) {
         if (own.has(key)) return own.get(key)
@@ -136,31 +137,34 @@ const SiegeShare = (() => {
     }
   }
 
-  function arrive(mode, hash, storage) {
+  function arrive(mode, hash, storage, map = 'vega') {
     if (!hash.startsWith('#run=')) return { storage, visiting:null, unreadable:false }
     const text = read(hash)
-    const visit = text && borrowed(mode,text,storage)
-    const visiting = visit && saves.summary(mode,visit)
+    const visit = text && borrowed(mode,map,text,storage)
+    const visiting = visit && saves.summary(mode,visit,map)
     return visiting ? { storage:visit, visiting, unreadable:false } : { storage, visiting:null, unreadable:true }
   }
 
   const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's')
   const lines = (...parts) => parts.filter(Boolean).join('\n')
 
-  function feedback({ verdict, note = '', mode, wave, shields, url }) {
-    const place = [forces.modes[mode]?.name, wave && 'wave ' + wave, Number.isFinite(shields) && plural(shields,'shield') + ' left']
+  function feedback({ verdict, note = '', mode, map, wave, shields, url }) {
+    const place = [map && forces.rules().sectors[map].name, forces.modes[mode]?.name, wave && 'wave ' + wave, Number.isFinite(shields) && plural(shields,'shield') + ' left']
     return lines('Saucer Siege' + (verdicts.includes(verdict) ? ': ' + verdict : ' feedback'),
       place.filter(Boolean).join(', '), note.trim(), url)
   }
 
-  function result({ mode, won, shields, wave, medals = [], url }) {
-    const { lives } = forces.rules(mode)
-    const place = 'Vega Rift' + (mode === 'veteran' ? ' on Veteran' : '')
+  function result({ mode, map = 'vega', won, shields, wave, medals = [], url }) {
+    const { lives, sectors } = forces.rules(mode)
+    const total = forces.waves(map).length
+    const place = sectors[map].name + (mode === 'veteran' ? ' on Veteran' : '')
     const earned = medals.filter(({ state }) => state === 'earned').length
-    const boast = won
+    const boast = wave > total
+      ? 'I reached wave ' + wave + ' at ' + place + ', ' + (wave - total) + ' past the Rift Titan. Can you get further?'
+      : won
       ? 'I held ' + place + ' with ' + (shields === lives ? 'all ' + lives : shields + ' of ' + lives) + ' shields' +
         (earned ? ' and ' + plural(earned,'medal') : '') + '. Your turn.'
-      : 'I made it to wave ' + wave + ' of ' + forces.waves.length + ' at ' + place + '. Can you get further?'
+      : 'I made it to wave ' + wave + ' of ' + total + ' at ' + place + '. Can you get further?'
     return lines(boast,url)
   }
 

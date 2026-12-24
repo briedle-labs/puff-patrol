@@ -1,30 +1,26 @@
 # Saucer Siege
 
-[Play in your browser](https://briedle-labs.github.io/saucer-siege/) · [Classic](https://briedle-labs.github.io/saucer-siege/?campaign=classic) · [Play the missions](https://briedle-labs.github.io/saucer-siege/missions.html) · [Saucer Siege Lab](https://briedle-labs.github.io/saucer-siege/lab.html) · [Build together](https://briedle-labs.github.io/saucer-siege/build.html) · [Download source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip)
+[Play in your browser](https://briedle-labs.github.io/saucer-siege/) · [Play the missions](https://briedle-labs.github.io/saucer-siege/missions.html) · [Saucer Siege Lab](https://briedle-labs.github.io/saucer-siege/lab.html) · [Build together](https://briedle-labs.github.io/saucer-siege/build.html) · [Download source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip)
 
-Lead one soldier from Private to General, train your squads and hold Vega Rift for ten waves. The link opens the difficulty you last played on that device, and new players start on Standard. An earlier Classic game stays where you left it, at [Classic](https://briedle-labs.github.io/saucer-siege/?campaign=classic). On a phone, add it to your Home Screen to play full screen. The Home Screen copy may start its own save.
+Build towers, train squads and lead one soldier from Private to four-star General. Hold three maps against thirty waves each. The link opens the map and difficulty you last played on that device, and new players start on Vega Rift. On a phone, add it to your Home Screen to play full screen. The Home Screen copy may start its own save.
 
-**Making this with a friend?** Open [the Cannon lab](https://briedle-labs.github.io/saucer-siege/build.html). Try hitting 12 aliens in one shot. In Classic, **Share** opens with a link to play. Choose **Build together** to include the game first and the Cannon configuration page second. Pick your Cannon, comet trails or a new idea and copy one prompt for Claude Code or Codex. Play your change locally, refine it in the same chat and reply **publish** when you want it live. Invited teammates can [push straight to the game](CONTRIBUTING.md) with Claude Code or the GitHub editor.
+**Making this with a friend?** Open [the Cannon lab](https://briedle-labs.github.io/saucer-siege/build.html). Try hitting 12 aliens in one shot. Open **More to play → Build together** in the menu to include the game first and the Cannon configuration page second. Pick your Cannon, comet trails or a new idea and copy one prompt for Claude Code or Codex. Play your change locally, refine it in the same chat and reply **publish** when you want it live. Invited teammates can [push straight to the game](CONTRIBUTING.md) with Claude Code or the GitHub editor.
 
-## Play a campaign
+## Play the campaign
 
-[Saucer Siege Experimental · Standard](https://briedle-labs.github.io/saucer-siege/?campaign=standard) and [Veteran](https://briedle-labs.github.io/saucer-siege/?campaign=veteran) bring the hero, branching squads and alien salvage together in **ten waves** on Vega Rift. Each difficulty keeps its own save. Standard gives you more room to try a new formation. Veteran sends tougher fleets on a tighter budget. You can pause and give orders on either one.
+Pick [Vega Rift](https://briedle-labs.github.io/saucer-siege/?campaign=standard&map=vega), [Spore Hollow](https://briedle-labs.github.io/saucer-siege/?campaign=standard&map=bloom) or [Ember Divide](https://briedle-labs.github.io/saucer-siege/?campaign=standard&map=ember), on Standard or Veteran. The map's name beside the wave counter opens the choice at any time. Each map and difficulty keeps its own game.
 
-1. Tap **Recruit Infantry**, then tap the footprint to walk your hero there. Squads inside the gold ring fire faster, and their kills promote you. **Follow the fight.** That's your job all game.
-2. Tap a squad to train it as Gunner, Demolition, Marksman, Chemical or Science. Before each wave the panel names the threat that matters most against the squads you have. The bar under each portrait shows its share of the damage.
-3. Two identical trained squads can **form a platoon**. They hit harder from one site but never take an advanced weapon. From wave five Gunships pin your best squad. Stand beside it to free it.
-4. Beat the Shield Captain on wave five to unlock advanced weapons and **one nuke**. The first tap shows the two squads it would cost you. The second tap fires it. From wave six some ships arrive through a **rift** behind your front squads.
-5. Earn alien upgrades by clearing a **contract**, which adds ships to a wave, or by shooting down the research ship on wave seven. Then face the Rift Titan on wave ten and see which of five medals you earned.
+1. Tap a **+** and build a Pulse, Cannon, Cryo, Tesla or Infantry. Put it near a bend, where it can fire twice.
+2. Tap the ground to walk your hero. Towers and squads inside the gold ring fire faster, faster still when it holds one of each, and their kills promote you. **Follow the fight.**
+3. Press **Start wave**, or **Swarm** to send the ships packed together for a credit bonus. Before each wave the briefing names the threat that matters most against what you have built.
+4. Tap a defender to improve it. Towers rise to level 3, evolve one of two ways and reach level 5. Infantry trains into five squads and ten advanced weapons, and two identical squads can **form a platoon**.
+5. Kills charge two weapons. Drag from **Strike** to aim the orbital strike while time slows. The **barrage** falls around your hero.
 
-If the base falls, you see what got through and one thing to try. **Retry with my plan** gives you the same setup to adjust. When shields run low, you can go back up to three waves instead. On a keyboard, **N** readies the nuke and **M** forms a platoon. **How to play** lists the rest.
+Clearing waves 3, 6 and 9 brings a choice of technology. Later you win more by shooting down a research ship or clearing a **contract**, which adds ships to a wave. From wave five Gunships pin your best defender until your hero stands beside it. On wave six ships start to arrive through a **rift** behind your front line. The Shield Captain guards wave 5, the Mothership 12, the Regent 20 and the Rift Titan 30. After that you can keep going.
 
-[Classic](https://briedle-labs.github.io/saucer-siege/?campaign=classic) has three maps with **30 waves each**. Try Vega Rift first. Pick a Cannon, tap a **+** near a bend, then press **Start wave**. The tower fires on its own. Tap it again to upgrade it. The number below it shows its level.
+If the base falls, you see what got through and one thing to try. **Retry with my plan** gives you the same setup to adjust. When shields run low, you can go back up to three waves instead. **How to play** in the menu lists the rest.
 
-In either campaign, tap a defender to set its target. **First** aims closest to the exit. **Last** aims farthest from it. **Weakest** picks the lowest remaining health. Other defenders keep their own orders.
-
-[Start with 500 credits](https://briedle-labs.github.io/saucer-siege/#remix=vega.500.20.12) to try all four towers at once. This setup has a separate save.
-
-In Classic, charge **Orbital strike** with 12 tower kills. Drag from its button to slow time and aim at a crowd. Release when the count looks good. A miss keeps your charge. A quick tap hits the lead group.
+Tap a defender to set its target. **First** aims closest to the exit. **Last** aims farthest from it. **Weakest** picks the lowest remaining health.
 
 ## Try a mission
 
@@ -35,7 +31,7 @@ Both [Lab missions](https://briedle-labs.github.io/saucer-siege/missions.html) u
 
 ## Experiment with the game
 
-Open [the Lab](https://briedle-labs.github.io/saucer-siege/lab.html) and tap **Compare → Compare my wave**. Every affordable Classic tower and Experimental squad takes a turn defending one site. The table includes all earlier upgrade costs. Try another site, edit the fleet or change the budget. This isolates the weapon, so there’s no hero, technology or campaign unlock requirement.
+Open [the Lab](https://briedle-labs.github.io/saucer-siege/lab.html) and tap **Compare → Compare my wave**. Every affordable tower and squad takes a turn defending one site. The table includes all earlier upgrade costs. Try another site, edit the fleet or change the budget. This isolates the weapon, so there’s no hero, technology or campaign unlock requirement.
 
 **Can a single Cannon hold wave eight?** Open [Target practice](https://briedle-labs.github.io/saucer-siege/lab.html#aim=8). Switch between **First** (closest to the exit), **Last** (farthest from it) and **Weakest** (least health left). Watch the shield count change, then replay the wave to see where each shell lands. Try the same idea on [wave six](https://briedle-labs.github.io/saucer-siege/lab.html#aim=6) and [wave nine](https://briedle-labs.github.io/saucer-siege/lab.html#aim=9).
 
@@ -67,9 +63,9 @@ CLI pads start at 0. The editor labels the first pad P1. The Lab uses a single w
 
 The balance check compares gameplay changes against the pull request base. If you meant to change the results, explain why on a line beginning with `Balance:` in the pull request description. Broken replays still fail.
 
-## Scout the Classic fleet
+## Scout the fleet
 
-Tap the ship icons beside **Towers** or press **F**. The fleet panel shows what's coming, how to fight each ship and which bosses you've beaten. Each boss drains 20 shields if it escapes. Every time it raises a barrier, time slows and you get a free strike. Tap the boss’s health bar or **Break barrier** to punch through.
+Open the briefing to see what's coming, how to fight each ship and which bosses lie ahead. Every time a boss raises a barrier, time slows and your strikes charge. One of them breaks it.
 
 - **Wave 12 · Mothership.** Earn 240 bonus credits. Spend them to evolve a level 3 tower. Your base strike damage jumps from 48 to 120.
 - **Wave 20 · Regent.** Watch for Blinks jumping past your defenses. Win to unlock level 5 and raise base strike damage to 288.
@@ -95,23 +91,17 @@ Reloading restarts a Blitz. Pause and choose **Back to campaign** to restore you
 
 A shared run plays from memory and leaves your own campaign alone. Reload to start it over from the link.
 
-In Experimental, your browser remembers your plan at launch. Reload to try that plan again. Retry returns you to the last cleared wave, before the latest purchases. You can undo planning orders even after reopening a run. Consecutive moves count as one walk.
+Your browser remembers your plan at launch. Reload to try that plan again. Retry returns you to the last cleared wave, before the latest purchases. You can undo planning orders even after reopening the game. Consecutive moves count as one walk.
 
-### Classic saves
+Progress stays in this browser. If saving is blocked, you can still play, undo and retry in the open tab. Switching maps in the middle of a wave takes you back to the start of that wave when you return. **Restart** clears only the current map and difficulty and keeps your medals.
 
-Between waves, **Undo** or **Z** reverses your last build, upgrade, targeting change or sale. Keep tapping to take back more changes. Starting a wave or reloading commits your purchases. If your base falls, **Retry wave** takes you back to the last wave you cleared, before you spent those credits or picked new tech.
+A tower game saved before the hero arrived opens at the same map and wave, with the same towers.
 
-Close the tab mid-wave and reopen the game in the same browser. Your defense returns to the start of that wave, ready to launch. The map menu shows your best stars and highest endless wave cleared in each sector.
+## Choose your map
 
-If you played the earlier 12-wave version, reload in the same browser to continue. Old endless runs bring their defense into wave 13 of the new campaign.
+A victory earns one star, an intact defense earns another and a special mission earns the third. The briefing shows your progress.
 
-Progress stays in this browser. If saving is blocked, you can still play, undo and retry in the open tab. Pause to check the save status. Each map keeps its own defense. Switching in the middle of a wave takes you back to the start of that wave when you return. **Restart game** resets only the current map and keeps your records. Editing the rules starts a fresh defense so you can try your changes.
-
-## Choose your sector
-
-Each sector is a different map. Try all three by tapping the map previews before you build. During a run, open **Maps** beside the wave counter or press **M**. Tap **?** for an illustrated guide. A victory earns one star, an intact defense earns another and a special mission earns the third. Pause to see the goals.
-
-| Sector | Tactic | Third star |
+| Map | Tactic | Third star |
 | --- | --- | --- |
 | Vega Rift | Let a Cannon cover both sides of the first bend. | Earn 3 Swarm bonuses. |
 | Spore Hollow | Carriers release 3 fast drones. Put Tesla near a switchback to catch them. | Destroy 8 ships in one shot. |
@@ -148,7 +138,7 @@ Try to save all 20 shields against one, two or three extra Blinks. Choose **Tesl
 
 ## Make a game for a friend
 
-Open **Make it yours** under the board. On a phone, look for **Remix**. The small map follows your sector choice. Try a preset or move any slider.
+Open **More to play → Make it yours** in the menu. The small map follows your sector choice. Try a preset or move any slider.
 
 - **Loaded** gives you 500 credits. Try all four towers at once.
 - **One hit** gives you one shield. Can you keep every ship out?
@@ -163,7 +153,7 @@ Open **Make it yours** under the board. On a phone, look for **Remix**. The smal
 
 ## Play offline
 
-Choose **Download game** under the [map](https://briedle-labs.github.io/saucer-siege/). Double-click **Saucer Siege.html** to play in your browser. The download contains the starting rules and an empty board. The file includes the code, artwork, sounds, and font. You can play and edit it offline without a GitHub account.
+Open the menu in the [game](https://briedle-labs.github.io/saucer-siege/) and choose **More to play → Download**. Double-click **Saucer Siege.html** to play in your browser. The download contains the starting rules and an empty board. The file includes the code, artwork, sounds, and font. You can play and edit it offline without a GitHub account.
 
 ## Try your first change
 
@@ -195,18 +185,17 @@ Ask the agent to show you the files it changed and how it checked its work. If y
 
 | Action | How |
 | --- | --- |
-| Build | Drag a tower onto a + to preview its range. Release to build or drop away from the sites to cancel. You can also tap a tower and a site in either order. |
-| Change sector | Tap **Maps** or press **M**. Choose a new map or resume your saved wave. |
-| Scout a wave | Tap the ship icons or press **F**. |
-| Upgrade, evolve or sell | Tap a tower on the map. Choose an evolution by tapping a card or pressing 1 or 2. |
-| Start a wave | Press **Start wave** or Space. |
-| Swarm | Choose **Swarm** or press S to send a tighter formation. |
-| Pause or resume | Use the pause button or Space during play. |
-| Orbital strike | Drag from the button to aim. Q or a tap automatically targets the leader or the active boss barrier. |
-| Alien tech | Select a card or press 1, 2 or 3 while choosing. |
-| Speed up | Tap **1×** to cycle through three speeds. |
-| Restart | Pause and choose **Restart game**. |
-| Keyboard | Press 1 through 4 to pick a tower. Press Escape to cancel. |
+| Build | Tap a **+** and choose, or press 1 to 5. On a computer you can also drag a defender onto a site, or pick one and then a site. |
+| Walk | Tap the ground, drag, or use the arrow keys. |
+| Change map | Tap the map's name or press **O**. |
+| Improve, evolve or sell | Tap a defender. The number keys pick a card. **A** changes its aim and **M** forms a platoon. |
+| Start a wave | **Start wave** or Space. **Swarm** or **S** sends a tighter formation. |
+| Pause or resume | The pause button or Space during a wave. You can give orders while paused. |
+| Orbital strike | Drag from **Strike** to aim. A tap or **Q** hits the lead ship or a raised barrier. |
+| Barrage | Tap it or press **B** with your hero near the ships. |
+| Nuke | Tap it twice, or press **N** twice. |
+| Speed up | **1×** cycles through three speeds. |
+| Undo | **Undo** or **Z** between waves. |
 
 ## Where things live
 
@@ -215,6 +204,10 @@ Ask the agent to show you the files it changed and how it checked its work. If y
 | [rules.js](rules.js) | Starting resources, prices, attacks, ships, waves, tech, Swarm settings and map coordinates |
 | [game.js](game.js) | How ships move, towers aim, and waves end |
 | [sprites.js](sprites.js) and [armada.js](armada.js) | Vector art for towers, ships, bosses and icons |
+| [forces.js](forces.js) and [siege.js](siege.js) | The campaign: squads, waves on each map, contracts, technology and the hero |
+| [siege-ui.js](siege-ui.js), [siege-maps.js](siege-maps.js) and [siege-view.js](siege-view.js) | Its screen, the map choice and how the battlefield fits a phone |
+| [siege-art.js](siege-art.js) | Squads, bosses, the hero and battle effects |
+| [opening.js](opening.js) | Which game a link opens |
 | [campaign.js](campaign.js) | Fleet tips, milestones and evolution choices |
 | [presets.js](presets.js) | The starter setups under Make it yours, including Big bang |
 | [build.html](build.html) and [build.js](build.js) | The first Cannon experiment and teammate prompts |
@@ -226,17 +219,18 @@ Ask the agent to show you the files it changed and how it checked its work. If y
 | [blitz.js](blitz.js) and [blitz-ui.js](blitz-ui.js) | Challenge fleets, kits, points and score links |
 | [progress.js](progress.js) | Saving defenses, retrying waves and keeping records in your browser |
 | [guide.js](guide.js) | Map previews, first moves and the illustrated help panel |
-| [sectors.js](sectors.js) | Map selection, mission goals and stars |
+| [sectors.js](sectors.js) | Map selection for remixes and Blitz |
 | [landscape.js](landscape.js) | Vega Rift, routes, reactors and sky |
 | [spore.js](spore.js) and [ember.js](ember.js) | Mushrooms, glowing pools, lava and furnaces |
 | [display.js](display.js) | Animations, effects, and range previews |
 | [controls.js](controls.js) | Dragging a tower or aiming a strike |
 | [tech.js](tech.js) | Tech cards, badges and explanations |
+| [voice-note.js](voice-note.js) | Speaking a note to the makers |
 | [play.js](play.js) | Buttons, sound, and game clock |
 | [download.js](download.js) | How the website packs the game into one HTML file |
 | [index.html](index.html) and [style.css](style.css) | Page layout and colors |
 
-The game runs entirely in your browser. It makes no requests to an AI service.
+The game runs entirely in your browser. It makes no requests to an AI service. If you tap the microphone in **Tell the makers**, your browser turns your speech into text and may send the sound to its maker, such as Apple or Google. The game never records or stores it.
 
 If you have Node.js 22 or newer, run `node --test` in this folder. The [game tests](game.test.cjs), [campaign tests](campaign.test.cjs), [sector tests](sectors.test.cjs), [save tests](progress.test.cjs), [remix tests](remix.test.cjs) and [hero drill tests](hero.test.cjs) check combat, campaign outcomes, recovery and sharing without opening a browser. Playing the game requires only a browser.
 

@@ -5,7 +5,10 @@ const Forces = require('./forces.js')
 const Command = require('./command.js')
 const RULES = require('./rules.js')
 
-const { units, flyover } = Forces
+const { units } = Forces
+const flyover = { wave: Number(Object.keys(Forces.flyover.waves)[0]) }
+const rift = Forces.maps.vega.rift
+const maps = Object.keys(Forces.maps)
 const modes = Object.keys(Forces.modes)
 const { pads } = Siege.engine('standard').sector(Siege.create().game)
 const everywhere = pads.map((_, pad) => pad)
@@ -46,12 +49,12 @@ function before(wave, mode = 'standard') {
 
 function seedOffering(id) {
   for (let seed = 0; ; seed++) {
-    if (Siege.salvageChoices({ seed, salvage: 1, game: { tech: [] } }).includes(id)) return seed
+    if (Siege.salvageChoices({ seed, salvage: 1, game: { tech: [], sector: 'vega' } }).includes(id)) return seed
   }
 }
 
 function promote(run, rank) {
-  Object.assign(run, { rank, merit: Command.ranks[rank].merit })
+  Object.assign(run, { rank, merit: Siege.ranks[rank].merit })
 }
 
 test('a new run starts with a Private posted where the first squads rally', () => {
@@ -167,7 +170,7 @@ test('a pause freezes the battle, takes every order and fires the barrage on res
   const run = before(5)
   promote(run, 2)
   accept(run, ...[0, 2, 5].map(build), { kind: 'start' })
-  run.game.charge = Siege.kit(run).strike.charge
+  run.charge = Siege.kit(run).strike.charge
   until(run, Siege.canBarrage)
   accept(run, { kind: 'pause' })
   const frozen = structuredClone(run)
@@ -181,14 +184,14 @@ test('a pause freezes the battle, takes every order and fires the barrage on res
   refuse(run, { kind: 'barrage' })
   assert.deepEqual([run.hero.x, run.hero.y], [frozen.hero.x, frozen.hero.y])
   assert.deepEqual(run.hero.target, [600, 300])
-  assert.deepEqual([run.game.charge, run.game.enemies, run.merit], [frozen.game.charge, frozen.game.enemies, frozen.merit])
+  assert.deepEqual([run.charge, run.game.enemies, run.merit], [frozen.charge, frozen.game.enemies, frozen.merit])
 
   accept(run, { kind: 'pause' })
   const [blast] = Siege.step(run)
   assert.equal(blast.kind, 'barrage')
   assert.deepEqual([blast.x, blast.y], [frozen.hero.x, frozen.hero.y])
   assert.equal(run.queued, false)
-  assert.ok(run.game.charge < frozen.game.charge)
+  assert.ok(run.charge < frozen.charge)
   assert.notEqual(run.hero.x, frozen.hero.x)
   refuse(run, { kind: 'barrage' })
 })
@@ -214,11 +217,13 @@ test('squads near the hero fire faster and only their kills earn merit', () => {
 })
 
 test('a promotion updates barrage reach before anyone checks for targets', () => {
-  const run = Siege.create()
+  const run = before(4)
   accept(run, build(2), train(2, 'demolition'), { kind: 'start' })
+  run.merit = Siege.ranks[1].merit - 1
   until(run, r => r.rank === 1)
-  assert.equal(run.game.weapon.radius, Siege.kit(run).strike.radius)
-  until(run, r => Siege.engine(r.mode).strikeCount(r.game, r.hero) > 0)
+  assert.equal(run.weapon.radius, Siege.kit(run).strike.radius)
+  until(run, r => r.game.enemies.some(e => e.distanceAlongPath > 66 && Math.hypot(e.x - r.hero.x, e.y - r.hero.y) < 100))
+  run.charge = run.weapon.charge
   Object.freeze(run.game.weapon)
   Object.freeze(run.game)
   assert.equal(Siege.canBarrage(run), true)
@@ -227,24 +232,23 @@ test('a promotion updates barrage reach before anyone checks for targets', () =>
 test('merit promotes the hero, who picks one doctrine and then one rally order', () => {
   const run = before(3)
   accept(run, ...everywhere.map(build), { kind: 'start' })
-  run.merit = Command.ranks.at(-1).merit - 1
-  const events = until(run, r => r.merit >= Command.ranks.at(-1).merit)
-  assert.deepEqual(events.filter(e => e.kind === 'promote').map(e => e.rank), Command.ranks.slice(1).map((_, i) => i + 1))
-  const [doctrines, rallies] = Command.tiers
+  run.merit = Siege.ranks.at(-1).merit - 1
+  const events = until(run, r => r.merit >= Siege.ranks.at(-1).merit)
+  assert.deepEqual(events.filter(e => e.kind === 'promote').map(e => e.rank), Siege.ranks.slice(1).map((_, i) => i + 1))
+  const [doctrines, rallies] = Siege.tiers
   assert.deepEqual(Siege.choices(run), doctrines)
   refuse(run, { kind: 'skill', id: rallies[0] })
   accept(run, { kind: 'skill', id: doctrines[1] })
   refuse(run, { kind: 'skill', id: doctrines[0] })
-  assert.deepEqual(Siege.choices(run), rallies)
   accept(run, { kind: 'skill', id: rallies[0] })
-  assert.deepEqual(Siege.choices(run), [])
+  assert.deepEqual(Siege.choices(run), Siege.tiers[2])
   assert.deepEqual(Siege.kit(run), Siege.outfit(run, [doctrines[1], rallies[0]]))
   assert.notDeepEqual(Siege.kit(run), Command.outfit(run.rank, run.skills), 'the campaign has its own numbers')
 })
 
 test('the hero earns campaign bounties with the rifle and the barrage', () => {
   const { enemies } = Forces.rules('standard')
-  const type = Object.keys(enemies).find(id => enemies[id].gold !== RULES.enemies[id].gold && !enemies[id].hatch)
+  const type = 'bulwark'
   for (const barrage of [false, true]) {
     const run = before(1)
     promote(run, 1)
@@ -255,7 +259,7 @@ test('the hero earns campaign bounties with the rifle and the barrage', () => {
     game.enemies = [Object.assign(ship, { type, hp: 1 })]
     Object.assign(hero, { x: ship.x, y: ship.y, cooldown: barrage ? 60 : 0 })
     if (barrage) {
-      game.charge = Siege.kit(run).strike.charge
+      run.charge = Siege.kit(run).strike.charge
       accept(run, { kind: 'barrage' })
     }
     const { gold } = game
@@ -276,16 +280,17 @@ test('a barrage at the hero breaks a boss barrier that rifles have to chew throu
   assert.equal(run.rank, 0)
   refuse(run, { kind: 'barrage' })
   promote(run, 1)
+  assert.equal(run.charge, 14, 'a barrier loads the barrage')
   accept(run, { kind: 'barrage' })
   const kinds = Siege.step(run).map(e => e.kind)
   assert.ok(kinds.includes('barrage') && kinds.includes('break'))
 })
 
-test('only one wave brings the saucer and ignoring it costs nothing', () => {
-  for (const wave of Forces.waves.keys()) {
+test('one wave in ten brings the saucer and ignoring it costs nothing', () => {
+  for (const wave of Forces.waves().keys()) {
     const run = before(wave + 1)
     accept(run, { kind: 'start' })
-    assert.equal(run.ufo?.status, wave + 1 === flyover.wave ? 'incoming' : undefined)
+    assert.equal(run.ufo?.status, Forces.flyover.waves[wave + 1] ? 'incoming' : undefined)
   }
   const run = before(flyover.wave), alone = before(flyover.wave)
   for (const r of [run, alone]) accept(r, ...everywhere.map(build), { kind: 'start' })
@@ -316,6 +321,7 @@ test('an intercept turns the squads in reach from the lane and back, one shot pe
   const run = before(flyover.wave)
   accept(run, far, ...everywhere.flatMap(pad => [build(pad), { kind: 'aim', pad, id: 'last' }]), { kind: 'start' }, { kind: 'intercept' })
   run.ufo.hp = run.ufo.maxHp = 1e5
+  run.game.queue = run.game.queue.filter(({ type }) => type !== 'green')
   const atSaucer = e => e.kind === 'shot' && e.x === run.ufo.x && e.y === run.ufo.y
   until(run, r => inReach(r).length > 1)
 
@@ -375,7 +381,7 @@ test('downing the saucer pays for one technology, claimed once', () => {
   const hidden = Object.keys(Forces.salvage).find(id => !Siege.salvageChoices(run).includes(id))
   accept(run, { kind: 'start' })
   assert.equal(run.salvage, 1, 'an unclaimed prize waits')
-  refuse(run, { kind: 'tech' }, { kind: 'tech', id: hidden }, { kind: 'tech', id: 'nova' }, { kind: 'tech', id: [first] }, { kind: 'tech', id: 'toString' })
+  refuse(run, { kind: 'tech' }, { kind: 'tech', id: hidden }, { kind: 'tech', id: 'laser' }, { kind: 'tech', id: [first] }, { kind: 'tech', id: 'toString' })
   accept(run, { kind: 'tech', id: first })
   assert.deepEqual(run.game.tech, [first])
   refuse(run, { kind: 'tech', id: first }, { kind: 'tech', id: second })
@@ -407,47 +413,220 @@ test('losing the base ends the run', () => {
   refuse(run, build(2), far, { kind: 'start' }, { kind: 'pause' })
 })
 
-function rebuild({ mode, seed, game, hero, rank, merit, skills, salvage, contracts, spent }) {
-  const run = Siege.create(mode, seed)
-  const { wave, gold, lives, pops, charge, strikes, totalDamage, waveDamage, bestShot, waveBest, tech, towers } = game
-  Object.assign(run.game, { wave, gold, lives, pops, charge, strikes, totalDamage, waveDamage, bestShot, waveBest, tech: [...tech],
-    towers: towers.map(t => t && { unit: t.unit, type: t.type, level: t.level, cooldown: 0, ...(t.target && { target: t.target }) }) })
+function rebuild({ mode, seed, game, hero, rank, merit, skills, salvage, contracts, spent, nukes, charge: loaded }) {
+  const run = Siege.create(mode, seed, game.sector)
+  const { wave, gold, lives, pops, charge, strikes, swarms, totalDamage, waveDamage, bestShot, waveBest, tech, towers } = game
+  for (const id of tech) Siege.engine(mode).grant(run.game, id)
+  Object.assign(run.game, { wave, gold, lives, pops, charge, strikes, swarms, totalDamage, waveDamage, bestShot, waveBest, tech: [...tech],
+    towers: towers.map(t => t && { ...(t.unit ? { unit: t.unit } : {}), type: t.type, level: t.level, cooldown: 0, ...(t.path && { path: t.path }), ...(t.target && { target: t.target }) }) })
   Object.assign(run.hero, { x: hero.x, y: hero.y })
-  return Object.assign(run, { rank, merit, skills: [...skills], salvage, contracts, spent })
+  Object.assign(run, { rank, merit, skills: [...skills], salvage, contracts, spent, nukes, charge: loaded })
+  Siege.arm(run)
+  return run
 }
 
-test('ten waves lead to a win, and every stop between them resumes exactly', () => {
-  for (const mode of modes) {
-    let run = Siege.create(mode, 1)
-    run.game.gold = 1e5
-    accept(run, ...everywhere.flatMap(pad => [build(pad), train(pad, units.infantry.next[pad % 5])]))
-    const events = []
-    while (run.game.phase === 'ready') {
-      if (run.game.wave === 5) {
-        accept(run, ...everywhere.map(pad => train(pad, units[run.game.towers[pad].unit].next[pad % 2])))
-      }
-      if (Siege.choices(run).length) accept(run, { kind: 'skill', id: Siege.choices(run)[0] })
-      if (Siege.contract(run)) accept(run, { kind: 'contract' })
-      const resumed = rebuild(run)
-      resumed.contract = run.contract
-      const [a, b] = [run, resumed].map(r => {
-        accept(r, { kind: 'start' })
-        assert.equal(r.frame, 0)
-        if (r.ufo) accept(r, { kind: 'intercept' })
-        return play(r)
-      })
-      assert.deepEqual(a, b)
-      assert.deepEqual(resumed, run)
-      events.push(...a)
-      run = resumed
-    }
-    assert.equal(run.game.phase, 'won', mode)
-    assert.deepEqual(events.filter(e => e.kind === 'cleared').map(e => e.wave), Forces.waves.map((_, i) => i + 1))
-    assert.equal(events.filter(e => e.kind === 'won').length, 1)
-    assert.deepEqual(Siege.step(run), [])
-    assert.deepEqual(Siege.choices(run), [])
-    refuse(run, build(0), { kind: 'sell', pad: 0 }, { kind: 'start' }, far)
+for (const [i, map] of maps.entries()) test('thirty waves of ' + map + ' lead to a win, and every stop between them resumes exactly', () => {
+  const mode = modes[i % 2]
+  let run = Siege.create(mode, 1, map)
+  Object.assign(run.game, { gold: 1e6, lives: 1e5 })
+  accept(run, ...everywhere.flatMap(pad => [build(pad), train(pad, units.infantry.next[pad % 5])]))
+  const events = []
+  while (run.game.phase === 'ready') {
+    const { wave, towers } = run.game
+    run.game.lives = 1e5
+    if (wave === 5) accept(run, ...everywhere.map(pad => train(pad, units[towers[pad].unit].next[pad % 2])))
+    if (wave === 12 || wave === 20) accept(run, ...everywhere.map(pad => train(pad, towers[pad].unit)))
+    if (wave === 20) promote(run, Siege.ranks.length - 1)
+    while (Siege.choices(run).length) accept(run, { kind: 'skill', id: Siege.choices(run)[0] })
+    if (Siege.contract(run)) accept(run, { kind: 'contract' })
+    // Late waves play out in other tests. Here only a few of their ships fly.
+    const short = wave % 6 ? 6 : Infinity
+    const resumed = rebuild(run)
+    resumed.contract = run.contract
+    const [a, b] = [run, resumed].map(r => {
+      accept(r, { kind: 'start' })
+      r.game.queue.length = Math.min(short, r.game.queue.length)
+      assert.equal(r.frame, 0)
+      if (r.ufo) accept(r, { kind: 'intercept' })
+      return play(r)
+    })
+    assert.deepEqual(a, b)
+    assert.deepEqual(resumed, run)
+    events.push(...a)
+    run = resumed
   }
+  assert.equal(run.game.phase, 'won')
+  assert.deepEqual(events.filter(e => e.kind === 'cleared').map(e => e.wave), Forces.waves(map).map((_, i) => i + 1))
+  assert.equal(events.filter(e => e.kind === 'won').length, 1)
+  assert.equal(run.skills.length, 4)
+  assert.equal(run.contracts, 6)
+  assert.deepEqual(Siege.step(run), [])
+  assert.deepEqual(Siege.choices(run), [])
+  refuse(run, build(0), { kind: 'sell', pad: 0 }, { kind: 'start' }, far)
+})
+
+test('after the win endless rounds repeat the last waves with stronger ships', () => {
+  const run = Siege.create('standard', 1, 'bloom')
+  refuse(run, { kind: 'endless' })
+  Object.assign(run.game, { wave: 30, phase: 'won', lives: 1e5 })
+  accept(run, { kind: 'endless' })
+  assert.deepEqual([run.game.phase, run.endless], ['ready', true])
+  refuse(run, { kind: 'endless' })
+  assert.equal(Siege.briefing(run), Forces.waves('bloom')[26])
+  const hulls = []
+  for (const wave of [31, 32]) {
+    accept(run, { kind: 'start' })
+    assert.equal(run.game.wave, wave)
+    run.game.queue = [{ type: 'red', gap: 1 }]
+    Siege.step(run)
+    hulls.push(run.game.enemies[0].maxHp)
+    play(run)
+    assert.equal(run.game.phase, 'ready')
+  }
+  const { enemies: { red }, sectors: { bloom } } = Forces.rules('standard')
+  assert.ok(hulls[0] > red.hp * bloom.reinforcements[27])
+})
+
+test('level 4 opens after the Mothership and level 5 after the Regent', () => {
+  const run = before(12)
+  accept(run, build(2))
+  assert.equal(Siege.elite(run, 2), null)
+  accept(run, train(2, 'science'), train(2, 'tesla'))
+  assert.equal(Siege.elite(run, 0), null)
+  const four = Siege.elite(run, 2)
+  assert.deepEqual(four, { level: 4, cost: Forces.price('tesla', 4), open: false, wave: 12 })
+  refuse(run, train(2, 'tesla'), train(2, 'cryo'))
+  run.game.wave = 12
+  run.game.gold = four.cost - 1
+  refuse(run, train(2, 'tesla'))
+  run.game.gold = 1e4
+  const spent = run.spent
+  accept(run, { kind: 'aim', pad: 2, id: 'last' }, train(2, 'tesla'))
+  assert.deepEqual([run.game.towers[2].level, run.game.towers[2].target, run.spent - spent], [4, 'last', four.cost])
+  assert.deepEqual([Siege.elite(run, 2).level, Siege.elite(run, 2).open, Siege.elite(run, 2).wave], [5, false, 20])
+  refuse(run, train(2, 'tesla'))
+  run.game.wave = 20
+  run.game.tech = ['alloy']
+  assert.equal(Siege.elite(run, 2).cost, Math.round(Forces.price('tesla', 5) * .8))
+  accept(run, train(2, 'tesla'))
+  assert.equal(Siege.elite(run, 2), null)
+  refuse(run, train(2, 'tesla'))
+})
+
+test('each ten waves brings a nuke, a flyover and two contracts, and no more than two nukes wait', () => {
+  const run = before(1)
+  run.nukes = 0
+  const held = []
+  for (let wave = 1; wave <= 30; wave++) {
+    accept(run, { kind: 'start' })
+    run.game.queue.length = 0
+    play(run)
+    held.push(run.nukes)
+  }
+  assert.deepEqual([4, 5, 15, 25, 30].map(wave => held[wave - 1]), [0, 1, 2, 2, 2])
+  for (const map of maps) for (let seed = 0; seed < 30; seed++) {
+    const waves = [...Siege.contractsOf(Siege.create('standard', seed, map)).keys()]
+    assert.equal(waves.length, 6)
+    for (const ten of [0, 10, 20]) assert.equal(waves.filter(wave => wave > ten && wave <= ten + 10).length, 2)
+  }
+})
+
+test('there is something new to choose or unlock at least every three waves', () => {
+  for (const map of maps) for (let seed = 0; seed < 10; seed++) {
+    // The first barrage comes with the first promotion.
+    const fresh = new Set([0, 2, 5, 12, 15, 20, 25, 30, ...Forces.drafts, ...Object.keys(Forces.flyover.waves).map(Number), ...Siege.contractsOf(Siege.create('standard', seed, map)).keys()])
+    const list = [...fresh].sort((a, b) => a - b)
+    list.slice(1).forEach((wave, i) => assert.ok(wave - list[i] <= 3, `${map} waves ${list[i]} to ${wave}`))
+  }
+})
+
+test('a boss wave pays its spoils and mends part of the damage', () => {
+  for (const mode of modes) for (const wave of [5, 12, 20]) {
+    const run = before(wave, mode)
+    run.game.lives = 8
+    accept(run, { kind: 'start' })
+    run.game.queue.length = 0
+    const { gold } = run.game, { spoils, waveBonus, upgrades } = Forces.rules(mode)
+    play(run)
+    assert.equal(run.game.gold, gold + waveBonus + spoils[wave].gold + (wave === 12 ? upgrades.evolveCost : 0))
+    assert.equal(run.game.lives, 8 + Math.floor(12 * spoils[wave].repair))
+  }
+})
+
+test('every map has its own post, rift and roads', () => {
+  for (const map of maps) {
+    const { post, rift: { at, lane, announce } } = Forces.maps[map]
+    const run = Siege.create('standard', 1, map)
+    run.game.gold = 1e4
+    assert.equal(run.game.sector, map)
+    assert.deepEqual([run.hero.x, run.hero.y], post)
+    accept(run, ...everywhere.map(build))
+    assert.ok(Siege.rallied(run).length >= 2, map)
+    run.game.wave = announce - 2
+    assert.equal(Siege.rift(run), null)
+    run.game.wave++
+    const { x, y } = Siege.engine('standard').locate(run.game, at, lane)
+    assert.deepEqual(Siege.rift(run), { x, y, open: false })
+  }
+  for (const map of ['mars', '', null, 'toString']) assert.throws(() => Siege.create('standard', 1, map))
+})
+
+test('a group keeps to its road and the others take turns', () => {
+  const run = Siege.create('standard', 1, 'ember')
+  accept(run, { kind: 'start' })
+  run.game.queue = [{ type: 'red', gap: .1, lane: 1 }, { type: 'red', gap: .1, lane: 1 }, { type: 'red', gap: .1 }, { type: 'red', gap: .1 }]
+  for (let i = 0; i < 40; i++) Siege.step(run)
+  assert.deepEqual(run.game.enemies.map(({ lane }) => lane).sort(), [0, 1, 1, 1])
+})
+
+test('the later upgrades do what they say', () => {
+  const run = before(12)
+  promote(run, 6)
+  const plain = Siege.kit(run)
+  for (const id of ['nova', 'battery']) {
+    run.game.tech = [id]
+    const { strike } = Siege.kit(run)
+    if (id === 'nova') assert.ok(strike.damage > plain.strike.damage && strike.radius > plain.strike.radius)
+    else assert.ok(strike.charge < plain.strike.charge)
+  }
+
+  const crawl = [[], ['anchor']].map(tech => {
+    const run = before(12)
+    run.game.tech = tech
+    accept(run, far, { kind: 'start' })
+    run.game.queue = [{ type: 'blue', gap: 1, at: rift.at, lane: 0 }]
+    for (let i = 0; i < 120; i++) Siege.step(run)
+    return run.game.enemies[0].distanceAlongPath - rift.at
+  })
+  assert.ok(Math.abs(crawl[1] / crawl[0] - .5) < .02)
+
+  for (const mode of modes) {
+    const { run } = gunship(mode)
+    run.game.tech = ['ward']
+    watch(run, [], 100)
+    assert.ok(run.game.towers[2].pin <= 1)
+  }
+})
+
+test('the third and fourth hero choices change the barrage and the supplies', () => {
+  const run = before(14)
+  run.game.lives = 20
+  promote(run, 9)
+  accept(run, { kind: 'skill', id: 'signals' }, { kind: 'skill', id: 'point' })
+  const { strike } = Siege.kit(run)
+  assert.deepEqual(Siege.choices(run), ['thunder', 'tempo'])
+  assert.ok(Siege.outfit(run, ['signals', 'point', 'thunder']).strike.damage > strike.damage)
+  assert.ok(Siege.outfit(run, ['signals', 'point', 'tempo']).strike.charge < strike.charge)
+  accept(run, { kind: 'skill', id: 'tempo' })
+  assert.deepEqual(Siege.choices(run), ['medic', 'quartermaster'])
+  const paid = ['medic', 'quartermaster'].map(id => {
+    const next = structuredClone(run)
+    accept(next, { kind: 'skill', id }, { kind: 'start' })
+    Object.assign(next.game, { lives: 5, queue: [] })
+    play(next)
+    return [next.game.lives, next.game.gold - run.game.gold - Forces.rules('standard').waveBonus]
+  })
+  assert.deepEqual(paid, [[6, 0], [5, Forces.skills.quartermaster.gold]])
 })
 
 const fleet = run => Siege.engine(run.mode).fleet(run.game, run.game.wave)
@@ -467,7 +646,7 @@ test('the rift is announced before wave five and opens for the ships that use it
     const announced = Siege.rift(before(5, mode))
     assert.equal(announced.open, false)
     assert.ok(announced.y < 200 && announced.x > 402, 'on the top stretch')
-    for (const wave of [6, 7, 8, 9, 10]) {
+    for (const wave of [6, 7, 13]) {
       const run = before(wave, mode)
       run.game.lives = 1e5
       accept(run, { kind: 'start' })
@@ -484,7 +663,7 @@ test('the rift is announced before wave five and opens for the ships that use it
 test('a Blink that arrives through the rift flies the rest of the road', () => {
   const run = before(10)
   accept(run, { kind: 'start' })
-  run.game.queue = [{ type: 'blink', gap: 1, at: Forces.rift.at }]
+  run.game.queue = [{ type: 'blink', gap: 1, at: rift.at, lane: 0 }]
   const events = play(run)
   assert.deepEqual(events.filter(e => ['rift', 'warp', 'leak'].includes(e.kind)).map(e => e.kind), ['rift', 'leak'])
 })
@@ -564,7 +743,7 @@ test('destroying the Gunship or selling its target cancels the shot', () => {
 })
 
 test('Gunships pick the dearest squad, never two on one, and hold off before wave five', () => {
-  const { run, ship } = gunship('standard', [1, 2, 0])
+  const { run, ship } = gunship('standard', [1, 2, 0], 15)
   accept(run, train(0, branch))
   const twin = { ...ship }
   run.game.enemies.push(twin)
@@ -594,7 +773,8 @@ test('the nuke waits for the Captain, spares bosses and pays back only part of t
   assert.equal(Siege.canNuke(early), false)
   refuse(early, { kind: 'nuke' })
 
-  const run = before(10)
+  const run = before(30)
+  run.nukes = 1
   refuse(run, { kind: 'nuke' })
   accept(run, ...[0, 1, 2, 7].map(build), { kind: 'start' })
   until(run, r => r.game.enemies.some(e => e.type === 'titan') && r.game.enemies.length > 2)
@@ -609,7 +789,7 @@ test('the nuke waits for the Captain, spares bosses and pays back only part of t
   assert.ok(!pads.includes(7))
   const { gold, pops } = game, { merit } = run, { hp } = titan, queued = game.queue.length, ordinary = game.enemies.length - 1
   accept(run, { kind: 'nuke' })
-  assert.equal(run.nuked, true)
+  assert.equal(run.nukes, 0)
   assert.equal(Siege.canNuke(run), false)
   refuse(run, { kind: 'nuke' })
   assert.equal(game.enemies.length, ordinary + 1, 'the blast waits for the battle to resume')
@@ -618,6 +798,7 @@ test('the nuke waits for the Captain, spares bosses and pays back only part of t
   const events = Siege.step(run)
   const [blast] = events.filter(e => e.kind === 'nuke')
   assert.deepEqual(blast.pads, pads)
+  assert.equal(run.nuked, true)
   assert.equal(events.filter(e => e.kind === 'pop' && e.nuke && !e.merit).length, ordinary)
   assert.ok(events.every(e => e.type !== 'drone'))
   const { stats } = Siege.engine('standard')
@@ -633,6 +814,7 @@ test('the nuke waits for the Captain, spares bosses and pays back only part of t
 
 test('the refund and repairs shown before choosing are the ones paid', () => {
   const run = before(6)
+  run.nukes = 1
   accept(run, ...[0, 1, 2].map(build), { kind: 'start' })
   until(run, r => r.game.enemies.length > 0)
   const promised = Siege.refund(run), { gold } = run.game
@@ -653,6 +835,7 @@ test('the refund and repairs shown before choosing are the ones paid', () => {
 
 test('no squad can be sold between arming the nuke and the blast', () => {
   const run = before(6)
+  run.nukes = 1
   accept(run, ...[0, 1, 2].map(build), { kind: 'start' })
   until(run, r => r.game.enemies.length > 0)
   accept(run, { kind: 'pause' }, { kind: 'nuke' })
@@ -664,7 +847,8 @@ test('no squad can be sold between arming the nuke and the blast', () => {
 })
 
 test('a nuke leaves a wounded boss alive', () => {
-  const run = before(10)
+  const run = before(30)
+  run.nukes = 2
   accept(run, { kind: 'start' })
   until(run, r => r.game.enemies.length > 0)
   const boss = only(run, 'titan', 200, 135)
@@ -672,6 +856,7 @@ test('a nuke leaves a wounded boss alive', () => {
   accept(run, { kind: 'nuke' })
   Siege.step(run)
   assert.equal(boss.hp, 1)
+  assert.equal(run.nukes, 1)
 })
 
 test('two identical trained squads merge into one that hits 2.25 times as hard', () => {
@@ -686,7 +871,7 @@ test('two identical trained squads merge into one that hits 2.25 times as hard',
   accept(run, { kind: 'aim', pad: 2, id: 'last' }, merge)
   const double = stats(run.game.towers[2], run.game)
   assert.equal(run.game.towers[1], null)
-  assert.deepEqual([double.damage, double.interval, double.sell], [Math.round(single.damage * 2.25), single.interval, 165])
+  assert.deepEqual([double.damage, double.interval, double.sell], [Math.round(single.damage * 2.25), single.interval, Math.floor((units.infantry.cost + units.marksman.cost) * 1.5)])
   assert.equal(run.game.towers[2].target, 'last')
   assert.deepEqual(double.next, [])
   refuse(run, train(2, 'railgun'), merge)
@@ -697,17 +882,17 @@ test('two identical trained squads merge into one that hits 2.25 times as hard',
   refuse(run, merge)
 })
 
-test('a seed picks three contracts away from the bosses and the flyover', () => {
+test('a seed picks contracts away from the bosses and the flyover', () => {
   const campaigns = new Set()
   for (let seed = 0; seed < 40; seed++) {
-    const offers = Forces.waves.flatMap((_, i) => {
+    const offers = Forces.waves().slice(0, 10).flatMap((_, i) => {
       const run = Siege.create('standard', seed)
       run.game.wave = i
       const offer = Siege.contract(run)
       return offer ? [[i + 1, offer.name]] : []
     })
-    assert.equal(offers.length, 3)
-    assert.ok(offers.every(([wave]) => ![1, 5, 7, 10].includes(wave)))
+    assert.equal(offers.length, 2)
+    assert.ok(offers.every(([wave]) => ![1, 5, 7, 12].includes(wave)))
     campaigns.add(JSON.stringify(offers))
   }
   assert.ok(campaigns.size > 10)
@@ -735,8 +920,8 @@ test('an accepted contract adds its ships and pays one upgrade when the wave is 
   refuse(run, { kind: 'contract' })
   play(run)
   play(plain)
-  assert.deepEqual([run.contract, run.contracts, run.salvage], [false, 1, 1])
-  assert.deepEqual([plain.contracts, plain.salvage], [0, 0])
+  assert.deepEqual([run.contract, run.contracts, run.salvage - plain.salvage], [false, 1, 1])
+  assert.equal(plain.contracts, 0)
 })
 
 test('contract ships pay no credits', () => {
@@ -760,24 +945,179 @@ test('drones from a contract Carrier pay no credits either', () => {
   Object.assign(run.hero, { x: ship.x, y: ship.y })
   ship.hp = 1
   const events = until(run, r => !r.game.enemies.length)
-  assert.equal(events.filter(e => e.kind === 'pop' && e.type === 'drone').length, 2)
+  assert.equal(events.filter(e => e.kind === 'pop' && e.type === 'drone').length, 3)
   assert.equal(run.game.gold, gold)
 })
 
 test('each claim offers three new upgrades until the pool runs dry', () => {
   const run = before(8)
-  run.salvage = 7
+  const pool = Object.keys(Forces.salvage)
+  run.salvage = pool.length
   const claimed = []
   while (run.salvage) {
     const choices = Siege.salvageChoices(run)
-    assert.equal(choices.length, Math.min(3, 7 - claimed.length))
+    assert.equal(choices.length, Math.min(3, pool.length - claimed.length))
     assert.deepEqual(Siege.salvageChoices(run), choices)
     assert.ok(choices.every(id => !claimed.includes(id)))
     accept(run, { kind: 'tech', id: choices[0] })
     claimed.push(choices[0])
   }
-  assert.deepEqual(claimed.toSorted(), Object.keys(Forces.salvage).toSorted())
+  assert.deepEqual(claimed.toSorted(), pool.toSorted())
+  run.salvage = 1
   assert.deepEqual(Siege.salvageChoices(run), [])
+})
+
+test('waves three, six and nine each offer a draft from the same pool', () => {
+  const run = before(1)
+  const waiting = []
+  for (let wave = 1; wave <= 10; wave++) {
+    accept(run, { kind: 'start' })
+    run.game.queue.length = 0
+    run.ufo = null
+    play(run)
+    waiting.push(run.salvage)
+  }
+  assert.deepEqual(waiting, [0, 0, 1, 1, 1, 2, 2, 2, 3, 3])
+})
+
+test('a tower and a squad in the ring together fire faster', () => {
+  const run = before(2)
+  accept(run, { kind: 'build', pad: 0, id: 'dart' }, build(1))
+  assert.equal(Siege.combined(run), false, 'only one is in reach')
+  accept(run, { kind: 'build', pad: 2, id: 'cannon' }, { kind: 'sell', pad: 0 }, build(0))
+  at(run, 0)
+  const alone = Siege.kit(run).local
+  Object.assign(run.hero, { x: 184, y: 270 })
+  assert.equal(Siege.combined(run), true)
+  assert.ok(Math.abs(Siege.kit(run).local - alone - Forces.combined) < 1e-9)
+})
+
+test('all four towers and Infantry share a site, and towers level and evolve as they always have', () => {
+  const run = before(1)
+  const { towers, evolutions, upgrades } = Forces.rules('standard')
+  for (const [pad, id] of Object.keys(towers).entries()) {
+    const { gold } = run.game
+    accept(run, { kind: 'build', pad, id })
+    assert.equal(run.game.towers[pad].unit, undefined)
+    assert.equal(gold - run.game.gold, towers[id].cost)
+    refuse(run, { kind: 'build', pad, id }, { kind: 'evolve', pad, path: Object.keys(evolutions[id])[0] }, { kind: 'upgrade', pad, id })
+    accept(run, { kind: 'upgrade', pad }, { kind: 'upgrade', pad })
+    assert.deepEqual(Siege.elite(run, pad), { level: 4, cost: upgrades.evolveCost, open: false, wave: 12 })
+    refuse(run, { kind: 'upgrade', pad })
+  }
+  refuse(run, { kind: 'build', pad: 9, id: 'laser' }, { kind: 'build', pad: 9, id: 'gunner' }, { kind: 'build', pad: 9, id: 'toString' })
+  accept(run, build(9))
+  refuse(run, { kind: 'upgrade', pad: 9 }, { kind: 'evolve', pad: 9, path: 'rail' })
+
+  run.game.wave = 12
+  for (const [pad, id] of Object.keys(towers).entries()) {
+    const [path, other] = Object.keys(evolutions[id])
+    accept(run, { kind: 'evolve', pad, path })
+    refuse(run, { kind: 'evolve', pad, path: other }, { kind: 'upgrade', pad })
+    assert.deepEqual(Siege.elite(run, pad), { level: 5, cost: upgrades.masterCost, open: false, wave: 20 })
+  }
+  run.game.wave = 20
+  accept(run, { kind: 'upgrade', pad: 0 })
+  assert.deepEqual([run.game.towers[0].level, run.game.towers[0].path, Siege.elite(run, 0)], [5, 'volley', null])
+
+  run.game.tech = ['alloy']
+  const cheap = Siege.elite(run, 1).cost
+  assert.equal(cheap, Math.round(upgrades.masterCost * .8))
+  run.game.gold = cheap - 1
+  refuse(run, { kind: 'upgrade', pad: 1 })
+  run.game.gold++
+  const { spent } = run
+  accept(run, { kind: 'upgrade', pad: 1 })
+  assert.deepEqual([run.game.gold, run.spent - spent], [0, cheap])
+})
+
+test('the hero rallies towers, Gunships pin them, and only squads merge', () => {
+  const run = before(5)
+  accept(run, { kind: 'build', pad: 2, id: 'dart' }, { kind: 'build', pad: 1, id: 'dart' }, { kind: 'upgrade', pad: 2 }, { kind: 'upgrade', pad: 1 })
+  assert.deepEqual(Siege.partners(run, 2), [])
+  at(run, 2)
+  assert.ok(Siege.rallied(run).includes(2))
+
+  const { run: pinned } = gunship('standard', [2])
+  pinned.game.towers[2] = { type: 'cannon', level: 2, cooldown: 0 }
+  watch(pinned, [], 100)
+  assert.ok(pinned.game.towers[2].pin > 0)
+})
+
+test('a large wing pins only as many sites as its stage of the campaign allows', () => {
+  for (const [wave, most] of [[9, 1], [15, 2], [25, 3]]) {
+    const { run, ship } = gunship('standard', [0, 1, 2, 3], wave)
+    run.game.enemies.push(...Array.from({ length: 9 }, (_, i) => ({ ...ship, y: ship.y - 60 + i * 12 })))
+    let peak = 0
+    for (let i = 0; i < 200; i++) {
+      Siege.step(run)
+      const held = run.game.towers.filter(tower => tower?.pin > 0).length + new Set(run.game.enemies.flatMap(({ aim }) => aim ? [aim.pad] : [])).size
+      peak = Math.max(peak, held)
+    }
+    assert.equal(peak, most, 'wave ' + wave)
+  }
+})
+
+test('the orbital strike and the barrage charge and fire apart', () => {
+  const run = before(6)
+  promote(run, 3)
+  accept(run, ...everywhere.map(build), { kind: 'start' })
+  until(run, r => r.game.pops > 0)
+  const { pops } = run.game
+  assert.deepEqual([run.game.charge, run.charge], [pops, pops])
+  run.game.charge = run.game.weapon.charge
+  until(run, r => r.game.enemies[0]?.distanceAlongPath > 100)
+  assert.equal(Siege.canStrike(run), true)
+  const [{ x, y }] = run.game.enemies
+  refuse(run, { kind: 'strike' }, { kind: 'strike', x: -5, y }, { kind: 'strike', x: '5', y }, { kind: 'strike', x: 880, y: 560 })
+  accept(run, { kind: 'pause' }, { kind: 'strike', x, y })
+  assert.equal(Siege.canStrike(run), false)
+  assert.deepEqual(Siege.step(run), [])
+  accept(run, { kind: 'pause' })
+  run.charge = 5
+  const [blast] = Siege.step(run)
+  assert.deepEqual([blast.kind, blast.x, blast.y, blast.radius], ['strike', x, y, 125])
+  assert.ok(run.game.charge < 12)
+  assert.ok(run.charge >= 5, 'the strike never spends the barrage')
+  assert.equal(run.game.strikes, 1)
+
+  run.charge = run.weapon.charge
+  run.game.charge = 7
+  at(run, 0)
+  until(run, Siege.canBarrage)
+  const { charge } = run.game
+  accept(run, { kind: 'barrage' })
+  const events = Siege.step(run)
+  assert.equal(events[0].kind, 'barrage')
+  assert.ok(run.game.charge >= charge && run.charge < run.weapon.charge)
+  assert.equal(run.game.strikes, 1, 'a barrage is not an orbital strike')
+})
+
+test('a swarm launches tighter and pays only a clean wave with a big blast', () => {
+  const [calm, swarm] = [false, true].map(swarm => {
+    const run = before(2)
+    accept(run, { kind: 'start', swarm })
+    return run
+  })
+  assert.equal(swarm.game.swarm, true)
+  for (const run of [calm, swarm]) for (let i = 0; i < 120; i++) Siege.step(run)
+  assert.ok(swarm.game.launched > calm.game.launched)
+  refuse(before(1), { kind: 'start', swarm: 'yes' })
+  const { gold } = swarm.game
+  Object.assign(swarm.game, { waveBest: 5, queue: [], enemies: [] })
+  play(swarm)
+  assert.equal(swarm.game.gold - gold, RULES.swarm.bonus + RULES.waveBonus)
+  assert.equal(swarm.game.swarms, 1)
+})
+
+test('each map keeps its three goals', () => {
+  for (const map of maps) {
+    const run = Siege.create('standard', 1, map)
+    const { type, count } = RULES.sectors[map].goal
+    assert.deepEqual(Siege.goals(run).map(({ id, done }) => [id, done]), [['clear', false], ['shields', true], [type, false]])
+    Object.assign(run.game, { phase: 'won', wave: 30, swarms: count, bestShot: count, strikes: count })
+    assert.ok(Siege.goals(run).every(({ done }) => done))
+  }
 })
 
 test('medals stay open until the win and close when the run breaks them', () => {
@@ -785,15 +1125,17 @@ test('medals stay open until the win and close when the run breaks them', () => 
   const states = () => Object.fromEntries(Siege.medals(run).map(({ id, state }) => [id, state]))
   assert.deepEqual(states(), { flawless: 'open', first: 'open', lean: 'open', book: 'open', volunteer: 'open' })
   assert.ok(Siege.medals(run).every(({ name, text }) => name && text))
-  Object.assign(run.game, { phase: 'won', wave: 10 })
-  Object.assign(run, { contracts: 3, spent: Forces.medals.lean.spend })
+  Object.assign(run.game, { phase: 'won', wave: 30 })
+  Object.assign(run, { contracts: 4, spent: Forces.medals.lean.spend })
   assert.deepEqual([...new Set(Object.values(states()))], ['earned'])
   run.game.totalDamage = 1
-  Object.assign(run, { retries: 1, spent: run.spent + 1, nuked: true, contracts: 2 })
+  Object.assign(run, { retries: 1, spent: run.spent + 1, nuked: true, contracts: 3 })
   assert.deepEqual([...new Set(Object.values(states()))], ['lost'])
   const passed = contracted()
   assert.equal(Siege.medals(passed).at(-1).state, 'open')
-  passed.game.wave++
+  passed.game.wave = 11
+  assert.equal(Siege.medals(passed).at(-1).state, 'open', 'two may be missed')
+  passed.game.wave = 24
   assert.equal(Siege.medals(passed).at(-1).state, 'lost')
 })
 
@@ -844,6 +1186,7 @@ test('a squad built on a sold site starts its own tally', () => {
 
 test('a barrage that clears the field first leaves the nuke in hand', () => {
   const run = before(10)
+  run.nukes = 1
   promote(run, 6)
   accept(run, { kind: 'start' })
   until(run, r => r.game.enemies[0]?.distanceAlongPath > 100)
@@ -853,10 +1196,10 @@ test('a barrage that clears the field first leaves the nuke in hand', () => {
   run.game.delay = 5
   Object.assign(run.hero, { x, y })
   ship.hp = 1
-  run.game.charge = 99
+  run.charge = 99
   accept(run, { kind: 'pause' }, { kind: 'barrage' }, { kind: 'nuke' }, { kind: 'pause' })
   assert.ok(!Siege.step(run).some(e => e.kind === 'nuke'))
-  assert.deepEqual([run.nuked, run.nuking], [false, false])
+  assert.deepEqual([run.nukes, run.nuked, run.nuking], [1, false, false])
 })
 
 test('Resonance keeps slowed Blinks on the road', () => {
@@ -873,27 +1216,16 @@ test('Resonance keeps slowed Blinks on the road', () => {
   }
 })
 
-test('Overcharge makes every barrage cheaper and changes no other weapon number', () => {
-  const run = before(8)
-  promote(run, 3)
-  const { strike, ...plain } = Siege.kit(run)
-  run.game.tech = ['drive']
-  const { strike: quick, ...charged } = Siege.kit(run)
-  assert.deepEqual(charged, plain)
-  assert.deepEqual(quick, { ...strike, charge: strike.charge - 3 })
-  run.rank = 0
-  assert.equal(Siege.kit(run).strike, null)
-})
-
 test('late contracts say how many ships use the rift, and those ships do', () => {
-  const words = ['no', 'one', 'two', 'three', 'four']
-  for (const { text, ships } of [...Forces.contracts.early, ...Forces.contracts.late]) {
+  const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six']
+  for (const { text, ships } of Object.values(Forces.contracts).flatMap(pools => Object.values(pools).flat())) {
     const through = ships.filter(group => group.at).reduce((sum, { count }) => sum + count, 0)
-    if (through) assert.match(text, new RegExp(words[through] + ' .*through the rift'))
+    if (through === ships.reduce((sum, { count }) => sum + count, 0)) assert.match(text, /all nine through the rift/)
+    else if (through) assert.match(text, new RegExp(words[through] + ' .*through the rift'))
     else assert.doesNotMatch(text, /rift/)
   }
-  const run = before(9)
-  while (!Siege.contract(run)) run.seed++
+  const run = before(19)
+  while (!Siege.contract(run)?.ships.some(ship => ship.at)) run.seed++
   accept(run, { kind: 'contract' }, { kind: 'start' })
-  assert.ok(run.game.queue.some(ship => ship.unpaid && ship.at === Forces.rift.at))
+  assert.ok(run.game.queue.some(ship => ship.unpaid && ship.at === rift.at))
 })

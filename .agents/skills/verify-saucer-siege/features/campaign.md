@@ -1,14 +1,15 @@
-# Campaign and endless play
+# Campaign
 
-These drives use the original fleet and economy. `campaign` takes several minutes at 3×.
+`campaign` plays at up to 3× on a 390×844 touch screen, at the test origin or live game, in about six minutes.
 
-- **Save and undo.** `checkpoint` undoes a sale, upgrade and build, and reloads Spore Hollow mid-wave and after clearing it. Inspect `can-undo.png`, `restored-plan.png` and `saved.png` for reachable controls, preserved purchases and the wave 2 save message. After wave 3, the deferred tech button must leave site 3 reachable in `deferred.png`.
-- **Choose tech.** `research` checks three cards in five window sizes, decides later, reopens, presses 3 and reloads. Look for Power cells in `loadout.png` and the eight-kill charge in `battery.png`.
-- **Lose and retry.** `campaign` leaves one Pulse at site 2 until the base falls. Check `loss.png`, the restored balance and shields in `retry.png`, then a fresh start from Pause.
-- **Defend Vega Rift.** `campaign` buys and upgrades seven towers with earned credits and chooses Frost shells, Shatter and Overdrive. Wave 30 ends in Sector secured. Inspect:
-  - The Mothership health meter in `boss-12.png`, and rewards in `unlocked-12.png` and `unlocked-20.png`.
-  - Both paths in `paths-cannon-2.png` and incoming foes in `scout-30.png`.
-  - The second free strike in `barrier-30-2.png`, and boosted towers after each Titan barrier in `overdrive-30-1.png` and `overdrive-30-2.png`.
-- **Keep playing.** `campaign` enters endless mode with shields intact and plays wave 31. Check 32/∞ in `endless.png`, and that the stars and 31 cleared waves survive a refresh in `record.png`.
+- **Plan and recover.** On the bare address it builds Infantry at site 3, taps the footprint and checks that the squad stays in the ring (`footprint.png`). It aims at the weakest ship, undoes and repeats Demolition training, then pauses wave 1 and queues a hero move. The buttons must fit in `queued-move-320.png`, `queued-move-568.png` and `queued-move-390.png`. Reloading restores the squad, aim and credits from launch and drops the queued move.
+- **Play waves 1 to 5.** It buys towers and squads from earned credits, takes the wave 3 upgrade and hero orders, and beats the Captain (`siege-boss-5.png`, `reward-5.png`).
+- **Use every order.** From a saved wave 7 it merges two Marksman squads (`platoon.png`), sends fire at the research ship, frees a pinned defender (`pinned.png`), readies the nuke, cancels, then confirms (`nuke-confirm.png`), rebuilds and clears a contract for its upgrade (`contract-reward.png`).
+- **Beat the great bosses.** Saved games open at waves 12, 20 and 30. Check the health bars in `siege-boss-12.png`, `siege-boss-20.png` and `siege-boss-30.png`, the rewards after the first two, and `evolved-tower.png` and `level-4-squad.png`.
+- **Win.** `siege-victory.png` shows the medals. The victory survives a reload, and Keep going plays wave 31.
+- **Change maps.** The map screen (`maps-before-bloom.png`) leads to a first wave on Spore Hollow and Ember Divide, and Vega Rift is still at wave 32 afterward.
+- **Lose and go back.** `retreat` defends with a single squad until the base falls, then returns to an earlier wave (`way-back.png`). It checks the shields and credits, reloads, and checks that the shared link stays short and the map and controls hold still when a wave starts.
+- **Play offline.** [`offline`](offline.md) scores a kill in Veteran from the saved file with no web requests.
+- **Speak a note.** `voice` opens Tell the makers at 390 and 320 px wide with a stand-in for the browser's speech recognition. It checks the button size, the spoken words in the message, the game shortcuts, closing while listening and a refused microphone. Inspect `voice-idle-*.png`, `voice-listening-*.png` and `voice-refused-*.png`. Real speech needs a real phone.
 
-Storage under `file://` varies by browser, so check reloads on the test origin or live game. Price or enemy timing changes can change this strategy's result. A simulated win doesn't prove the victory dialog works.
+The share sheet and a full Veteran run are untested. The saved games in `BEFORE` come from a simulated campaign (`node lab/siege-sim.cjs` shows which plans win). If a balance change makes one lose, take a new state from a current win instead of raising its credits. Each `wave-over` row in `actions.jsonl` records shields and credits.

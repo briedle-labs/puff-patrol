@@ -7,7 +7,7 @@ const LabArsenal = (() => {
   const search = node ? require('./search.js') : LabSearch
   const dt = 1 / 60
   const slice = 60
-  const sides = { classic: 'Classic', experimental: 'Experimental' }
+  const sides = { classic: 'Tower', experimental: 'Squad' }
 
   function promotions(id, before = [], paid = 0) {
     const { name, cost, type, level, next } = forces.units[id]

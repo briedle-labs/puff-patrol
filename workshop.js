@@ -17,6 +17,8 @@ function openGame(fresh = false) {
 
 function switchGame(hash, fresh = false, kit) {
   const url = new URL(location.href)
+  // Leaving a challenge returns to the campaign, which also carries on games from before there was a hero.
+  if (!hash && !document.documentElement.dataset.campaign && url.searchParams.get('campaign') !== 'classic') return location.assign(url.pathname)
   url.hash = hash
   // The bare address opens the hero campaign, so a reload needs to know this game was the one on screen.
   if (!hash) url.searchParams.set('campaign','classic')
@@ -34,7 +36,7 @@ function changeGame(fresh = false,kit) {
   if (saved) toast('Defense restored · Wave ' + (state.wave+1))
   else toast((Remix.read(location.hash) ? 'Remix · ' : '') + Game.sector(state).name)
 }
-if (!experimentalMode) window.addEventListener('hashchange', () => changeGame())
+if (!siegeMode) window.addEventListener('hashchange', () => changeGame())
 
 function sourceLesson(settings) {
   const prompt = 'Add a tech upgrade that makes Pulse shots freeze aliens. Let me change the freeze duration in RULES.'
@@ -43,7 +45,7 @@ function sourceLesson(settings) {
   popup('Edit the game',
     '<p>Open ' + file + ' in a text editor. Find <b>const RULES</b>. Replace the starting credits line with</p>' +
     '<pre>gold: ' + next + ',</pre>' +
-    '<p>Save, then refresh Classic in your local copy. You’ll start with ' + next + ' credits.</p>' +
+    '<p>Save, then refresh your local copy. You’ll start with ' + next + ' credits.</p>' +
     '<p>Or open the file or extracted source folder in Codex or Claude Code. Try this prompt.</p>' +
     '<blockquote>“' + prompt + '”</blockquote>',
     [['Back to editor', () => workshop(settings)], ['Try the Cannon lab',Invite.lab(settings.radius)],

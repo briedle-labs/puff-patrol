@@ -5,7 +5,7 @@ The first download needs a web origin.
 `offline`:
 
 - **Save both copies.** The main button and Make it yours must give identical files named Saucer Siege.html. The source link under Edit the code is checked too.
-- **Play offline.** With networking off, the saved HTML scores a kill in [Veteran](experimental.md), returns to Classic, buys a Cannon and reaches wave 2. Check `offline-veteran.png` and `offline-wave.png`.
+- **Play offline.** With networking off, the saved HTML scores a kill in [Veteran](campaign.md), opens the tower game, buys a Cannon and reaches wave 2. Check `offline-veteran.png` and `offline-wave.png`.
 - **Edit the copy.** It sets starting gold to 500 and buys all four towers. Check 160 credits in `edited.png` and an empty list of offline web requests.
 
 `workshop`:
@@ -22,6 +22,6 @@ The first download needs a web origin.
 
 No drive writes to the clipboard, sends an invitation or commits anything.
 
-A plain copy opens like the bare address. A remix always opens Classic, where its settings apply. The downloaded file omits the main Download button. Save another copy from Make it yours. Shared URLs carry only the four settings and an optional Cannon blast radius.
+A plain copy opens like the bare address. A remix always opens the tower game, where its settings apply. The downloaded file omits the main Download button. Save another copy from Make it yours. Shared URLs carry only the four settings and an optional Cannon blast radius.
 
 Chrome and Chromium use browser offline mode. Playwright WebKit rejects even local files in that mode, so its drive aborts every HTTP and HTTPS request instead. All engines fail if the game attempts a web request.

@@ -15,7 +15,7 @@ Anyone can play and try a local edit. A link to the game cannot give someone Wri
 1. Open the [Cannon lab](https://briedle-labs.github.io/saucer-siege/build.html). Change the blast radius and press **Fire Cannon**. Try to hit all 12 ships.
 2. Select **GitHub in a browser**. [Open the editor](https://github.com/briedle-labs/saucer-siege/edit/main/presets.js), find **Big bang** and replace just the number after `radius` with yours. If that number has changed since you started, check with your teammate first.
 3. Choose **Commit changes**. Check the one-line edit, write a short message and commit directly to `main`. If GitHub only offers a fork, check which account accepted the invitation.
-4. After [Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) finishes, reload [Classic](https://briedle-labs.github.io/saucer-siege/?campaign=classic) and choose **Make it yours → Big bang**. On a phone, use **Remix**. You should see the new radius. The normal campaign keeps its original Cannon.
+4. After [Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) finishes, open [Make it yours](https://briedle-labs.github.io/saucer-siege/?campaign=classic#make) and choose **Big bang**. You should see the new radius. The normal campaign keeps its original Cannon.
 
 ## First push with Claude Code or Codex
 
@@ -27,7 +27,7 @@ For Claude Desktop, choose **Code** and [open the project folder](https://code.c
 
 ## Try an edit without Git
 
-[Download the source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip) and extract it. Open [index.html](index.html) in your browser. Choose **Play Classic** in the menu. Edit [presets.js](presets.js), save, refresh and try **Make it yours → Big bang**.
+[Download the source ZIP](https://github.com/briedle-labs/saucer-siege/archive/refs/heads/main.zip) and extract it. Open [index.html](index.html) in your browser. Choose **More to play → Make it yours** in the menu. Edit [presets.js](presets.js), save, refresh and try **Big bang**.
 
 To publish a radius change, use the [GitHub editor](#first-push-in-a-browser). For other edits, follow the clone steps below. Apply just your changes to the latest version and test them again. A ZIP has no Git history.
 

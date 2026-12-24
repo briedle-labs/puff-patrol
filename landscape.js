@@ -205,7 +205,7 @@ function reactor(c,x,y) {
   c.restore()
 }
 
-// Vega Rift laid out for each way of holding it. Only the wide one is shared with Classic and the Lab.
+// Vega Rift laid out for each way of holding it. The tower game and the Lab share the wide one.
 const vegaWide = {
   planet: [112,14], haze: [690,5],
   island: ({ x,w }) => {
@@ -292,20 +292,29 @@ function gate(c,x,y,angle = 0) {
   c.restore()
 }
 
-// Vega Rift on any canvas around the map. `area` is the part to paint in map units, which may reach past the map's edges.
-function vegaGround({ upright, area, paths }, scale) {
-  const plan = upright ? vegaUpright : vegaWide
-  const [[x,y]] = paths[0]
+// The painter for each map, then its wide and upright campaign layouts.
+const terrains = {
+  vega: () => [vegaTerrain,vegaWide,vegaUpright],
+  bloom: () => [bloomTerrain,bloomField,bloomUpright],
+  ember: () => [emberTerrain,emberField,emberUpright]
+}
+
+// A map on any canvas around it. `area` is the part to paint in map units, which may reach past the map's edges.
+function campaignGround(key, { upright, area, paths }, scale) {
+  const [terrain,wide,tall] = terrains[key]()
+  const plan = upright ? tall : wide
   const spare = upright ? -area.y : -area.x
-  // The gate moves back to where ships appear when there is ground behind it to stand on.
+  // The gates move back to where ships appear when there is ground behind them to stand on.
   const step = 30-Math.min(30,spare)
   return surface(area.w+.01,area.h+.01,c => {
     c.translate(-area.x,-area.y)
-    vegaTerrain(c,plan,area)
-    track(c,paths,'vega',spare+40)
-    for (const args of plan.crystals) crystals(c,...args)
-    if (upright) gate(c,x,y+step,Math.PI/2)
-    else gate(c,x+step,y)
+    terrain(c,plan,area)
+    track(c,paths,key,spare+40)
+    for (const args of plan.crystals || []) crystals(c,...args)
+    for (const [[x,y]] of paths) {
+      if (upright) gate(c,x,y+step,Math.PI/2)
+      else gate(c,x+step,y)
+    }
     reactor(c,...paths[0].at(-1))
   },scale,false)
 }
@@ -326,7 +335,7 @@ function renderLandscape(key, scale) {
 }
 
 function landscape(key = 'vega', scale = 2, ground) {
-  if (ground) return vegaGround(ground,scale)
+  if (ground) return campaignGround(key,ground,scale)
   if (scale === 2) return renderLandscape(key,scale)
   let master = thumbCache.get(key)
   if (!master) {

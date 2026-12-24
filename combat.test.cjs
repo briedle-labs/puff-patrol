@@ -374,6 +374,7 @@ test('mid-wave tech grant updates cached shots in place and preserves phase, coo
 
   campaign.salvage = 1
   assert.ok(Siege.order(campaign, { kind: 'pause' }))
+  while (!Siege.salvageChoices(campaign).includes('scope')) campaign.seed++
   assert.ok(Siege.order(campaign, { kind: 'tech', id: 'scope' }))
   assert.equal(campaign.game.phase, 'running')
   assert.equal(campaign.paused, true)

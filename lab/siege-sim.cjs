@@ -1,96 +1,127 @@
-// Plays scripted commanders through whole Experimental campaigns and prints a table for each question.
-//   node lab/siege-sim.cjs                          every section
-//   node lab/siege-sim.cjs --only campaigns,waves   choose sections: campaigns, waves, behind, upgrades, contracts, signing, nuke,
-//                                                 ranking, choices
-//   node lab/siege-sim.cjs --root ../base           play another checkout with this one's commanders
+// Plays scripted commanders through whole campaigns and prints a table for each question.
+//   node lab/siege-sim.cjs                          every section, about a minute
+//   node lab/siege-sim.cjs --seeds 12               more tries in every section, for final numbers
+//   node lab/siege-sim.cjs --only campaigns,losses  choose sections: campaigns, losses, waves, opening, lines, upgrades, skills, spending
+//   node lab/siege-sim.cjs --maps ember --modes veteran
 const os = require('node:os')
 const path = require('node:path')
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads')
-
-const reaction = 1.25
-const road = 1716
-const post = [540, 300]
 
 const build = pad => ({ kind: 'build', pad })
 const train = (pad, ...ids) => ids.map(id => ({ kind: 'upgrade', pad, id }))
 const squad = (pad, ...ids) => [build(pad), ...train(pad, ...ids)]
 const merge = (pad, from) => ({ kind: 'merge', pad, from })
 
-const openings = {
-  mortar: [...squad(2, 'demolition'), ...squad(1, 'science'), ...squad(0, 'gunner')],
-  rail: [...squad(2, 'marksman'), ...squad(1, 'gunner'), ...squad(0, 'science')]
+const weapons = { gunner: ['nest', 'minigun'], demolition: ['mortar', 'rocket'], marksman: ['sniper', 'railgun'], chemical: ['flame', 'acid'], science: ['cryo', 'tesla'] }
+const branches = Object.keys(weapons)
+const branchOf = weapon => branches.find(branch => weapons[branch].includes(weapon))
+const paths = { dart: ['volley', 'rail'], cannon: ['quake', 'siege'], frost: ['glacier', 'prism'], storm: ['arc', 'surge'] }
+const towerOf = path => Object.keys(paths).find(type => paths[type].includes(path))
+
+// The order a sensible player fills each map: the first bends, then cover behind the rift, then the rest.
+// Ember Divide takes its two roads in turn.
+const sites = {
+  vega: [2, 1, 0, 5, 8, 6, 7, 3, 9, 4],
+  bloom: [3, 1, 7, 5, 8, 6, 0, 9, 4, 2],
+  ember: [1, 2, 5, 3, 4, 6, 7, 8, 9, 0]
 }
 
-const formations = {
-  'Mortar front': [...openings.mortar, build(5), ...train(2, 'mortar'), ...train(1, 'tesla'), ...train(0, 'minigun'),
-    ...train(5, 'marksman', 'sniper'), ...squad(3, 'demolition', 'mortar')],
-  'Mortar + rear': [...openings.mortar, ...squad(5, 'marksman'), ...squad(8, 'gunner'), ...train(2, 'mortar'), ...train(1, 'tesla'),
-    ...squad(6, 'demolition'), ...train(5, 'railgun'), ...train(8, 'nest'), ...train(6, 'mortar'), ...squad(7, 'marksman', 'railgun')],
-  'Railgun front': [...openings.rail, build(5), ...train(2, 'railgun'), ...train(1, 'nest'), ...train(0, 'cryo'),
-    ...train(5, 'demolition', 'rocket'), ...squad(3, 'marksman', 'railgun')],
-  'Railgun + rear': [...openings.rail, ...squad(5, 'demolition'), ...squad(8, 'gunner'), ...train(2, 'railgun'), ...train(5, 'rocket'),
-    ...squad(6, 'science'), ...train(1, 'nest'), ...train(8, 'minigun'), ...train(6, 'tesla'), ...squad(7, 'marksman', 'railgun')],
-  'All gunners': [build(0), build(1), ...train(0, 'gunner'), ...train(1, 'gunner'), ...squad(2, 'gunner'), ...squad(5, 'gunner'),
-    ...squad(8, 'gunner'), ...train(2, 'minigun'), ...train(5, 'nest'), ...train(1, 'nest'), ...train(8, 'minigun'), ...train(0, 'minigun'),
-    ...squad(6, 'gunner', 'nest')],
-  'Cheap and wide': [build(0), build(1), build(2), ...train(2, 'demolition'), ...train(1, 'science'), ...train(0, 'gunner'),
-    ...squad(5, 'marksman'), ...squad(3, 'gunner'), ...squad(8, 'gunner'), ...squad(6, 'demolition'), ...squad(4, 'demolition'),
-    ...squad(7, 'marksman'), ...squad(9, 'chemical'), ...train(2, 'mortar'), ...train(5, 'railgun'), ...train(0, 'minigun')],
-  Chemical: [...squad(2, 'chemical'), ...squad(1, 'gunner'), ...squad(0, 'chemical'), ...squad(5, 'chemical'), ...squad(8, 'gunner'),
-    ...train(2, 'acid'), ...train(5, 'flame'), ...squad(6, 'chemical'), ...train(1, 'minigun'), ...train(8, 'minigun'), ...train(6, 'flame'),
-    ...train(0, 'flame')],
-  Frost: [...squad(2, 'demolition'), ...squad(1, 'science'), ...squad(0, 'marksman'), ...squad(5, 'science'), ...train(1, 'cryo'),
-    ...squad(8, 'gunner'), ...train(5, 'cryo'), ...train(2, 'rocket'), ...train(8, 'minigun'), ...squad(6, 'science', 'cryo'), ...train(0, 'railgun')],
-  Bends: [...squad(2, 'demolition'), ...squad(1, 'gunner'), ...squad(5, 'science'), build(6), ...train(5, 'tesla'), ...train(2, 'rocket'),
-    ...train(6, 'demolition', 'mortar'), ...squad(8, 'marksman', 'railgun'), ...train(1, 'minigun')]
-}
-
-// What a first-time player builds: a squad at each glowing site, one of most kinds, weapons once they open.
-const firstPlans = {
-  'First plan': [...squad(2, 'gunner'), ...squad(0, 'demolition'), ...squad(1, 'science'), ...squad(5, 'marksman'), ...squad(8, 'gunner'),
-    ...train(0, 'mortar'), ...train(5, 'railgun'), ...squad(6, 'demolition'), ...train(2, 'minigun'), ...train(8, 'nest'), ...train(6, 'rocket'),
-    ...train(1, 'tesla')],
-  'First plan, late rear': [...squad(2, 'demolition'), ...squad(0, 'gunner'), ...squad(1, 'marksman'), ...squad(3, 'gunner'),
-    ...train(2, 'mortar'), ...squad(5, 'science'), ...squad(8, 'marksman'), ...train(1, 'sniper'), ...squad(6, 'gunner'), ...train(5, 'cryo'),
-    ...train(8, 'railgun'), ...train(0, 'minigun')]
-}
-
+// Ten squads or towers in the order they are bought, named by what they end up as, and what to do with credits
+// once twelve waves are cleared: fill every site first (wide), raise the front first (tall), or take turns (even).
 const armies = {
-  ...firstPlans,
-  ...formations,
-  Platoons: [...squad(2, 'marksman'), ...squad(1, 'marksman'), ...squad(0, 'gunner'), merge(2, 1),
-  ...squad(1, 'science'), ...squad(5, 'demolition'), ...squad(6, 'demolition'), merge(5, 6), ...train(1, 'tesla'), ...squad(8, 'gunner'),
-  ...train(0, 'minigun'), ...train(8, 'nest'), ...squad(6, 'demolition', 'mortar')]
+  'Mixed arms': ['even', 'quake tesla volley railgun glacier rocket nest surge acid minigun'],
+  Vanguard: ['tall', 'minigun arc quake cryo rail mortar volley sniper surge flame'],
+  Skirmish: ['wide', 'mortar volley prism minigun siege tesla railgun arc nest quake'],
+  Workshop: ['even', 'acid quake arc rocket volley cryo surge railgun siege minigun'],
+  Towers: ['even', 'quake volley arc glacier rail quake surge siege prism volley'],
+  'Heavy towers': ['tall', 'siege arc volley prism quake surge rail volley arc quake'],
+  Squads: ['even', 'mortar tesla minigun railgun nest rocket cryo sniper acid flame'],
+  'Fire teams': ['wide', 'rocket mortar cryo minigun acid railgun flame nest tesla mortar']
+}
+const kinds = { mixed: ['Mixed arms', 'Vanguard', 'Skirmish', 'Workshop'], towers: ['Towers', 'Heavy towers'], squads: ['Squads', 'Fire teams'] }
+
+function plan(map, [policy, list]) {
+  const kit = (typeof list === 'string' ? list.split(' ') : list).map((end, i) => {
+    const pad = sites[map][i], type = towerOf(end)
+    return type
+      ? { recruit: [{ kind: 'build', pad, id: type }, { kind: 'upgrade', pad, level: 2 }], arm: [{ kind: 'upgrade', pad, level: 3 }],
+        four: { kind: 'evolve', pad, path: end, level: 4 }, five: { kind: 'upgrade', pad, level: 5 } }
+      : { recruit: squad(pad, branchOf(end)), arm: train(pad, end), four: { kind: 'upgrade', pad, id: end, level: 4 }, five: { kind: 'upgrade', pad, id: end, level: 5 } }
+  })
+  const recruit = i => kit[i].recruit, arm = i => kit[i].arm
+  const opening = [recruit(0)[0], recruit(1)[0], recruit(0)[1], recruit(1)[1], recruit(2), recruit(3), arm(0), arm(1), recruit(4), arm(2), arm(3), recruit(5), arm(4), arm(5)].flat()
+  const fill = [6, 7, 8, 9].flatMap(i => [...recruit(i), ...arm(i)])
+  const four = kit.map(({ four }) => four), five = kit.map(({ five }) => five)
+  const late = {
+    wide: [...fill, ...four, ...five],
+    tall: [...five.slice(0, 2).flatMap((step, i) => [four[i], step]), ...four.slice(2, 4), ...fill.slice(0, 6), ...five.slice(2, 4), ...four.slice(4, 6), ...fill.slice(6), ...four.slice(6), ...five.slice(4)],
+    even: [...[0, 1, 2, 3].flatMap(i => [...fill.slice(i * 3, i * 3 + 3), four[i]]), ...five.slice(0, 2), ...four.slice(4), ...five.slice(2)]
+  }
+  return [...opening, ...late[policy]]
 }
 
 function load(root = path.join(__dirname, '..')) {
   return { Siege: require(path.join(root, 'siege.js')), Forces: require(path.join(root, 'forces.js')) }
 }
 
+function chance(seed) {
+  let t = seed >>> 0
+  return () => {
+    t = t + 0x6D2B79F5 | 0
+    let r = Math.imul(t ^ t >>> 15, t | 1)
+    r ^= r + Math.imul(r ^ r >>> 7, r | 61)
+    return ((r ^ r >>> 14) >>> 0) / 2 ** 32
+  }
+}
+
 function commander({ Siege, Forces }, options) {
   const {
-    mode = 'standard', seed = 1, plan = [], hero = 'parked', barrage = false, live = hero === 'moves', ufo = false,
-    skills = ['signals', 'point'], tech = Object.keys(Forces.salvage), contracts = false, nuke = false, nukeAt = null, waves = 10, delay = reaction
+    mode = 'standard', map = 'vega', seed = 1, army = armies['Mixed arms'], hero = 'parked', barrage = false, strike = barrage, ufo = false,
+    skills = null, tech = null, ban = null, contracts = false, nuke = false, waves = 30, delay = 1.5, tries = 3
   } = options
-  const run = options.run || Siege.create(mode, seed)
+  let run = options.run || Siege.create(mode, seed, map)
   const engine = Siege.engine(mode)
   const { enemies } = Forces.rules(mode)
   const { pads } = engine.sector(run.game)
+  const shopping = options.plan ? [...options.plan] : plan(map, army)
   const spots = []
   for (let x = 60; x <= 860; x += 40) for (let y = 90; y <= 530; y += 40) spots.push([x, y])
-  const shopping = [...plan]
-  const report = []
-  const offers = []
-  const due = []
+  const report = [], falls = []
+  let due = [], random = chance(seed)
 
-  // People act a moment after they see a reason to.
-  const later = (kind, act) => { if (!due.some(d => d.kind === kind)) due.push({ kind, at: run.frame + delay * 60, act }) }
+  // People act a moment after they see a reason to, and never twice after the same moment.
+  const later = (kind, act) => { if (!due.some(d => d.kind === kind)) due.push({ kind, at: run.frame + delay * (.6 + random() * .8) * 60, act }) }
+  const pick = list => list[Math.floor(random() * list.length)]
+
+  // A step is done once the site holds the weapon at that level. The first open step that is not done comes next.
+  function wanted({ kind, pad, id, level = 3 }) {
+    const tower = run.game.towers[pad]
+    if (kind === 'merge') return true
+    if (kind === 'build') return !tower
+    if (!tower || tower.platoon) return false
+    if (!tower.unit) return !id && tower.level < level
+    if (tower.unit === id) return tower.level > 2 && tower.level < level
+    return !!id && Forces.units[tower.unit].next.includes(id)
+  }
+
+  // Closed for now, or waiting on an earlier step for the same site.
+  function shut({ kind, pad, id, level }) {
+    const tower = run.game.towers[pad]
+    if (kind === 'build' || !tower) return false
+    if (level > 3) return tower.level !== level - 1 || !Siege.elite(run, pad)?.open
+    return !!id && !Forces.units[id].next.length && !engine.unlocked(run.game, Forces.advanced)
+  }
 
   function manage() {
-    for (const id of skills) Siege.order(run, { kind: 'skill', id })
-    for (const id of tech) if (Siege.salvageChoices(run).includes(id)) Siege.order(run, { kind: 'tech', id })
-    while (shopping.length && Siege.order(run, shopping[0])) shopping.shift()
+    for (let left; (left = Siege.choices(run)).length;) Siege.order(run, { kind: 'skill', id: skills?.find(id => left.includes(id)) || pick(left) })
+    for (let left; (left = Siege.salvageChoices(run)).length;) {
+      const id = tech?.find(id => left.includes(id)) || pick(left.filter(id => id !== ban))
+      if (!Siege.order(run, { kind: 'tech', id })) break
+    }
+    for (let step; (step = shopping.find(step => wanted(step) && !shut(step)));) if (!Siege.order(run, step)) break
   }
+
+  const inRange = (e, x, y, r) => e.distanceAlongPath > 66 && Math.hypot(e.x - x, e.y - y) <= r
 
   function bestSpot() {
     const kit = Siege.kit(run)
@@ -99,7 +130,7 @@ function commander({ Siege, Forces }, options) {
       if (!tower) return []
       const [x, y] = pads[pad]
       const shot = engine.stats(tower, game)
-      const busy = game.enemies.some(e => e.distanceAlongPath > 66 && Math.hypot(e.x - x, e.y - y) <= shot.range)
+      const busy = game.enemies.some(e => inRange(e, x, y, shot.range))
       const power = busy ? shot.damage / shot.interval * (shot.targets || shot.chain || (shot.splash ? 2 : 1)) : 0
       const pinned = tower.pin > 0 || game.enemies.some(e => e.aim?.pad === pad)
       return power ? [{ x, y, gain: power * (kit.local - kit.global), rescue: pinned ? power * kit.local : 0 }] : []
@@ -112,7 +143,7 @@ function commander({ Siege, Forces }, options) {
         if (gap <= kit.ring) sum += s.gain
         if (gap <= 65) sum += s.rescue
       }
-      if (game.enemies.some(e => e.distanceAlongPath > 66 && Math.hypot(e.x - x, e.y - y) <= kit.ring)) sum += kit.damage / kit.interval
+      if (game.enemies.some(e => inRange(e, x, y, kit.ring))) sum += kit.damage / kit.interval
       return sum
     }
     let best = value(soldier.target || [soldier.x, soldier.y]) * 1.15 + 1, to = null
@@ -133,311 +164,270 @@ function commander({ Siege, Forces }, options) {
       const [x, y] = pads[pad]
       const { range } = engine.stats(tower, game)
       let trouble = 0
-      for (const e of game.enemies) {
-        if (e.distanceAlongPath > 66 && Math.hypot(e.x - x, e.y - y) <= range) trouble += enemies[e.type].lives * (1 + e.distanceAlongPath / road)
-      }
+      for (const e of game.enemies) if (inRange(e, x, y, range)) trouble += enemies[e.type].lives * (1 + e.distanceAlongPath / (e.distanceAlongPath + e.remaining))
       const gap = Math.hypot(x - atX, y - atY)
       if (tower.pin > 0 && gap < 250) trouble *= 2
       if (gap < 60) trouble *= 1.3
-      if (trouble > best) [best, to] = [trouble, gap < 60 ? null : [x, y + 40]]
+      if (trouble > best) [best, to] = [trouble, gap < 60 ? null : [x, y + (y < 500 ? 40 : -40)]]
     })
     return to
   }
 
   function wantsBarrage() {
     const { strike } = Siege.kit(run)
-    if (!strike || run.queued || run.game.charge < strike.charge) return false
-    const near = run.game.enemies.filter(e => e.distanceAlongPath > 66 && Math.hypot(e.x - run.hero.x, e.y - run.hero.y) <= strike.radius)
-    return near.some(e => e.barrier > 0) || near.length >= 3 && !run.game.enemies.some(e => e.phases)
+    const { game, hero: soldier } = run
+    if (!strike || run.queued || run.charge < strike.charge) return false
+    const near = game.enemies.filter(e => inRange(e, soldier.x, soldier.y, strike.radius))
+    return near.some(e => e.barrier > 0) || near.length >= 4 && !game.enemies.some(e => e.phases)
+  }
+
+  // A careful player drops it on a barrier or a crowd. A new one waits for a bigger crowd.
+  function strikeSpot() {
+    const { game } = run
+    if (!Siege.canStrike(run)) return null
+    const seen = game.enemies.filter(e => e.distanceAlongPath > 90)
+    const boss = seen.find(e => e.barrier > 0)
+    if (boss) return { x: boss.x, y: boss.y }
+    if (game.enemies.some(e => e.phases && e.hp < e.maxHp * .8)) return null
+    let best = 4, spot = null
+    for (const e of seen) {
+      const near = seen.filter(o => Math.hypot(o.x - e.x, o.y - e.y) <= game.weapon.radius).length
+      if (near > best) [best, spot] = [near, { x: e.x, y: e.y }]
+    }
+    return spot
   }
 
   function danger() {
-    const late = run.game.enemies.filter(e => e.distanceAlongPath > road * .86).reduce((sum, e) => sum + enemies[e.type].lives, 0)
-    return late >= Math.min(6, run.game.lives)
+    const late = run.game.enemies.filter(e => e.remaining < 220).reduce((sum, e) => sum + enemies[e.type].lives, 0)
+    return late >= Math.min(8, run.game.lives)
   }
 
   function react() {
     const { frame, game } = run
-    for (const d of due.filter(d => d.at <= frame)) {
-      due.splice(due.indexOf(d), 1)
-      d.act()
+    if (due.length) {
+      const now = due.filter(d => d.at <= frame)
+      if (now.length) due = due.filter(d => d.at > frame)
+      for (const d of now) d.act()
     }
     if (frame % 15) return
-    if (ufo && run.ufo?.status === 'flying' && !run.intercept) {
-      later('ufo', () => Siege.order(run, { kind: 'intercept' }))
-    }
+    if (ufo && run.ufo?.status === 'flying' && !run.intercept) later('ufo', () => Siege.order(run, { kind: 'intercept' }))
     if (barrage && wantsBarrage()) later('barrage', () => wantsBarrage() && Siege.order(run, { kind: 'barrage' }))
-    // nukeAt fires it 12 seconds into that wave, needed or not.
-    if (Siege.canNuke(run) && (nuke && danger() || nukeAt === game.wave && frame >= 720)) later('nuke', () => {
-      const lost = Siege.doomed(run)
-      if (!Siege.order(run, { kind: 'nuke' })) return
-      shopping.unshift(...lost.flatMap(pad => lineage(run.game.towers[pad]?.unit, pad)))
-    })
+    if (strike && strikeSpot()) later('strike', () => { const spot = strikeSpot(); if (spot) Siege.order(run, { kind: 'strike', ...spot }) })
+    if (nuke && Siege.canNuke(run) && danger()) later('nuke', () => danger() && Siege.order(run, { kind: 'nuke' }))
     if (hero === 'moves' && frame % 30 === 0 || hero === 'follows' && frame % 120 === 0) {
       const spot = hero === 'moves' ? bestSpot() : nearestFight()
       if (spot) later('move', () => Siege.order(run, { kind: 'move', x: spot[0], y: spot[1] }))
     }
-    if (live && frame % 60 === 0) manage()
-  }
-
-  function lineage(unit, pad) {
-    if (!unit) return []
-    const parent = Object.keys(Forces.units).find(id => Forces.units[id].next.includes(unit))
-    return [...lineage(parent, pad), parent ? { kind: 'upgrade', pad, id: unit } : build(pad)]
-  }
-
-  function fit(id) {
-    const { seed, salvage } = run
-    Object.assign(run, { seed: 0, salvage: 1 })
-    while (!Siege.salvageChoices(run).includes(id)) run.seed++
-    Siege.order(run, { kind: 'tech', id })
-    Object.assign(run, { seed, salvage })
+    if (hero !== 'parked' && frame % 60 === 0) manage()
   }
 
   function fight() {
     const { game } = run
-    manage()
-    const offer = Siege.contract(run)
-    if (offer && (Array.isArray(contracts) ? contracts.includes(game.wave + 1) : contracts)) Siege.order(run, { kind: 'contract' })
-    if (offer) offers.push({ wave: game.wave + 1, name: offer.name })
-    if (Array.isArray(hero)) Siege.order(run, { kind: 'move', x: hero[0], y: hero[1] })
-    if (hero === 'rear') Siege.order(run, { kind: 'move', x: post[0], y: post[1] })
-    const row = { wave: game.wave + 1, lives: game.lives, gold: game.gold }
-    const seen = new Map()
-    due.length = 0
-    if (options.fit && game.wave === (options.fitWave ?? 6) - 1) fit(options.fit)
-    if (options.enter?.wave === game.wave + 1) game.lives = options.enter.lives
-    if (!Siege.order(run, { kind: 'start' })) return false
+    if (Siege.contract(run) && !run.contract && (Array.isArray(contracts) ? contracts.includes(game.wave + 1) : contracts)) Siege.order(run, { kind: 'contract' })
+    due = []
+    const { lives } = game, { gold } = game
+    const full = !shopping.some(wanted)
+    Siege.order(run, { kind: 'start' })
+    let peak = 0
     while (game.phase === 'running') {
       react()
-      options.react?.(run)
-      if (Siege.step(run).some(e => e.kind === 'rift')) seen.set('rift', Forces.rift.at / road)
-      if (run.frame % 4 === 0) for (const e of game.enemies) seen.set(e, e.distanceAlongPath / road)
+      Siege.step(run)
+      if (game.enemies.length > peak) peak = game.enemies.length
     }
-    report.push({ wave: row.wave, seconds: run.frame / 60, lost: row.lives - game.lives, lives: game.lives, gold: row.gold, far: Math.max(0, ...seen.values()) })
-    return true
+    return { wave: game.wave, seconds: run.frame / 60, lost: lives - game.lives, lives: game.lives, gold, full, peak }
   }
 
-  while (run.game.phase === 'ready' && run.game.wave < waves) if (!fight()) break
+  let stuck = 0
+  while (run.game.phase === 'ready' && run.game.wave < waves) {
+    manage()
+    options.before?.(run)
+    const before = structuredClone(run)
+    const row = fight()
+    if (run.game.phase !== 'lost') {
+      report.push(row)
+      stuck = 0
+      continue
+    }
+    falls.push(row.wave)
+    if (stuck++ === tries) break
+    run = Object.assign(before, { retries: before.retries + 1 })
+    random = chance(seed * 1000 + falls.length)
+  }
   const { game } = run
   const won = game.phase === 'won'
-  return {
-    run, report, offers, won, lives: won ? game.lives : 0, wave: game.wave, left: shopping.length,
-    seconds: report.reduce((sum, w) => sum + w.seconds, 0),
-    text: won ? game.lives + '♥' : game.phase === 'lost' ? 'w' + game.wave : 'open'
-  }
+  return { run, report, falls, won, lives: game.phase === 'lost' ? 0 : game.lives, wave: game.phase === 'lost' ? game.wave - 1 : game.wave }
 }
 
 const tiers = {
   parked: { hero: 'parked' },
-  moving: { hero: 'moves' },
-  follows: { hero: 'follows', barrage: true, ufo: true, delay: 1.5 },
-  sharp: { hero: 'moves', barrage: true }
+  follows: { hero: 'follows', barrage: true, ufo: true, nuke: true },
+  sharp: { hero: 'moves', barrage: true, ufo: true, nuke: true, delay: 1.1 }
 }
 
-const reactions = [1.25, 1.5, 1.75]
-const tries = [1, 2, 3, 4, 5, 6]
-const points = ({ won, lives, wave }) => won ? 10 + lives / 4 : wave - 1
-const mean = list => list.reduce((sum, v) => sum + v, 0) / list.length
 const names = Object.keys(armies)
-const short = ({ won, lives, wave }) => won ? String(lives) : 'w' + wave
-const count = (list, test) => list.filter(test).length
+const mean = list => list.reduce((sum, v) => sum + v, 0) / list.length
+const percent = list => Math.round(mean(list.map(Number)) * 100) + '%'
+const seeds = ({ seeds }, share = 1) => Array.from({ length: Math.max(1, Math.round(seeds * share)) }, (_, i) => i + 1)
+const cross = (...lists) => lists.reduce((rows, list) => rows.flatMap(row => list.map(item => [...row, item])), [[]])
+const brief = ({ won, wave, falls, lives, report, run }) =>
+  ({ won, wave, falls, lives, retries: falls.length, idle: report.find(row => row.full && row.gold > 600)?.wave ?? null, spent: run.spent,
+    units: run.game.towers.filter(Boolean).map(({ unit, type, path, level }) => (unit || path || type) + level), tech: run.game.tech, skills: run.skills,
+    waves: report.map(({ seconds, lost, gold }) => [seconds, lost, gold]) })
 
-// Two pairs of trained squads either merge and refill the empty sites, or take four advanced weapons.
-function pairs(front, back) {
-  const weapon = { gunner: 'minigun', demolition: 'rocket', marksman: 'railgun', chemical: 'acid', science: 'cryo' }
-  const opening = [...squad(2, front), ...squad(1, front), ...squad(0, 'gunner'), ...squad(5, back), ...squad(6, back), ...squad(8, 'gunner')]
-  const closing = [...train(0, 'minigun'), ...train(8, 'nest')]
-  return {
-    merged: [...opening, merge(2, 1), merge(5, 6), ...squad(1, 'science', 'cryo'), ...squad(6, 'demolition', 'mortar'), ...closing],
-    advanced: [...opening, ...train(2, weapon[front]), ...train(5, weapon[back]), ...train(1, weapon[front]), ...train(6, weapon[back]), ...closing]
-  }
+// Progress past a loss counts, so two armies that both lose can still be told apart.
+const points = ({ won, wave, retries }) => (won ? 40 : wave) - Math.min(retries, 10) / 2
+
+const groupBy = (rows, key) => {
+  const groups = new Map()
+  for (const row of rows) groups.set(key(row), [...(groups.get(key(row)) || []), row])
+  return groups
 }
 
-// One six-squad line. Rankings swap a weapon or an opening into it and leave the rest alone.
-const line = [[2, 'demolition', 'mortar'], [1, 'science', 'tesla'], [0, 'gunner', 'minigun'], [5, 'marksman', 'railgun'], [8, 'gunner', 'nest'], [6, 'demolition', 'rocket']]
-const weapons = { gunner: ['nest', 'minigun'], demolition: ['mortar', 'rocket'], marksman: ['sniper', 'railgun'], chemical: ['flame', 'acid'], science: ['cryo', 'tesla'] }
-const branches = Object.keys(weapons)
+const fielded = ({ mode }) => mode === 'standard' ? ['parked', 'follows', 'sharp'] : ['parked', 'follows', 'sharp']
+const campaignJobs = shape => cross(shape.modes, shape.maps, names, seeds(shape)).flatMap(([mode, map, name, seed]) =>
+  fielded({ mode }).filter(tier => tier !== 'parked' || seed <= Math.ceil(shape.seeds / 2)).map(tier => ({ mode, map, name, seed, tier })))
+const playCampaign = (play, { mode, map, name, seed, tier }) => brief(play({ mode, map, seed, army: armies[name], ...tiers[tier] }))
 
-function lineup(swaps) {
-  const sites = line.map((site, i) => swaps[i] ? [site[0], ...swaps[i]] : site)
-  return [...sites.slice(0, 5).flatMap(([pad, branch]) => squad(pad, branch)), ...sites.slice(0, 2).flatMap(([pad, , weapon]) => train(pad, weapon)),
-    ...squad(sites[5][0], sites[5][1]), ...sites.slice(2).flatMap(([pad, , weapon]) => train(pad, weapon))]
+// The same six-squad line each time with one weapon family leading it, or one opening pair, or nothing else at all.
+const spine = ['quake', 'tesla', 'volley', 'railgun', 'rocket', 'glacier', 'nest', 'surge', 'mortar', 'minigun']
+const lead = end => ['even', spine.filter(other => other !== end).slice(0, 7).toSpliced(1, 0, end).toSpliced(3, 0, end).toSpliced(5, 0, end)]
+const lines = {
+  ...Object.fromEntries([...Object.values(weapons), ...Object.values(paths)].flat().map(end => ['three ' + end, lead(end)])),
+  ...Object.fromEntries([...Object.entries(weapons), ...Object.entries(paths)].map(([kind, ends]) => ['only ' + kind, ['even', Array.from({ length: 10 }, (_, i) => ends[i % 2])]])),
+  ...Object.fromEntries(['wide', 'tall', 'even'].map(policy => ['buys ' + policy, [policy, armies['Mixed arms'][1]]]))
 }
 
-const contexts = {
-  'standard follows': { mode: 'standard', ...tiers.follows, ufo: false },
-  'veteran sharp': { mode: 'veteran', ...tiers.sharp }
-}
-const strong = ({ won, lives }) => won && lives >= 15
-
-// Each section splits into jobs that return one table row, so the jobs can share the processor.
-const sections = {
+const table = {
   campaigns: {
-    title: `Shields kept, or the wave that fell. The hero parks, follows the fight like a new player (${reactions.join('s, ')}s to react), or moves perfectly (1s, 1.25s, 1.5s)`,
-    head: ['mode', 'army', 'parked', 'follows', 'sharp'],
-    jobs: ({ modes }) => modes.flatMap(mode => names.map(name => [mode, name])),
-    row: (play, [mode, name]) => {
-      const cells = (tier, delays) => delays.map(delay => short(play({ mode, plan: armies[name], ...tier, delay }))).join(' ')
-      return [mode, name, cells(tiers.parked, [1]), cells(tiers.follows, reactions), cells(tiers.sharp, [1, 1.25, 1.5])]
-    }
+    title: 'Campaigns won and average last wave cleared. A lost wave is retried three times. The hero parks, follows the fight like a new player, or moves and times barrages well',
+    share: 'campaigns',
+    finish: (results, shape) => [['mode', 'map', 'parked', '', 'follows', '', 'sharp', '', 'parked cleared 15', 'retries'],
+      ...cross(shape.modes, shape.maps).map(([mode, map]) => {
+        const rows = tier => results.filter(({ job }) => job.mode === mode && job.map === map && job.tier === tier).map(({ row }) => row)
+        return [mode, map, ...['parked', 'follows', 'sharp'].flatMap(tier => [percent(rows(tier).map(r => r.won)), mean(rows(tier).map(r => r.wave)).toFixed(1)]),
+          percent(rows('parked').map(r => r.wave >= 15)), mean(rows('follows').map(r => r.retries)).toFixed(1)]
+      })]
+  },
+  armies: {
+    title: 'Campaigns won by army, following hero on Standard and moving hero on Veteran',
+    share: 'campaigns',
+    finish: (results, shape) => [['army', ...cross(shape.modes, shape.maps).map(pair => pair.join(' '))], ...names.map(name => [name,
+      ...cross(shape.modes, shape.maps).map(([mode, map]) => percent(results.filter(({ job }) => job.name === name && job.mode === mode && job.map === map &&
+        job.tier === (mode === 'standard' ? 'follows' : 'sharp')).map(({ row }) => row.won)))])]
+  },
+  mix: {
+    title: 'Campaigns won and average last wave cleared by kind of army, same heroes',
+    share: 'campaigns',
+    finish: (results, shape) => [['army', ...cross(shape.modes, shape.maps).map(pair => pair.join(' '))], ...Object.entries(kinds).map(([kind, list]) => [kind,
+      ...cross(shape.modes, shape.maps).map(([mode, map]) => {
+        const rows = results.filter(({ job }) => list.includes(job.name) && job.mode === mode && job.map === map && job.tier === (mode === 'standard' ? 'follows' : 'sharp')).map(({ row }) => row)
+        return percent(rows.map(r => r.won)) + ' ' + mean(rows.map(r => r.wave)).toFixed(1)
+      })])]
+  },
+  losses: {
+    title: 'Share of all lost waves by wave (%), same heroes. The last column is the largest',
+    share: 'campaigns',
+    finish: (results, shape) => [['mode', 'map', 'losses', ...Array.from({ length: 30 }, (_, i) => i + 1), 'most'],
+      ...cross(shape.modes, shape.maps).map(([mode, map]) => {
+        const falls = results.filter(({ job }) => job.mode === mode && job.map === map && job.tier === (mode === 'standard' ? 'follows' : 'sharp')).flatMap(({ row }) => row.falls)
+        const share = Array.from({ length: 30 }, (_, i) => Math.round(falls.filter(wave => wave === i + 1).length / (falls.length || 1) * 100))
+        return [mode, map, falls.length, ...share.map(v => v || '.'), Math.max(...share)]
+      })]
   },
   waves: {
-    title: 'Following hero, by wave: seconds, shields lost, how far the leading ship got (%)',
-    head: ['mode', 'army', ...Array.from({ length: 10 }, (_, i) => i + 1), 'seconds', 'spent'],
-    jobs: ({ modes }) => modes.flatMap(mode => names.map(name => [mode, name])),
-    row: (play, [mode, name]) => {
-      const { report, seconds, run } = play({ mode, plan: armies[name], ...tiers.follows })
-      return [mode, name, ...Array.from({ length: 10 }, (_, i) => report[i])
-        .map(w => w ? [Math.round(w.seconds), w.lost, Math.round(w.far * 100)].join('/') : '-'), Math.round(seconds), run.spent]
+    title: 'Average wave: seconds / shields lost / credits in hand at the start, following hero on Standard',
+    share: 'campaigns',
+    finish: (results, shape) => [['map', ...Array.from({ length: 30 }, (_, i) => i + 1)], ...shape.maps.map(map => {
+      const rows = results.filter(({ job }) => job.mode === 'standard' && job.map === map && job.tier === 'follows').map(({ row }) => row)
+      return [map, ...Array.from({ length: 30 }, (_, i) => {
+        const played = rows.filter(({ waves }) => waves[i]).map(({ waves }) => waves[i])
+        return played.length ? [0, 1, 2].map(k => mean(played.map(w => w[k])).toFixed(k === 1 ? 1 : 0)).join('/') : '-'
+      })]
+    })]
+  },
+  weapons: {
+    title: 'Weapons in the armies that won, and the wave from which credits pile up past 600 with nothing left to buy',
+    share: 'campaigns',
+    finish: results => {
+      const won = results.filter(({ row }) => row.won).map(({ row }) => row)
+      const idle = results.map(({ row }) => row.idle).filter(Boolean)
+      return [['weapon', 'winning armies', 'at level 4 or 5'], ...[...Object.values(weapons), ...Object.values(paths)].flat().map(id => [id, percent(won.map(({ units }) => units.some(u => u.startsWith(id)))),
+        percent(won.map(({ units }) => units.includes(id + 4) || units.includes(id + 5)))]), ['first idle wave', Math.min(...idle, 31), idle.length + ' campaigns']]
     }
   },
-  behind: {
-    title: `Standard, entering wave 7 with 6 shields, following hero (${reactions.join('s, ')}s)`,
-    head: ['army', 'result'],
-    jobs: () => names,
-    row: (play, name) => [name, reactions.map(delay =>
-      short(play({ plan: armies[name], ...tiers.follows, delay, enter: { wave: 7, lives: 6 } }))).join(' ')]
+  lines: {
+    title: 'Average score (last wave cleared, 40 for a win, less half a point per retry) for a line that leans on one weapon, one branch or one way to spend',
+    jobs: shape => cross(Object.keys(lines), shape.maps, shape.modes, seeds(shape, .5)).map(([line, map, mode, seed]) => ({ line, map, mode, seed })),
+    row: (play, { line, map, mode, seed }) => brief(play({ mode, map, seed, army: lines[line], ...tiers[mode === 'standard' ? 'follows' : 'sharp'] })),
+    finish: (results, shape) => [['line', ...shape.modes, ...shape.maps, 'won'], ...Object.keys(lines).map(line => {
+      const rows = test => results.filter(({ job }) => job.line === line && test(job)).map(({ row }) => row)
+      const score = list => mean(list.map(points)).toFixed(1)
+      return [line, ...shape.modes.map(mode => score(rows(job => job.mode === mode))), ...shape.maps.map(map => score(rows(job => job.map === map))), percent(rows(() => true).map(r => r.won))]
+    })]
   },
   upgrades: {
-    title: 'One alien upgrade claimed before wave 5 or wave 8, among the armies any upgrade helps',
-    head: ['upgrade', 'best or tied', 'alone', 'within a shield', 'best for'],
-    jobs: ({ modes }) => [...Object.keys(contexts), 'veteran follows'].flatMap(context => [5, 8].flatMap(wave => names.map(name => [context, wave, name]))),
-    row: (play, [context, fitWave, name], { upgrades }) => {
-      const base = contexts[context] || { mode: 'veteran', ...tiers.follows, ufo: false }
-      return [`${name} (${context}, ${fitWave})`, ...[null, ...upgrades].map(fit => {
-        const result = play({ ...base, plan: armies[name], fit, fitWave })
-        return result.won ? result.lives : result.wave - 11
-      })]
-    },
-    finish: (rows, { upgrades }) => {
-      const helped = rows.filter(([, none, ...rest]) => Math.max(...rest) > none).map(([name, none, ...rest]) => ({ name, none, rest, top: Math.max(...rest) }))
-      return upgrades.map((id, i) => {
-        const best = helped.filter(({ rest, top }) => rest[i] === top)
-        const alone = best.filter(({ rest, top }) => count(rest, v => v === top) === 1)
-        const near = helped.filter(({ rest, top, none }) => top > 0 && rest[i] > none && rest[i] >= top - 1)
-        return [id, best.length + '/' + helped.length, alone.length, near.length, [...alone, ...best].slice(0, 2).map(({ name }) => name).join(', ')]
-      })
+    title: 'Average score of campaigns that did and did not claim each alien upgrade, or make each hero choice, among all with a moving or following hero',
+    share: 'campaigns',
+    finish: (results, shape) => {
+      const rows = results.filter(({ job, row }) => job.tier !== 'parked' && row.wave >= 20).map(({ row }) => row)
+      const score = list => list.length ? percent(list.map(r => r.won)) : '-'
+      return [['choice', 'won with', 'won without', 'times taken'], ...[...shape.upgrades.map(id => [id, r => r.tech.includes(id)]), ...shape.skills.map(id => [id, r => r.skills.includes(id)])]
+        .map(([id, has]) => [id, score(rows.filter(has)), score(rows.filter(r => !has(r))), rows.filter(has).length])]
     }
   },
   contracts: {
-    title: 'Signing one contract against declining it. A strong line keeps 15 shields without it',
-    head: ['contract', 'wave', 'strong lines: helped', 'cost', 'same', 'weak lines: helped', 'cost', 'same'],
-    jobs: ({ offers }) => offers,
-    row: (play, { name, wave, seed }) => {
-      const rows = Object.values(contexts).flatMap(context => names.filter(army => !army.endsWith('front')).map(army => {
-        const base = { ...context, plan: armies[army], tech: ['scope', 'pierce', 'split', 'winter', 'shatter', 'drive', 'repair'] }
-        const without = play(base)
-        // This late the shields are worth more than the firepower, unless none are missing.
-        if (wave > 7 && without.lives < 20) base.tech = ['repair', ...base.tech]
-        return { good: strong(without), change: points(play({ ...base, seed, contracts: [wave] })) - points(without) }
-      }))
-      return [name, wave, ...[true, false].flatMap(good => {
-        const group = rows.filter(row => row.good === good)
-        return [count(group, r => r.change > 0), count(group, r => r.change < 0), count(group, r => !r.change)]
-      })]
-    },
-    finish: rows => [...rows, ['total', '', ...rows[0].slice(2).map((_, i) => rows.reduce((sum, row) => sum + row[i + 2], 0))]]
-  },
-  signing: {
-    title: `Veteran campaigns won of ${tries.length} seeds, declining every contract and signing every one. This hero also buys in combat`,
-    head: ['army', 'follows: declines', 'signs', 'sharp: declines', 'signs'],
-    jobs: () => names,
-    row: (play, name) => [name, ...[tiers.follows, tiers.sharp].flatMap(tier => [false, true].map(contracts =>
-      count(tries, seed => play({ mode: 'veteran', plan: armies[name], ...tier, live: true, delay: [1, 1.25, 1.5][seed % 3], seed, contracts }).won)))],
-    finish: rows => [...rows, ['total', ...[1, 2, 3, 4].map(i => rows.reduce((sum, row) => sum + row[i], 0))]]
-  },
-  nuke: {
-    title: 'Standard, following hero who also rebuilds in combat: no nuke, or a nuke 12 seconds into that wave',
-    head: ['army', 'none', 'wave 6', 'wave 7', 'wave 8'],
-    jobs: () => names,
-    row: (play, name) => [name, ...[null, 6, 7, 8].map(nukeAt => short(play({ plan: armies[name], ...tiers.follows, ufo: false, live: true, nukeAt })))]
-  },
-  ranking: {
-    title: 'Average score (waves cleared, or 10 + a point per 4 shields) after swapping one piece into the same six-squad line',
-    head: ['piece', 'standard follows', 'veteran sharp'],
-    jobs: () => [...branches.flatMap(branch => weapons[branch].map(weapon => ['weapon ' + weapon, line.map((_, i) => ({ [i]: [branch, weapon] }))])),
-      ...branches.flatMap(a => branches.map(b => ['opening ' + a + ', ' + b, [{ 0: [a, weapons[a][1]], 1: [b, weapons[b][1]] }]])),
-      ...branches.map(branch => ['only ' + branch, [Object.fromEntries(line.map((_, i) => [i, [branch, weapons[branch][1]]]))]])],
-    row: (play, [name, swaps]) => [name, ...Object.values(contexts).map(context =>
-      mean(swaps.map(swap => points(play({ ...context, plan: lineup(swap) })))).toFixed(1))],
-    finish: rows => ['weapon', 'opening', 'only'].flatMap(kind => rows.filter(([name]) => name.startsWith(kind))
-      .sort((a, b) => b[1] - -b[2] - a[1] - a[2]))
-  },
-  choices: {
-    title: 'Turning a choice on: campaigns saved and campaigns thrown away',
-    head: ['choice', 'context', 'without', 'with', 'loss to win', 'win to loss', 'for example'],
-    jobs: () => ['platoons', 'battalion', 'marksman'].flatMap(choice => Object.keys(contexts).map(context => [choice, context])),
-    row: (play, [choice, context]) => {
-      const skills = { battalion: ['signals', 'order'], marksman: ['marksman', 'point'] }[choice]
-      const cases = choice === 'platoons'
-        ? branches.flatMap(a => branches.map(b => {
-          const { merged, advanced } = pairs(a, b)
-          return [a + '/' + b, { plan: advanced }, { plan: merged }]
-        }))
-        : names.map(name => [name, { plan: armies[name] }, { plan: armies[name], skills }])
-      const played = cases.map(([name, off, on]) => [name, ...[off, on].map(extra => play({ ...contexts[context], ...extra }))])
-      const saved = played.filter(([, a, b]) => !a.won && b.won), thrown = played.filter(([, a, b]) => a.won && !b.won)
-      const show = list => list.length ? `${list[0][0]} ${short(list[0][1])} → ${short(list[0][2])}` : ''
-      return [choice, context, ...[1, 2].map(i => mean(played.map(row => points(row[i]))).toFixed(2)), saved.length, thrown.length,
-        [show(saved), show(thrown)].filter(Boolean).join(', ')]
-    }
+    title: 'Campaigns won when every contract is declined, or signed',
+    jobs: shape => cross(shape.modes, shape.maps, names, seeds(shape, .5), [false, true]).map(([mode, map, name, seed, sign]) => ({ mode, map, name, seed, sign })),
+    row: (play, { mode, map, name, seed, sign }) => brief(play({ mode, map, seed, army: armies[name], ...tiers[mode === 'standard' ? 'follows' : 'sharp'], contracts: sign })),
+    finish: (results, shape) => [['mode', 'map', 'declines', '', 'signs', ''], ...cross(shape.modes, shape.maps).map(([mode, map]) => [mode, map, ...[false, true].flatMap(sign => {
+      const rows = results.filter(({ job }) => job.mode === mode && job.map === map && job.sign === sign).map(({ row }) => row)
+      return [percent(rows.map(r => r.won)), mean(rows.map(r => r.wave)).toFixed(1)]
+    })])]
   }
 }
+const jobsOf = { campaigns: { jobs: campaignJobs, row: playCampaign } }
 
-// Every contract on every wave it can appear, each with a seed that offers it.
-function everyOffer(Siege) {
-  const found = new Map()
-  for (let seed = 1; seed <= 60; seed++) for (let wave = 1; wave <= 10; wave++) {
-    const run = Siege.create('standard', seed)
-    run.game.wave = wave - 1
-    const name = Siege.contract(run)?.name
-    if (name && !found.has(name + wave)) found.set(name + wave, { name, wave, seed })
-  }
-  return [...found.values()].sort((a, b) => a.wave - b.wave || a.name.localeCompare(b.name))
-}
-
-function shapeOf({ Siege, Forces }) {
-  return { modes: Object.keys(Forces.modes), upgrades: Object.keys(Forces.salvage), offers: everyOffer(Siege) }
+function shapeOf({ Forces }, { modes, maps, seeds }) {
+  return { modes: modes || Object.keys(Forces.modes), maps: maps || Object.keys(Forces.maps), seeds, upgrades: Object.keys(Forces.salvage), skills: Object.keys(Forces.skills) }
 }
 
 function print(title, rows) {
-  const widths = rows[0].map((_, i) => Math.max(...rows.map(row => String(row[i]).length)))
+  const widths = rows[0].map((_, i) => Math.max(...rows.map(row => String(row[i] ?? '').length)))
   console.log('\n' + title + '\n' + rows.map(row => row.map((cell, i) => String(cell).padEnd(widths[i])).join('  ').trimEnd()).join('\n'))
 }
 
-function report(root, wanted) {
-  const shape = shapeOf(load(root))
-  const jobs = wanted.flatMap(section => sections[section].jobs(shape).map((job, i) => ({ section, job, i })))
-  const rows = Object.fromEntries(wanted.map(section => [section, []]))
+function crew(root, jobs, size = os.availableParallelism()) {
+  const rows = []
   let next = 0
-  const crew = Array.from({ length: Math.min(jobs.length, os.availableParallelism(), 6) }, () => new Promise((done, fail) => {
+  return Promise.all(Array.from({ length: Math.min(jobs.length, size) }, () => new Promise((done, fail) => {
     const worker = new Worker(__filename, { workerData: { root } })
-    const hand = () => next < jobs.length ? worker.postMessage(jobs[next++]) : worker.terminate().then(done)
-    worker.on('message', ({ section, i, row }) => {
-      rows[section][i] = row
+    const hand = () => next < jobs.length ? worker.postMessage({ ...jobs[next], i: next++ }) : worker.terminate().then(done)
+    worker.on('message', ({ i, row }) => {
+      rows[i] = { ...jobs[i], row }
       hand()
     }).on('error', fail)
     hand()
-  }))
-  return Promise.all(crew).then(() => {
-    for (const section of wanted) {
-      const { title, head, finish = list => list } = sections[section]
-      print(title, [head, ...finish(rows[section], shape)])
-    }
-  })
+  }))).then(() => rows)
 }
 
-module.exports = { load, commander, armies, tiers, pairs, build, train, squad, merge }
+async function report(root, wanted, picked) {
+  const shape = shapeOf(load(root), picked)
+  const sources = [...new Set(wanted.map(section => table[section].share || section))]
+  const results = await crew(root, sources.flatMap(source => (jobsOf[source] || table[source]).jobs(shape).map(job => ({ source, job }))))
+  for (const section of wanted) print(table[section].title, table[section].finish(results.filter(({ source }) => source === (table[section].share || section)), shape))
+}
+
+module.exports = { load, commander, armies, kinds, lines, sites, plan, tiers, build, train, squad, merge }
 
 if (!isMainThread && workerData?.root) {
-  const parts = load(workerData.root), shape = shapeOf(parts)
-  parentPort.on('message', ({ section, job, i }) =>
-    parentPort.postMessage({ section, i, row: sections[section].row(options => commander(parts, options), job, shape) }))
+  const parts = load(workerData.root)
+  const play = options => commander(parts, options)
+  parentPort.on('message', ({ source, job, i }) => parentPort.postMessage({ i, row: (jobsOf[source] || table[source]).row(play, job) }))
 } else if (require.main === module) {
   const args = process.argv.slice(2)
   const option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback
+  const list = name => option(name)?.split(',')
   const began = performance.now()
-  report(path.resolve(option('--root', path.join(__dirname, '..'))), option('--only', Object.keys(sections).join()).split(','))
+  report(path.resolve(option('--root', path.join(__dirname, '..'))), list('--only') || Object.keys(table), { modes: list('--modes'), maps: list('--maps'), seeds: Number(option('--seeds', 3)) })
     .then(() => console.log(`\n${((performance.now() - began) / 1000).toFixed(1)}s`))
 }

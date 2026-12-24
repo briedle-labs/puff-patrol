@@ -2,7 +2,6 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const Siege = require('./siege.js')
 const Forces = require('./forces.js')
-const Command = require('./command.js')
 const Progress = require('./progress.js')
 const Game = require('./game.js')
 const SiegeSave = require('./siege-save.js')
@@ -12,12 +11,12 @@ function memory(entries = {}) {
   return { data, getItem:k => data.get(k) ?? null, setItem:(k,v) => data.set(k,String(v)), removeItem:k => data.delete(k) }
 }
 
-function view({ mode, game, hero, rank, merit, skills, salvage, contract, contracts, nuked, spent }) {
-  const { phase, wave, gold, lives, pops, charge, strikes, totalDamage, waveDamage, bestShot, waveBest, tech, towers } = game
+function view({ mode, charge:barrage, game, hero, rank, merit, skills, salvage, contract, contracts, nukes, nuked, endless, spent }) {
+  const { phase, wave, gold, lives, pops, charge, strikes, swarms, weapon, totalDamage, waveDamage, bestShot, waveBest, tech, towers } = game
   return structuredClone({
-    mode, rank, merit, skills, salvage, contract, contracts, nuked, spent, hero:[hero.x,hero.y],
-    phase, wave, gold, lives, pops, charge, strikes, totalDamage, waveDamage, bestShot, waveBest, tech,
-    towers:towers.map(t => t && { unit:t.unit, type:t.type, level:t.level, target:t.target, platoon:t.platoon })
+    mode, rank, merit, skills, salvage, contract, contracts, nukes, nuked, endless, spent, hero:[hero.x,hero.y],
+    barrage, phase, wave, gold, lives, pops, charge, strikes, swarms, weapon, totalDamage, waveDamage, bestShot, waveBest, tech,
+    towers:towers.map(t => t && { unit:t.unit, type:t.type, level:t.level, path:t.path, target:t.target, platoon:t.platoon })
   })
 }
 
@@ -155,7 +154,7 @@ test('promotions and doctrines carry over, and a retry takes back only the new c
   const disk = memory()
   const session = SiegeSave.open('standard',disk)
   accept(session,{ kind:'start' })
-  Object.assign(session.run,{ rank:4, merit:Command.ranks[4].merit })
+  Object.assign(session.run,{ rank:4, merit:Siege.ranks[4].merit })
   session.run.game.queue.length = 0
   while (session.run.game.phase === 'running') session.step()
   accept(session,{ kind:'skill', id:'signals' })
@@ -166,17 +165,17 @@ test('promotions and doctrines carry over, and a retry takes back only the new c
   assert.deepEqual(view(reopened.run),view(session.run))
   assert.deepEqual(Siege.kit(reopened.run),Siege.kit(session.run))
   assert.deepEqual(reopened.run.skills,['signals','order'])
-  assert.equal(reopened.run.game.weapon.radius,Siege.kit(reopened.run).strike.radius)
+  assert.equal(reopened.run.weapon.radius,Siege.kit(reopened.run).strike.radius)
   reopened.retry()
   assert.deepEqual(reopened.run.skills,['signals'])
-  assert.equal(reopened.run.game.weapon.radius,Siege.kit(reopened.run).strike.radius)
-  assert.deepEqual(Siege.choices(reopened.run),Command.tiers[1])
+  assert.equal(reopened.run.weapon.radius,Siege.kit(reopened.run).strike.radius)
+  assert.deepEqual(Siege.choices(reopened.run),Siege.tiers[1])
 })
 
 test('salvage is offered until claimed and can only be claimed once', () => {
   const disk = memory()
   const session = SiegeSave.open('standard',disk)
-  clear(session,Forces.flyover.wave - 1)
+  clear(session,6)
   accept(session,{ kind:'start' })
   session.run.salvage = 1
   session.run.game.queue.length = 0
@@ -213,9 +212,9 @@ test('a victory reopens as a victory until the player starts over', () => {
   const disk = memory()
   const session = SiegeSave.open('standard',disk)
   accept(session,build(2))
-  clear(session,Forces.waves.length)
+  clear(session,Forces.waves().length)
   assert.equal(session.run.game.phase,'won')
-  assert.deepEqual(SiegeSave.summary('standard',disk),{ wave:10, won:true })
+  assert.deepEqual(SiegeSave.summary('standard',disk),{ wave:30, won:true })
   const reopened = SiegeSave.open('standard',disk)
   assert.deepEqual(view(reopened.run),view(session.run))
   assert.equal(reopened.order(build(3)),false)
@@ -303,13 +302,13 @@ test('damaged saves open a fresh campaign and are left alone until the player ac
   const start = changes => JSON.stringify({ ...data, start:{ ...data.start, ...changes } })
   const towers = tower => ({ towers:data.start.towers.map((t,pad) => pad === 2 ? tower : t) })
   const damaged = ['','{','null','[]','7','{}',JSON.stringify({ plan:data.plan }),
-    ...[{ wave:-1 },{ wave:11 },{ wave:'2' },{ wave:1.5 },{ gold:null },{ gold:'90' },{ gold:-1 },{ lives:0 },{ lives:99 },{ merit:-4 },
-      { rank:7 },{ rank:.5 },{ rank:'0' },{ skills:null },{ skills:['signals'] },{ rank:2, skills:['point'] },
+    ...[{ wave:-1 },{ wave:31 },{ wave:'2' },{ nukes:3 },{ nukes:'1' },{ nukes:.5 },{ wave:1.5 },{ gold:null },{ gold:'90' },{ gold:-1 },{ lives:0 },{ lives:99 },{ merit:-4 },
+      { rank:10 },{ rank:.5 },{ rank:'0' },{ skills:null },{ skills:['signals'] },{ rank:2, skills:['point'] },
       { rank:2, skills:['signals','signals'] },{ hero:null },{ hero:[1] },{ hero:[-5,10] },{ hero:['1',2] },
-      { salvage:true },{ salvage:'split' },{ wave:8, salvage:'nova' },{ wave:8, salvage:{} },{ salvage:-1 },{ salvage:.5 },{ salvage:9 },
-      { tech:'split' },{ tech:['nova'] },{ tech:['split','split'] },{ salvage:7, tech:['split'] },towers(['infantry','first',1]),
+      { salvage:true },{ salvage:'split' },{ wave:8, salvage:'laser' },{ wave:8, salvage:{} },{ salvage:-1 },{ salvage:.5 },{ salvage:14 },
+      { tech:'split' },{ tech:['laser'] },{ tech:['split','split'] },{ salvage:13, tech:['split'] },towers(['infantry','first',1]),
       { towers:null },{ towers:[] },towers('dart'),towers(['__proto__']),towers(['toString']),towers([['infantry']]),
-      towers(['infantry','nearest']),towers(['nest']),towers({})].map(start)]
+      towers(['infantry','nearest']),towers(['nest']),towers(['gunner','first',4]),{ wave:11, ...towers(['nest','first',4]) },towers(['dart']),towers(['dart','first',6]),towers(['dart','first',4,'volley']),{ wave:12, ...towers(['dart','first',4]) },{ wave:12, ...towers(['dart','first',4,'quake']) },{ wave:12, ...towers(['dart','first',3,'volley']) },{ wave:12, ...towers(['dart','first',5,'volley']) },{ barrage:-1 },{ wave:19, ...towers(['nest','first',5]) },{ wave:25, ...towers(['nest','first',6]) },towers({})].map(start)]
   const untouched = view(Siege.create('standard'))
   for (const text of damaged) {
     const disk = memory({ [key]:text })
@@ -378,19 +377,20 @@ const elsewhere = mode => {
   return { disk, session, again:() => SiegeSave.open(mode,disk) }
 }
 
-test('saves from before seeds and contracts load with their salvage and offer the same three upgrades', () => {
+test('saves from before seeds and contracts load with their salvage', () => {
   const old = (salvage, plan = [], wave = 7) => JSON.stringify({ plan, start:{ rank:2, merit:22, skills:['signals'], hero:[184,270], salvage,
     towers:[['gunner'],null,['mortar','last'],...Array(7).fill(null)], wave, gold:90, lives:15, pops:80, charge:3, strikes:1,
     totalDamage:5, waveDamage:0, bestShot:3, waveBest:2 } })
   for (const mode of Object.keys(Forces.modes)) {
     const load = text => SiegeSave.open(mode,memory({ [slot(mode)]:text })).run
     const waiting = load(old(true))
-    assert.deepEqual([waiting.salvage,waiting.game.tech,waiting.game.lives],[1,[],15])
-    assert.deepEqual(Siege.salvageChoices(waiting),['split','winter','scope'])
+    assert.deepEqual([waiting.salvage,waiting.game.tech,waiting.game.lives],[2,[],15],'the prize and a missed draft')
+    assert.equal(Siege.salvageChoices(waiting).length,3)
     const claimed = load(old('winter'))
-    assert.deepEqual([claimed.salvage,claimed.game.tech],[0,['winter']])
+    assert.deepEqual([claimed.salvage,claimed.game.tech],[1,['winter']])
     const none = load(old(null))
-    assert.deepEqual([none.salvage,none.game.tech,none.nuked,none.retries,none.spent],[0,[],false,0,0])
+    assert.deepEqual([none.salvage,none.game.tech,none.nuked,none.retries,none.spent],[2,[],false,0,0])
+    assert.equal(none.nukes,1,'the nuke it had not used')
     assert.equal(none.game.towers[2].target,'last')
     assert.deepEqual(load(old(true,[{ kind:'tech', id:'scope' }])).game.tech,['scope'])
   }
@@ -413,8 +413,8 @@ test('platoons, contracts and their undo survive a reload', () => {
     assert.deepEqual(view(undone.run),apart)
 
     disk.data.clear()
-    const wave = Siege.contract(session.run) ? 0 : 1
-    clear(session,wave)
+    while (!Siege.contract(session.run)) clear(session)
+    const { salvage } = session.run
     assert.ok(Siege.contract(session.run))
     accept(session,{ kind:'contract' })
     const reopened = again()
@@ -422,13 +422,13 @@ test('platoons, contracts and their undo survive a reload', () => {
     assert.equal(reopened.run.contract,true)
     assert.deepEqual(reopened.run.game.towers[2],{ unit:'marksman', type:'dart', level:2, cooldown:0, ...(target && { target }), platoon:true })
     clear(session)
-    assert.equal(again().run.salvage,1)
+    assert.ok(again().run.salvage > salvage)
     assert.equal(again().run.contracts,1)
     assert.equal(again().run.contract,false)
   }
 })
 
-test('repair drones give back half the lost shields once, however often the save is opened', () => {
+test('repair bots give back a share of the lost shields once and one a wave, however often the save is opened', () => {
   const { session, again } = elsewhere('standard')
   clear(session,2)
   session.run.game.lives = 9
@@ -436,9 +436,10 @@ test('repair drones give back half the lost shields once, however often the save
   clear(session)
   while (!Siege.salvageChoices(session.run).includes('repair')) session.run.seed++
   accept(session,{ kind:'tech', id:'repair' })
-  assert.equal(session.run.game.lives,15)
-  clear(session,2)
-  assert.equal(session.run.game.lives,15)
+  const { lives } = session.run.game
+  assert.equal(lives,9 + Math.ceil(11 * .3))
+  clear(session)
+  assert.equal(again().run.game.lives,lives + 1)
   assert.deepEqual(view(again().run),view(session.run))
 })
 
@@ -449,6 +450,7 @@ test('a retry can keep the plan, counts either way and returns the nuke', () => 
   clear(session)
   accept(session,build(2),{ kind:'move', x:500, y:300 })
   const planned = view(session.run)
+  assert.equal(planned.nukes,1)
   accept(session,{ kind:'start' })
   while (!session.run.game.enemies.length) session.step()
   accept(session,{ kind:'nuke' })
@@ -488,24 +490,24 @@ test('reloading after a loss counts as a retry, once', () => {
 
 test('restarting deals a new campaign and the record outlives it', () => {
   const { disk, session } = elsewhere('standard')
-  assert.deepEqual(SiegeSave.record('standard',disk),{ shields:0, medals:[] })
-  clear(session,10)
+  assert.deepEqual(SiegeSave.record('standard',disk),{ shields:0, medals:[], cleared:0, stars:0 })
+  clear(session,30)
   assert.equal(session.run.game.phase,'won')
-  const best = { shields:20, medals:['flawless','first','lean','book'] }
+  const best = { shields:20, medals:['flawless','first','lean','book'], cleared:30, stars:2 }
   assert.deepEqual(SiegeSave.record('standard',disk),best)
-  assert.deepEqual(SiegeSave.record('veteran',disk),{ shields:0, medals:[] })
+  assert.deepEqual(SiegeSave.record('veteran',disk),{ shields:0, medals:[], cleared:0, stars:0 })
   session.reset()
   assert.notEqual(session.run.seed,1)
   assert.deepEqual(SiegeSave.record('standard',disk),best)
   session.reset(1)
   session.run.game.lives = 7
   session.run.game.totalDamage = 13
-  clear(session,10)
+  clear(session,30)
   assert.deepEqual(SiegeSave.record('standard',disk),best,'a worse win takes nothing away')
   for (const text of ['','null','{}','{"shields":"9","medals":[]}','{"shields":4}']) {
-    assert.deepEqual(SiegeSave.record('standard',memory({ 'xeno-watch:siege-standard-record:1':text })),{ shields:0, medals:[] })
+    assert.deepEqual(SiegeSave.record('standard',memory({ 'xeno-watch:siege-standard-record:1':text })),{ shields:0, medals:[], cleared:0, stars:0 })
   }
-  assert.deepEqual(SiegeSave.record('standard',null),{ shields:0, medals:[] })
+  assert.deepEqual(SiegeSave.record('standard',null),{ shields:0, medals:[], cleared:0, stars:0 })
 })
 
 test('going back reopens an earlier wave exactly as it began, as one retry, even after a reload', () => {
@@ -574,7 +576,7 @@ test('going back straight from a loss is one retry, and it returns the nuke, upg
   lose(session)
   assert.equal(session.back(7),true)
   assert.deepEqual(view(session.run),before)
-  assert.deepEqual([session.run.retries,session.run.nuked,session.run.salvage,session.run.contracts],[1,false,0,1])
+  assert.deepEqual([session.run.retries,session.run.nuked,session.run.salvage,session.run.contracts],[1,false,before.salvage,1])
   assert.deepEqual(view(SiegeSave.open('standard',disk).run),before)
 })
 
@@ -611,4 +613,210 @@ test('saves without earlier starts load, and damaged ones lose only the way back
   assert.deepEqual(waves(undefined),[])
   for (const broken of [null,7,'x',{},[null,3,{}]]) assert.deepEqual(waves(broken),[])
   assert.deepEqual(waves([c,{ ...b, start:{ ...b.start, lives:-1 } },a,{ ...a },{ ...a, plan:7 },{ start:saved.start, plan:[] }]),[2,4])
+})
+
+const fixtures = require('./siege-save.fixtures.json')
+
+test('campaigns saved when there were ten waves continue where they stood', () => {
+  const squads = run => run.game.towers.map(t => t && t.unit)
+  const [standard, veteran, finished] = ['standard','veteran','finished'].map(name => fixtures[name])
+  for (const [mode, entries, wave] of [['standard',standard,6],['veteran',veteran,8]]) {
+    const { start, plan, earlier } = JSON.parse(entries[slot(mode)])
+    const disk = memory(entries)
+    assert.deepEqual(SiegeSave.summary(mode,disk),{ wave, won:false })
+    const session = SiegeSave.open(mode,disk)
+    const { run } = session
+    assert.deepEqual([run.game.phase,run.game.lives,run.seed,run.game.sector,run.nukes],['ready',start.lives,start.seed,'vega',1])
+    assert.ok(run.merit >= start.merit && run.merit >= Siege.ranks[run.rank].merit)
+    assert.deepEqual([run.rank,run.skills,run.game.tech],[start.rank,start.skills,[...start.tech,...plan.filter(({ kind }) => kind === 'tech').map(({ id }) => id)]])
+    for (const { kind, pad, id } of plan) if (kind === 'upgrade') assert.equal(run.game.towers[pad].unit,id)
+    assert.ok(squads(run).filter(Boolean).length >= start.towers.filter(Boolean).length)
+    assert.equal(session.past().waves.length,earlier.length)
+    const offered = Siege.contractsOf(run)
+    assert.equal(offered.size,6)
+    assert.ok(SiegeSave.worth(run) >= Forces.typical[mode][wave - 1] - 15,'enough to meet the fleets ahead')
+    clear(session,30 - run.game.wave)
+    assert.equal(session.run.game.phase,'won')
+  }
+
+  const { start } = JSON.parse(finished[slot('standard')])
+  const disk = memory(finished)
+  const session = SiegeSave.open('standard',disk)
+  assert.deepEqual([session.run.game.phase,session.run.game.wave,session.run.game.lives],['ready',10,start.lives])
+  assert.deepEqual(squads(session.run),start.towers.map(t => t && t[0]))
+  assert.ok(session.run.game.gold >= start.gold)
+  assert.equal(SiegeSave.open('standard',disk).run.game.gold,session.run.game.gold)
+  const { shields, medals } = JSON.parse(finished['xeno-watch:siege-standard-record:1'])
+  assert.ok(medals.length)
+  assert.deepEqual(SiegeSave.record('standard',disk),{ shields, medals, cleared:10, stars:0 })
+  clear(session)
+  const paid = session.run.game.gold
+  assert.equal(SiegeSave.open('standard',disk).run.game.gold,paid,'the top-up is paid once')
+  assert.deepEqual(SiegeSave.record('standard',disk).medals,medals)
+})
+
+test('each map keeps its own campaign and record, and Vega Rift keeps its old names', () => {
+  const disk = memory()
+  for (const [i, map] of Object.keys(Forces.maps).entries()) {
+    const session = SiegeSave.open('standard',disk,1,map)
+    accept(session,build(i))
+    clear(session,i + 1)
+    assert.deepEqual(SiegeSave.summary('standard',disk,map),{ wave:i + 2, won:false })
+    assert.deepEqual(view(SiegeSave.open('standard',disk,undefined,map).run),view(session.run))
+    assert.equal(SiegeSave.open('standard',disk,undefined,map).run.game.sector,map)
+  }
+  assert.deepEqual([...disk.data.keys()],['xeno-watch:siege-standard:1','xeno-watch:siege-standard-bloom:1','xeno-watch:siege-standard-ember:1'])
+  const session = SiegeSave.open('standard',disk,1,'bloom')
+  clear(session,28)
+  assert.equal(SiegeSave.record('standard',disk,'bloom').cleared,30)
+  assert.equal(SiegeSave.record('standard',disk).cleared,0)
+  assert.ok(disk.data.has('xeno-watch:siege-standard-bloom-record:1'))
+})
+
+test('levels 4 and 5 survive a reload, an undo and a retry', () => {
+  const { session, again } = elsewhere('standard')
+  clear(session,20)
+  session.run.game.gold = 1e5
+  clear(session)
+  const weapon = Forces.units[next].next[0]
+  accept(session,build(2),{ kind:'upgrade', pad:2, id:next },...Array(3).fill({ kind:'upgrade', pad:2, id:weapon }))
+  assert.equal(again().run.game.towers[2].level,5)
+  const undone = again()
+  undone.undo()
+  assert.equal(undone.run.game.towers[2].level,4)
+  accept(session,{ kind:'aim', pad:2, id:'last' })
+  clear(session)
+  assert.deepEqual(again().run.game.towers[2],{ unit:weapon, type:Forces.units[weapon].type, level:5, cooldown:0, target:'last' })
+  assert.deepEqual(view(again().run),view(session.run))
+})
+
+test('endless rounds resume, retry and raise the record without another win', () => {
+  const { disk, session, again } = elsewhere('standard')
+  clear(session,30)
+  const won = SiegeSave.record('standard',disk)
+  accept(session,{ kind:'endless' })
+  assert.equal(session.canUndo(),false)
+  assert.deepEqual([again().run.game.phase,again().run.endless],['ready',true])
+  assert.deepEqual(SiegeSave.summary('standard',disk),{ wave:31, won:false })
+  lose(session)
+  assert.equal(session.retry(),true)
+  assert.deepEqual([session.run.game.phase,session.run.game.wave],['ready',30])
+  clear(session,3)
+  assert.equal(again().run.game.wave,33)
+  assert.deepEqual(SiegeSave.record('standard',disk),{ ...won, cleared:33 })
+})
+
+const classicRun = 'xeno-watch:run:1'
+
+function original(maps) {
+  const disk = memory()
+  const progress = Progress.create(() => disk,'xeno-watch')
+  for (const [map, wave] of Object.entries(maps)) {
+    const game = Game.newGame(map)
+    game.wave = wave
+    for (const id of ['split','nova','scope'].slice(0,Math.floor(Math.min(wave,9) / 3))) assert.ok(Game.discover(game,id))
+    game.gold = 1e5
+    Game.build(game,2,'dart')
+    Game.build(game,5,'storm')
+    Game.aim(game,5,'last')
+    for (const pad of [2,5]) for (let i = 0; i < 2; i++) Game.upgrade(game,pad)
+    if (wave >= 12) Game.evolve(game,2,'rail')
+    if (wave >= 20) Game.upgrade(game,2)
+    Object.assign(game,{ gold:321, lives:13, pops:200, bestShot:6, waveBest:2, charge:4, swarms:Math.min(2,wave), strikes:5, totalDamage:7 })
+    progress.checkpoint(game)
+  }
+  return disk
+}
+
+test('a game from the original campaign opens at its map and wave with everything it had', () => {
+  for (const [map, wave] of [['vega',4],['bloom',13],['ember',24],['vega',33]]) {
+    const disk = original({ [map]:wave })
+    const kept = disk.getItem(classicRun)
+    assert.deepEqual(SiegeSave.games('standard',disk,map),[{ game:'classic', wave:wave + 1, won:false }])
+    assert.deepEqual(SiegeSave.games('veteran',disk,map),[])
+    const open = () => SiegeSave.open('standard',disk,undefined,map,'classic')
+    const session = open(), { run } = session, { game } = run
+    assert.deepEqual([game.sector,game.wave,game.phase,game.gold,game.lives,game.swarms,game.strikes,game.totalDamage,game.bestShot,game.charge],
+      [map,wave,'ready',321,13,Math.min(2,wave),5,7,6,4])
+    assert.deepEqual(game.tech,['split','nova','scope'].slice(0,Math.floor(Math.min(wave,9) / 3)))
+    assert.equal(game.weapon.radius,game.tech.includes('nova') ? 165 : 125)
+    const level = wave >= 20 ? 5 : wave >= 12 ? 4 : 3
+    assert.deepEqual(game.towers[2],{ type:'dart', level, cooldown:0, ...(level > 3 && { path:'rail' }) })
+    assert.deepEqual(game.towers[5],{ type:'storm', level:3, cooldown:0, target:'last' })
+    assert.ok(run.rank > 0,'the hero joins with the rank others hold by then')
+    assert.equal(run.endless,wave > 30)
+
+    accept(session,build(0))
+    clear(session)
+    assert.deepEqual(view(open().run),view(session.run))
+    assert.equal(open().run.game.wave,wave + 1)
+    assert.equal(disk.getItem(classicRun),kept,'the stored original is the backup')
+  }
+})
+
+test('an original game and a hero campaign on one map both stay on offer', () => {
+  const disk = original({ vega:8, ember:2 })
+  for (const [key, text] of Object.entries(fixtures.standard)) disk.setItem(key,text)
+  assert.deepEqual(SiegeSave.games('standard',disk),[{ game:'campaign', wave:6, won:false },{ game:'classic', wave:9, won:false }])
+  assert.deepEqual(SiegeSave.games('standard',disk,'ember').map(({ game }) => game),['classic'])
+  const classic = SiegeSave.open('standard',disk,undefined,'vega','classic')
+  clear(classic)
+  assert.deepEqual(SiegeSave.games('standard',disk).map(({ wave }) => wave),[6,10])
+  clear(SiegeSave.open('standard',disk))
+  assert.deepEqual(SiegeSave.games('standard',disk).map(({ wave }) => wave),[7,10])
+  classic.reset()
+  assert.deepEqual(SiegeSave.games('standard',disk).map(({ game }) => game),['campaign'],'starting over does not bring the old game back')
+  assert.deepEqual(SiegeSave.games('standard',memory()),[])
+  assert.deepEqual(SiegeSave.games('standard',null),[])
+})
+
+test('stars earned in the original campaign stay on the map', () => {
+  const disk = memory({ 'xeno-watch:records:1':JSON.stringify({ ember:{ stars:2, cleared:34 }, vega:{ stars:9, cleared:-1 } }) })
+  assert.deepEqual(SiegeSave.record('standard',disk,'ember'),{ shields:0, medals:[], cleared:34, stars:2 })
+  assert.deepEqual(SiegeSave.record('veteran',disk,'ember').stars,0)
+  const session = SiegeSave.open('standard',disk,1,'ember')
+  clear(session,29)
+  session.run.game.strikes = 6
+  clear(session)
+  assert.deepEqual(SiegeSave.record('standard',disk,'ember').stars,3)
+})
+
+test('towers, their evolutions and both charges survive a reload, an undo and a retry', () => {
+  const { session, again } = elsewhere('veteran')
+  clear(session,12)
+  session.run.game.gold = 1e5
+  Object.assign(session.run,{ charge:3 })
+  session.run.game.charge = 5
+  clear(session)
+  accept(session,{ kind:'build', pad:2, id:'cannon' },{ kind:'upgrade', pad:2 },{ kind:'upgrade', pad:2 },{ kind:'evolve', pad:2, path:'siege' },{ kind:'aim', pad:2, id:'weakest' })
+  const planned = view(session.run)
+  assert.deepEqual([planned.charge,planned.barrage],[5,3])
+  assert.deepEqual(view(again().run),planned)
+  const undone = again()
+  undone.undo()
+  undone.undo()
+  assert.deepEqual(undone.run.game.towers[2],{ type:'cannon', level:3, cooldown:0 })
+  clear(session)
+  assert.deepEqual(view(again().run),view(session.run))
+  assert.equal(again().run.game.towers[2].path,'siege')
+})
+
+test('games saved by the first release open on every map with everything they had', () => {
+  for (const { mode, map, entries } of fixtures.release) {
+    const disk = memory(entries)
+    const { start, plan, earlier } = JSON.parse(entries[SiegeSave.slot(mode,map)])
+    const session = SiegeSave.open(mode,disk,undefined,map)
+    const { run } = session, { game } = run
+    assert.deepEqual([game.phase,game.sector,game.wave,game.lives,run.seed,run.rank,run.nukes],['ready',map,start.wave,start.lives,start.seed,start.rank,start.nukes])
+    assert.deepEqual([session.past().waves.length,run.charge,game.charge],[earlier.length,start.barrage,start.charge])
+    const claimed = plan.filter(({ kind }) => kind === 'tech').map(({ id }) => id)
+    assert.deepEqual(game.tech,[...start.tech,...claimed])
+    const names = game.towers.map(t => t && (t.unit || t.type))
+    for (const [pad, saved] of start.towers.entries()) if (saved && !plan.some(order => order.pad === pad)) assert.equal(names[pad],saved[0])
+    while (session.canUndo()) session.undo()
+    assert.deepEqual([session.run.game.gold,session.run.game.tech],[start.gold,start.tech])
+    session.retry()
+    clear(session,30 - start.wave)
+    assert.equal(session.run.game.phase,'won')
+  }
 })

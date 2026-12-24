@@ -93,11 +93,13 @@ test('feedback shows the makers everything it carries', () => {
 
 test('a result reads like something a friend would send', () => {
   const medals = [{ state:'earned' },{ state:'lost' },{ state:'open' }]
-  const boast = extra => SiegeShare.result({ mode:'standard', won:true, shields:17, wave:10, ...extra })
+  const boast = extra => SiegeShare.result({ mode:'standard', won:true, shields:17, wave:30, ...extra })
   assert.equal(boast(),'I held Vega Rift with 17 of 20 shields. Your turn.')
   assert.equal(boast({ mode:'veteran', shields:20, medals, url }),
     'I held Vega Rift on Veteran with all 20 shields and 1 medal. Your turn.\n' + url)
-  assert.equal(boast({ won:false, shields:0, wave:7 }),'I made it to wave 7 of 10 at Vega Rift. Can you get further?')
+  assert.equal(boast({ won:false, shields:0, wave:7 }),'I made it to wave 7 of 30 at Vega Rift. Can you get further?')
+  assert.equal(boast({ map:'bloom' }),'I held Spore Hollow with 17 of 20 shields. Your turn.')
+  assert.equal(boast({ map:'ember', won:false, wave:34 }),'I reached wave 34 at Ember Divide, 4 past the Rift Titan. Can you get further?')
 })
 
 test('the way back to earlier waves never travels, so links stay as short as before', () => {
@@ -105,4 +107,36 @@ test('the way back to earlier waves never travels, so links stay as short as bef
   const text = JSON.stringify({ ...plain, earlier:[plain.start,plain.start,plain.start], falls:2 })
   assert.equal(SiegeShare.link('standard',text),SiegeShare.link('standard',JSON.stringify(plain)))
   assert.equal(SiegeShare.read(new URL(SiegeShare.link('standard',text)).hash),JSON.stringify(plain))
+})
+
+test('a run on another map names it in the address and opens only there', () => {
+  const disk = memory()
+  const session = SiegeSave.open('veteran',disk,3,'ember')
+  assert.ok(session.order({ kind:'build', pad:5 }))
+  const link = new URL(SiegeShare.link('veteran',SiegeShare.current('veteran',disk,'ember'),'ember'))
+  assert.deepEqual([link.searchParams.get('campaign'),link.searchParams.get('map')],['veteran','ember'])
+  const { storage, visiting } = SiegeShare.arrive('veteran',link.hash,memory(),'ember')
+  assert.deepEqual(visiting,{ wave:1, won:false })
+  assert.equal(SiegeSave.open('veteran',storage,undefined,'ember').run.game.towers[5].unit,'infantry')
+  assert.equal(SiegeShare.link('standard',null,'bloom'),'https://briedle-labs.github.io/saucer-siege/?campaign=standard&map=bloom')
+})
+
+test('a full army on wave thirty still fits in a message', () => {
+  const start = { rank:9, merit:812, skills:['signals','point','tempo','medic'], hero:[612.5,241.25], salvage:1,
+    tech:['split','winter','scope','shatter','pierce','drive','repair','nova'], towers:Array(10).fill(['railgun','weakest',5]),
+    wave:29, gold:431, lives:12, pops:1804, charge:5, strikes:61, totalDamage:23, waveDamage:3, bestShot:9, waveBest:6,
+    retries:4, contracts:7, spent:6120, nuked:true, seed:3141592653, nukes:1 }
+  const text = JSON.stringify({ start, plan:Array.from({ length:12 },(_, pad) => ({ kind:'upgrade', pad:pad % 10, id:'railgun' })) })
+  const link = SiegeShare.link('standard',text,'ember')
+  assert.equal(SiegeShare.read(hashOf(link)),text)
+  assert.ok(link.length < 700,link.length)
+})
+
+test('links to runs from the ten-wave campaign open on Vega Rift', () => {
+  const fixtures = require('./siege-save.fixtures.json')
+  for (const [mode, name, wave] of [['standard','standard',6],['veteran','veteran',8],['standard','finished',11]]) {
+    const link = SiegeShare.link(mode,fixtures[name]['xeno-watch:siege-' + mode + ':1'])
+    assert.equal(new URL(link).searchParams.has('map'),false)
+    assert.deepEqual(SiegeShare.arrive(mode,hashOf(link),memory()).visiting,{ wave, won:false })
+  }
 })

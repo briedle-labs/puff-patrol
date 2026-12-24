@@ -19,11 +19,28 @@ from playwright.sync_api import JSHandle, Page, TimeoutError, expect, sync_playw
 
 ROOT = Path(__file__).resolve().parents[3]
 LIVE = "https://briedle-labs.github.io/saucer-siege/"
-CLASSIC = "?campaign=classic"
+TOWERS = "?campaign=classic"
+ACTION_TIMEOUT_MS = 5000
+NAVIGATION_TIMEOUT_MS = 15000
 SIZES = [(844, 390), (667, 375), (568, 320), (740, 360), (1024, 512),
          (320, 568), (360, 640), (390, 844), (430, 932), (540, 720),
          (600, 780), (640, 800), (720, 720), (768, 1024), (851, 720), (1024, 900), (1366, 768),
          (1424, 1314), (1852, 1708), (1920, 1080)]
+
+
+def configure_timeouts(target) -> None:
+    """Keep interaction checks crisp while giving cold browser loads time to start."""
+    target.set_default_timeout(ACTION_TIMEOUT_MS)
+    target.set_default_navigation_timeout(NAVIGATION_TIMEOUT_MS)
+
+
+def chromium_launch_options(engine: str, env=None) -> dict[str, str]:
+    """Use installed Chrome when asked, or a preinstalled Chromium binary via E2E_CHROMIUM."""
+    if engine == "chrome":
+        return {"channel": "chrome"}
+    source = os.environ if env is None else env
+    executable = source.get("E2E_CHROMIUM")
+    return {"executable_path": executable} if executable else {}
 
 
 def capture(page: Page, name: str) -> None:
@@ -286,16 +303,15 @@ def offline(page: Page) -> None:
         downloads.append(file.read_bytes())
     assert downloads[0] == downloads[1] and b"const RULES" in downloads[0]
     requests = disconnect(page)
-    page.goto(file.as_uri() + CLASSIC)
+    page.goto(file.as_uri() + TOWERS)
     doctor(page)
     expect(page.locator("#download")).to_have_count(0)
-    tap(page, "#experimental")
-    tap(page, '.campaignCard[data-mode="veteran"]')
+    page.goto(file.as_uri() + "?campaign=veteran")
     start_veteran(page)
     tap(page, GO)
     expect(page.locator(".siege-hero h3")).to_contain_text(re.compile(r"[1-9]\d* of \d+ merit"), timeout=20000)
     capture(page, "offline-veteran")
-    return_to_classic(page)
+    page.goto(file.as_uri() + TOWERS)
     doctor(page)
     tap(page, "#cannon")
     tap(page, "#pad0")
@@ -306,7 +322,7 @@ def offline(page: Page) -> None:
     capture(page, "offline-wave")
     edited = out / "remix.html"
     edited.write_bytes(downloads[0].replace(b"gold: 150", b"gold: 500", 1))
-    page.goto(edited.as_uri() + CLASSIC)
+    page.goto(edited.as_uri() + TOWERS)
     doctor(page, 500)
     for i, tower in enumerate(("dart", "cannon", "frost", "storm")):
         tap(page, f"#{tower}")
@@ -430,11 +446,11 @@ def team(page: Page) -> None:
     tap(page, "#invite")
     expect(page.locator("#modalTitle")).to_have_text("Invite a friend")
     invite = page.locator("#inviteText")
-    assert invite.input_value().endswith(LIVE + CLASSIC)
+    assert invite.input_value().endswith(LIVE + TOWERS)
     assert "build.html" not in invite.input_value()
     expect(page.locator('#actions a[href^="mailto:"]')).not_to_have_attribute("href", re.compile(".*build.html"))
     tap(page, "#inviteChoices button:last-child")
-    assert invite.input_value().splitlines()[1] == LIVE + CLASSIC
+    assert invite.input_value().splitlines()[1] == LIVE + TOWERS
     assert "Configure" in invite.input_value()
     assert invite.input_value().endswith(LIVE + "build.html")
     expect(page.locator('#actions a[href^="mailto:"]')).to_have_attribute("href", re.compile(r"^mailto:\?subject=.*build.html"))
@@ -444,7 +460,7 @@ def team(page: Page) -> None:
         assert page.locator("#modal").evaluate("el => el.scrollWidth <= el.clientWidth")
         assert invite.evaluate("el => el.scrollHeight <= el.clientHeight + 1"), width
     tap(page,"#inviteChoices button:first-child")
-    assert invite.input_value().endswith(LIVE + CLASSIC)
+    assert invite.input_value().endswith(LIVE + TOWERS)
     tap(page,"#close")
     tap(page,"#remix")
     tap(page,'#presets button:has-text("Big bang")')
@@ -457,8 +473,8 @@ def team(page: Page) -> None:
     page.evaluate("document.fonts.ready")
     expect(page.locator(".tag")).to_have_text("Cannon Lab")
     link_preview(page, "lab-preview.png", "Cannon Lab")
-    expect(page.get_by_role("link", name="Play full game")).to_have_attribute("href", "index.html" + CLASSIC)
-    expect(page.get_by_role("link", name="the public game")).to_have_attribute("href", LIVE + CLASSIC)
+    expect(page.get_by_role("link", name="Play full game")).to_have_attribute("href", "index.html" + TOWERS)
+    expect(page.get_by_role("link", name="the public game")).to_have_attribute("href", LIVE + TOWERS)
     expect(page.locator("#score")).to_have_text("5 / 12 in range")
     for width,height in ((1366,768),(568,320),(320,568),(390,844)):
         page.set_viewport_size(dict(width=width,height=height))
@@ -1057,7 +1073,7 @@ def checkpoint(page: Page) -> None:
     expect(page.locator("#mapName")).to_have_text("Spore Hollow")
 
 
-def campaign(page: Page) -> None:
+def endurance(page: Page) -> None:
     tap(page, "#speed")
     tap(page, "#speed")
     tap(page, "#dart")
@@ -1136,9 +1152,10 @@ def siege_card(name: str) -> str:
     return f'.siege-card:has(b:text-is("{name}"))'
 
 
-def enlist(page: Page) -> None:
-    """Recruit at the glowing site, from the action bar on a sheet or drawer and from the squads in a dock."""
-    tap(page, ".siege-hire" if page.locator(".siege-hire").is_visible() else ".siege-enlist")
+def enlist(page: Page, ware: str = "infantry") -> None:
+    """Build on the site the game suggests."""
+    tap(page, ".siege-hire")
+    tap(page, f".siege-panel .siege-wares [data-ware={ware}]")
 
 
 def brief(page: Page) -> None:
@@ -1198,46 +1215,10 @@ def train(page: Page, pad: int, unit: str) -> bool:
 
 def start_veteran(page: Page) -> None:
     expect(page.locator(".siege-mode")).to_have_text("Veteran")
-    expect(page.locator(".siege-wave b")).to_have_text("Wave 1/10")
+    expect(page.locator(".siege-wave b")).to_have_text("Wave 1/30")
     expect(page.get_by_role("button", name=re.compile(r"^Site \d+\. Empty$"))).to_have_count(10)
     assert train(page, 0, "Infantry")
     tap(page, ".siege-close")
-
-
-def return_to_classic(page: Page) -> None:
-    tap(page, ".siege-more")
-    tap(page, '.siege-menu a[href="?campaign=classic"]')
-    expect(page.locator("#board")).to_be_visible()
-
-
-def experimental(page: Page) -> None:
-    page.set_viewport_size(dict(width=390, height=844))
-    tap(page, "#dart")
-    tap(page, "#pad1")
-    classic_credits = page.locator("#gold").inner_text()
-    tap(page, "#experimental")
-    expect(page.locator(".campaignCard")).to_have_count(2)
-    expect(page.locator("#classicNote")).to_contain_text("Classic saved at wave 1")
-    capture(page, "campaigns")
-    tap(page, '.campaignCard[data-mode="standard"]')
-    expect(page.locator(".siege-mode")).to_have_text("Standard")
-    plan_first_wave(page)
-    win_standard(page)
-
-    shields = page.locator(".siege-shields b").inner_text()
-    log("reload-after-victory", shields=shields)
-    page.reload()
-    expect(page.locator(".siege-result")).to_contain_text("Vega Rift is safe")
-    expect(page.locator(".siege-shields b")).to_have_text(shields)
-    tap(page, '.siege-panel a[href="?campaign=veteran"]')
-    start_veteran(page)
-    return_to_classic(page)
-    expect(page.locator("#gold")).to_have_text(classic_credits)
-    expect(page.locator("#pad1")).to_have_accessible_name("Pulse, level 1 site 2")
-    tap(page, "#experimental")
-    expect(page.locator('.campaignCard[data-mode="standard"]')).to_contain_text("Cleared")
-    expect(page.locator('.campaignCard[data-mode="veteran"]')).to_contain_text("Resume wave 1")
-    capture(page, "three-saves")
 
 
 def arrival(page: Page) -> None:
@@ -1249,35 +1230,37 @@ def arrival(page: Page) -> None:
     def opens(at: Page, address: str, campaign: str) -> None:
         log("open", address=address[:80], expect=campaign)
         at.goto(address)
-        expect(at.locator("#board") if campaign == "Classic" else at.locator(".siege-board")).to_be_visible()
-        if campaign != "Classic":
+        expect(at.locator("#board") if campaign == "towers" else at.locator(".siege-board")).to_be_visible()
+        if campaign != "towers":
             expect(at.locator(".siege-mode")).to_have_text(campaign)
 
     tap(page, "#dart")
     tap(page, "#pad1")
-    # Earlier versions remembered Classic as the last game played.
+    # Earlier versions remembered the tower game as the last one played. Its Pulse carries on in the campaign.
     page.evaluate("localStorage.setItem('xeno-watch:last:1', 'classic')")
     opens(page, home, "Standard")
-    opens(page, home + CLASSIC, "Classic")
+    expect(page.locator(siege_site(1))).to_have_accessible_name(re.compile("Pulse level 1"))
+    opens(page, home + TOWERS, "towers")
     expect(pulse).to_have_accessible_name("Pulse, level 1 site 2")
-    opens(page, home + "#blitz=120000.4000", "Classic")
+    opens(page, home + "#blitz=120000.4000", "towers")
     for reload in (False, True):
         if reload:
             page.reload()
         expect(page.locator("#modal")).to_contain_text("Beat 4000")
-    page.goto(home + CLASSIC)
-    opens(page, home + "#remix=bloom.500.5.4", "Classic")
+    page.goto(home + TOWERS)
+    opens(page, home + "#remix=bloom.500.5.4", "towers")
     page.reload()
     expect_setup(page, 500, 5, 4)
     tap(page, "#pause")
     page.get_by_role("button", name="Back to campaign").tap()
-    expect(pulse).to_have_accessible_name("Pulse, level 1 site 2")
-    page.reload()
-    expect(pulse).to_have_accessible_name("Pulse, level 1 site 2")
+    for reload in (False, True):
+        if reload:
+            page.reload()
+        expect(page.locator(siege_site(1))).to_have_accessible_name(re.compile("Pulse level 1"))
 
     with page.context.browser.new_context(viewport=dict(width=390, height=664), has_touch=True) as fresh:
         friend = fresh.new_page()
-        friend.set_default_timeout(5000)
+        configure_timeouts(friend)
         if not args.live:
             local_files(friend)
         opens(friend, home, "Standard")
@@ -1324,7 +1307,7 @@ def arrival(page: Page) -> None:
     expect(page.locator(siege_site(5))).to_have_accessible_name("Site 6. Empty")
     tap(page, '.siege-arrival a')
     expect(mode).to_have_text("Standard")
-    opens(page, home + CLASSIC, "Classic")
+    opens(page, home + TOWERS, "towers")
     expect(pulse).to_have_accessible_name("Pulse, level 1 site 2")
     opens(page, home + "?campaign=standard#run=1AAAA", "Standard")
     expect(dialog).to_contain_text("older version")
@@ -1349,9 +1332,10 @@ def arrival(page: Page) -> None:
     }""")
     assert assets == [180, 192, 512], assets
 
-    opens(page, home + CLASSIC, "Classic")
+    opens(page, home + TOWERS, "towers")
     with page.expect_download(timeout=15000) as saved:
         tap(page, "#download")
+    old_games(page, home)
     file = out / "plain.html"
     saved.value.save_as(file)
     with page.context.browser.new_context(viewport=dict(width=390, height=664), has_touch=True) as offline_friend:
@@ -1359,7 +1343,81 @@ def arrival(page: Page) -> None:
         requests = disconnect(copy)
         opens(copy, file.as_uri(), "Standard")
         capture(copy, "plain-download")
+        tap(copy, ".siege-wave")
+        tap(copy, ".siege-place[data-map=ember]")
+        expect(copy.locator(".siege-where")).to_contain_text("Ember Divide")
+        enlist(copy)
         assert not requests, requests
+
+
+# Made by the game as it was before the three maps shared one campaign. They are what players still have on their phones.
+SAVED_AT_WAVE_4 = '{"start":{"rank":2,"merit":35,"skills":["marksman"],"hero":[47.49999999999993,175],"salvage":0,"tech":[],"towers":[["gunner"],["science"],null,null,null,["infantry"],null,null,null,null],"wave":3,"gold":133,"lives":20,"pops":49,"charge":5,"strikes":3,"totalDamage":0,"waveDamage":0,"bestShot":1,"waveBest":0,"retries":0,"contracts":0,"spent":235,"nuked":false,"seed":113},"plan":[{"kind":"upgrade","pad":5,"id":"marksman"},{"kind":"build","pad":8}]}'
+WON_TEN_WAVES = '{"start":{"rank":6,"merit":200,"skills":["marksman","point"],"hero":[53.8666666666667,175],"salvage":0,"tech":["split"],"towers":[["minigun"],["tesla"],["mortar"],["gunner"],null,["railgun"],["rocket"],null,["nest"],null],"wave":10,"gold":346,"lives":19,"pops":246,"charge":4,"strikes":23,"totalDamage":1,"waveDamage":0,"bestShot":3,"waveBest":2,"retries":0,"contracts":0,"spent":1545,"nuked":false,"seed":113},"plan":[]}'
+WON_RECORD = '{"shields":19,"medals":["first","book"]}'
+SENT_RUN = ("1ktcMpLTDOY0ElxqXTycHGg3Fw0HMAKBmLBiNxrKMmLcNfoZbRSmopuJKWGosspTpZuypGGcqRhnAWCVJw0HMqZ40Qyplg3BKn-V"
+            "Ml64JU0XOAxath2QZSeBxVZiWIYjG0MEyTrBaXoGsHqOK7gA")
+EARLIER_TOWERS = dict(sector="bloom", swarm=False, tech=[], towers=[["dart", 4, "rail"], ["cannon", 3], None, None, ["frost", 2],
+                      None, None, None, None, None], gold=333, lives=15, wave=13, pops=200, charge=6, swarms=1, strikes=4, totalDamage=5,
+                      waveDamage=0, bestShot=5, waveBest=2)
+
+
+def keep(page: Page, address: str, saves: dict[str, str], towers: dict | None = None) -> None:
+    """Leave a save as an earlier visit would have, then open an address."""
+    log("saved-before", keys=[*saves], towers=bool(towers), address=address[-60:])
+    page.evaluate("""([saves, planned]) => {
+        localStorage.clear()
+        for (const key in saves) localStorage.setItem('xeno-watch:' + key, saves[key])
+        if (planned) localStorage.setItem('xeno-watch:run:1', JSON.stringify({ rules:RULES, planned, unspent:planned, others:{} }))
+    }""", [saves, towers])
+    page.goto(address)
+    page.reload()
+
+
+def old_games(page: Page, home: str) -> None:
+    """Every kind of game someone may already have opens where it was left."""
+    wave, where = page.locator(".siege-wave b"), page.locator(".siege-where")
+    untouched = "() => localStorage.getItem('xeno-watch:run:1')"
+
+    keep(page, home, {"last:1": "classic"}, EARLIER_TOWERS)
+    expect(where).to_contain_text("Spore Hollow")
+    expect(wave).to_have_text("Wave 14/30")
+    expect(page.locator(".siege-shields b")).to_have_text("15")
+    expect(page.locator(".siege-gold b")).to_have_text("333")
+    for pad, name in ((0, "Railgun level 4"), (1, "Cannon level 3"), (4, "Cryo level 2")):
+        expect(page.locator(siege_site(pad))).to_have_accessible_name(re.compile(rf"^Site {pad+1}\. {name}\b"))
+    capture(page, "earlier-towers")
+    before = page.evaluate(untouched)
+    put_away(page)
+    tap(page, GO)
+    expect(page.locator(GO)).to_have_attribute("data-step", "running")
+    assert page.evaluate(untouched) == before, "The original save changed"
+
+    keep(page, home + "?campaign=standard&map=vega", {"siege-standard:1": SAVED_AT_WAVE_4}, EARLIER_TOWERS | dict(sector="vega"))
+    expect(wave).to_have_text("Wave 4/30")
+    for pad, name in ((0, "Gunner"), (1, "Science"), (5, "Marksman")):
+        expect(page.locator(siege_site(pad))).to_have_accessible_name(re.compile(rf"^Site {pad+1}\. {name}\b"))
+    capture(page, "earlier-hero")
+    tap(page, ".siege-wave")
+    second = page.locator(".siege-second")
+    expect(second).to_contain_text("wave 14")
+    capture(page, "two-games")
+    tap(page, ".siege-second")
+    expect(wave).to_have_text("Wave 14/30")
+
+    keep(page, home, {"siege-standard:1": WON_TEN_WAVES, "siege-standard-record:1": WON_RECORD})
+    expect(wave).to_have_text("Wave 11/30")
+    expect(page.locator(GO)).to_have_attribute("data-step", "ready")
+    expect(page.locator(siege_site(0))).to_have_accessible_name(re.compile("Minigun"))
+    capture(page, "earlier-win")
+    tap(page, ".siege-wave")
+    expect(page.locator(".siege-place[data-map=vega] .siege-medals [data-state=earned]")).to_have_count(2)
+
+    keep(page, home + "?campaign=standard#run=" + SENT_RUN, {})
+    expect(page.locator(".siege-arrival")).to_contain_text("wave 4")
+    tap(page, ".siege-arrival button")
+    expect(wave).to_have_text("Wave 4/30")
+    expect(page.locator(siege_site(5))).to_have_accessible_name(re.compile("Marksman"))
+    capture(page, "earlier-link")
 
 
 SHARES = {(390, 844): .70, (390, 664): .66, (320, 568): .62, (430, 932): .70, (768, 1024): .62,
@@ -1425,7 +1483,8 @@ def battlefield(page: Page) -> None:
     # Mid-slide, a tap still means the site under the finger.
     put_away(page)
     page.locator(siege_site(8)).tap()
-    page.wait_for_timeout(90)
+    # Late enough that the site is still close to where it was measured.
+    page.wait_for_timeout(180)
     moving = page.locator(siege_site(5)).bounding_box()
     page.touchscreen.tap(moving["x"] + moving["width"]/2, moving["y"] + moving["height"]/2)
     expect(page.locator(siege_site(5))).to_have_attribute("aria-pressed", "true")
@@ -1484,11 +1543,9 @@ def retreat(page: Page) -> None:
     go, shields = page.locator(GO), page.locator(".siege-shields b")
     wave, back = page.locator(".siege-wave b"), page.locator(".siege-back")
     enlist(page)
-    tap(page, ".siege-pace")
-    tap(page, ".siege-pace")
     starts = {}
     for number in range(1, 11):
-        expect(wave).to_have_text(f"Wave {number}/10")
+        expect(wave).to_have_text(f"Wave {number}/30")
         starts[number] = (shields.inner_text(), page.locator(".siege-gold b").inner_text())
         expect(go).to_be_enabled()
         controls = [page.locator(key) for key in (".siege-map", ".siege-strip", ".siege-actions", GO)]
@@ -1497,6 +1554,9 @@ def retreat(page: Page) -> None:
         expect(go).to_have_attribute("data-step", "running")
         moved = [control.bounding_box() for control in controls[:-1]]
         assert moved == places[:-1], f"The screen moved when the wave started: {places} {moved}"
+        if number == 1:
+            tap(page, ".siege-pace")
+            tap(page, ".siege-pace")
         expect(go).not_to_have_attribute("data-step", "running", timeout=60000)
         if go.get_attribute("data-step") == "lost":
             break
@@ -1518,7 +1578,7 @@ def retreat(page: Page) -> None:
     capture(page, "way-back")
     tap(page, ".siege-back")
     for _ in range(2):
-        expect(wave).to_have_text(f"Wave {target}/10")
+        expect(wave).to_have_text(f"Wave {target}/30")
         expect(shields).to_have_text(starts[target][0])
         expect(page.locator(".siege-gold b")).to_have_text(starts[target][1])
         expect(go).to_have_attribute("data-step", "ready")
@@ -1531,10 +1591,98 @@ def retreat(page: Page) -> None:
     assert len(sent.splitlines()[-1]) < 400, sent
 
 
+def voice(page: Page) -> None:
+    """Speak a note to the makers through a stand-in recognizer, on the usual and the narrowest phone."""
+    browser = page.context.browser
+    for width, height in ((390, 844), (320, 568)):
+        ctx = browser.new_context(viewport=dict(width=width, height=height), has_touch=True, device_scale_factor=2)
+        configure_timeouts(ctx)
+        ctx.add_init_script("""
+            window.ears = []
+            window.SpeechRecognition = window.webkitSpeechRecognition = class {
+                constructor() { this.calls = []; ears.push(this) }
+                start() { this.calls.push('start'); this.onstart() }
+                stop() { this.calls.push('stop'); this.onend() }
+                abort() { this.calls.push('abort') }
+                say(...phrases) { this.onresult({ results: phrases.map(transcript => [{ transcript }]) }) }
+            }""")
+        phone = ctx.new_page()
+        problems = []
+        phone.on("pageerror", lambda e: problems.append(str(e)))
+        phone.goto((LIVE if args.live else local_files(phone)) + "?campaign=standard")
+        go = phone.locator(GO)
+        expect(go).to_have_attribute("data-step", "ready")
+        note, sent = phone.locator(".siege-words"), phone.locator(".siege-link")
+        mic, status = phone.locator(".siege-mic"), phone.locator(".siege-hearing")
+        calls = lambda: phone.evaluate("ears.at(-1).calls")
+
+        def open_note() -> None:
+            tap(phone, ".siege-more")
+            tap(phone, '.siege-menu button:has-text("Tell the makers")')
+            expect(mic).to_have_attribute("aria-pressed", "false")
+
+        open_note()
+        expect(mic).to_have_accessible_name("Speak your note")
+        assert phone.evaluate("ears.length") == 0, "Something listened before the tap"
+        box, around = mic.bounding_box(), note.bounding_box()
+        log("microphone", width=width, button=box, note=around)
+        assert box["width"] >= 44 and box["height"] >= 44, box
+        assert box["x"] >= around["x"] and box["x"] + box["width"] <= around["x"] + around["width"], (box, around)
+        assert box["y"] >= around["y"] and box["y"] + box["height"] <= around["y"] + around["height"], (box, around)
+        assert phone.locator(".siege-menu").evaluate("node => node.scrollWidth <= node.clientWidth")
+        capture(phone, f"voice-idle-{width}")
+
+        note.fill("Wave 5:")
+        phone.wait_for_timeout(100)
+        before = mic.bounding_box()["y"]
+        tap(phone, ".siege-mic")
+        expect(mic).to_have_attribute("aria-pressed", "true")
+        expect(mic).to_have_accessible_name("Stop listening")
+        expect(status).to_have_text("Listening. Tap again to stop.")
+        phone.wait_for_timeout(200)  # The press animation nudges the button for 0.14s.
+        moved = abs(mic.bounding_box()["y"] - before)
+        assert moved < 1, f"The button moved {moved}px from under the finger"
+        phone.evaluate("ears.at(-1).say('the boss is', 'the boss is great fun')")
+        expect(note).to_have_value("Wave 5: the boss is great fun")
+        assert "\nWave 5: the boss is great fun\n" in sent.input_value(), sent.input_value()
+        expect(phone.locator(".siege-menu .siege-tray button").last).to_be_enabled()
+        phone.wait_for_timeout(200)
+        capture(phone, f"voice-listening-{width}")
+        tap(phone, ".siege-mic")
+        expect(mic).to_have_attribute("aria-pressed", "false")
+        assert calls() == ["start", "stop"], calls()
+
+        # Every one of these is a shortcut on the battlefield.
+        saved = phone.evaluate("JSON.stringify(localStorage)")
+        note.press("End")
+        phone.keyboard.type(" nab1 zim")
+        phone.keyboard.press("ArrowLeft")
+        expect(note).to_have_value("Wave 5: the boss is great fun nab1 zim")
+        mic.focus()
+        phone.keyboard.press("Space")
+        expect(mic).to_have_attribute("aria-pressed", "true")
+        expect(go).to_have_attribute("data-step", "ready")
+        assert phone.evaluate("JSON.stringify(localStorage)") == saved, "A key reached the game"
+
+        log("close-while-listening")
+        tap(phone, ".siege-menu .siege-go")
+        phone.wait_for_function("ears.at(-1).calls.includes('abort')")
+        open_note()
+        tap(phone, ".siege-mic")
+        phone.evaluate("ears.at(-1).onerror({ error: 'not-allowed' })")
+        expect(mic).to_be_hidden()
+        expect(status).to_have_text("The microphone is not allowed. You can type instead.")
+        note.fill("Typed")
+        assert "\nTyped\n" in sent.input_value(), sent.input_value()
+        capture(phone, f"voice-refused-{width}")
+        assert not problems, problems
+        ctx.close()
+
+
 def plan_first_wave(page: Page) -> None:
     go, gold = page.locator(GO), page.locator(".siege-gold b")
     site = page.locator(siege_site(2))
-    expect(page.locator(".siege-wave b")).to_have_text("Wave 1/10")
+    expect(page.locator(".siege-wave b")).to_have_text("Wave 1/30")
     enlist(page)
     rallied = re.compile(r"^Site 3\. Infantry, rallied\b")
     expect(site).to_have_accessible_name(rallied)
@@ -1578,7 +1726,7 @@ def plan_first_wave(page: Page) -> None:
     log("reload-during-pause")
     page.reload()
     expect(go).to_have_attribute("data-step", "ready")
-    expect(page.locator(".siege-wave b")).to_have_text("Wave 1/10")
+    expect(page.locator(".siege-wave b")).to_have_text("Wave 1/30")
     expect(gold).to_have_text(planned)
     tap(page, siege_site(5))
     expect(page.get_by_role("button", name="Send hero here")).to_be_visible()
@@ -1636,7 +1784,7 @@ def nuke(page: Page) -> None:
     ready = page.locator(".siege-nuke:not([aria-disabled])")
     expect(ready).to_be_visible(timeout=20000)
     tap(page, ".siege-nuke")
-    expect(page.locator(".siege-fallout")).to_contain_text("You lose these 2 squads")
+    expect(page.locator(".siege-fallout")).to_contain_text("You lose these 2 defenders")
     expect(page.locator("#siege")).to_have_attribute("data-moment", "paused")
     capture(page, "nuke-confirm")
     page.locator(".siege-board").tap(position=dict(x=5, y=60))
@@ -1657,134 +1805,226 @@ def nuke(page: Page) -> None:
     put_away(page)
 
 
-def win_standard(page: Page) -> None:
-    go = page.locator(GO)
-    # The rift opens on the top stretch at wave 6, so squads behind it come before the last front upgrades.
-    orders = [(1,"Infantry"), (1,"Science"), (0,"Infantry"), (0,"Gunner"), (5,"Infantry"), (5,"Marksman"), (8,"Infantry"), (8,"Gunner"),
-              (6,"Infantry"), (6,"Marksman"), "merge", (2,"Mortar"), (6,"Infantry"), (6,"Demolition"), (8,"MG Nest"), (6,"Mortar"),
-              (1,"Tesla"), (0,"Minigun")]
-    choices = ["Signals", "Rally point"]
-    # Each campaign offers its own three upgrades.
-    upgrades = page.locator('.siege-decision:has(h2:text-is("Claim one alien upgrade")) .siege-card')
-    contract = page.locator(".siege-contract button")
-    rebuild = page.locator(".siege-rebuild .siege-card:not([aria-disabled])")
-    bosses = {5:"Shield Captain", 10:"Rift Titan"}
-    power = page.locator(".siege-power")
-    strike = page.locator('.siege-beacon[data-kind="strike"] b')
-    front, rear = (200, 270), (560, 220)
-    signed = freed = False
-    tap(page, ".siege-pace")
-    tap(page, ".siege-pace")
-    expect(page.locator(".siege-pace")).to_have_text("3×")
-    for wave in range(1, 11):
-        expect(page.locator(".siege-wave b")).to_have_text(f"Wave {wave}/10")
-        expect(go).to_be_enabled()
-        for name in choices.copy():
-            if page.locator(siege_card(name)).is_visible():
-                tap(page, siege_card(name))
-                expect(page.locator(siege_card(name))).to_be_hidden()
-                choices.remove(name)
-        while upgrades.count():
-            log("claim-upgrade", name=upgrades.first.locator("b").inner_text())
-            upgrades.first.tap()
-            expect(upgrades).to_have_count(0)
-        brief(page)
-        while rebuild.count():
-            rebuild.first.tap()
-            page.wait_for_timeout(200)
-        put_away(page)
-        while orders and (merge(page, 5, 6) if orders[0] == "merge" else train(page, *orders[0])):
-            orders.pop(0)
-        put_away(page)
-        expect(page.locator(".siege-line")).to_have_text(re.compile("."))
-        offered = page.locator(".siege-deal").is_visible()
-        brief(page)
-        assert contract.count() == offered, "An offer shows beside the closed briefing"
-        expect(page.locator(".siege-brief")).to_be_visible()
-        if wave == 5:
-            expect(page.locator(".siege-forecast")).to_contain_text("the rift opens")
-        if not signed and contract.count():
-            signed = True
-            contract.tap()
-            expect(page.locator(".siege-contract")).to_have_attribute("data-accepted", "")
-            capture(page, "contract")
-        owned = page.locator(".siege-loot p").count()
-        fought = page.locator(".siege-contract[data-accepted]").count()
-        put_away(page)
-        if wave == 5:
-            # From here no squad is guarded and every front squad is under two seconds' walk away.
-            walk(page, 340, 340)
-            tap(page, ".siege-pace")
-        else:
-            walk(page, *front)
-        tap(page, GO)
-        expect(go).to_have_attribute("data-step", "running")
-        if wave == 5:
-            deadline = time.monotonic() + 25
-            while not freed and time.monotonic() < deadline:
-                freed = free_pinned(page)
-                page.wait_for_timeout(40)
-            assert freed, "the hero freed no squad"
-            walk(page, *front)
-            tap(page, ".siege-pace")
-            tap(page, ".siege-pace")
-        if wave == 6:
-            # A promotion can replace the note before an assertion that polls slowly sees it.
-            page.wait_for_function("document.querySelector('.siege-note').textContent.includes('through the rift')", timeout=30000)
-            capture(page, "rift-open")
-        if wave == 7:
-            tap(page, ".siege-call")
-            expect(page.locator(".siege-call")).to_contain_text("Stand down")
-            expect(page.locator(".siege-call")).to_contain_text("Claim alien tech", timeout=40000)
-            tap(page, ".siege-call")
-            expect(upgrades).to_have_count(3)
-            capture(page, "alien-tech")
-            upgrades.first.tap()
-            expect(go).to_have_attribute("data-step", "running")
-        # A parked hero lets the Titan stroll past. Each trip lasts about nine game seconds at 3×.
-        trips = [rear, front, rear] if wave >= 6 else []
-        moved = time.monotonic()
-        if wave == 8:
-            page.wait_for_timeout(4000)
-            nuke(page)
-        if wave in bosses:
-            expect(page.locator(".siege-threat b")).to_have_text(bosses[wave], timeout=30000)
-            capture(page, f"siege-boss-{wave}")
-        deadline = time.monotonic() + 90
-        while go.get_attribute("data-step") == "running" and time.monotonic() < deadline:
-            if power.get_attribute("data-state") in ("ready", "breaker"):
-                try:
-                    power.tap(timeout=700)
-                except TimeoutError:
-                    log("wave-ended-first")
-            elif strike.is_visible():
-                spot = page.locator(".siege-beacon").evaluate("node => [parseFloat(node.style.left) / 100, parseFloat(node.style.top) / 100]")
-                box = page.locator(".siege-map").bounding_box()
-                log("tap-beacon", spot=spot)
-                page.locator(".siege-map").tap(position=dict(x=box["width"]*spot[0], y=box["height"]*spot[1]))
-            elif trips and time.monotonic() - moved > 3:
-                walk(page, *trips.pop(0))
-                moved = time.monotonic()
-            page.wait_for_timeout(60)
-        expect(go).to_have_attribute("data-step", "won" if wave == 10 else "ready")
-        log("wave-cleared", wave=wave, hud=page.locator(".siege-hud").inner_text().splitlines())
-        if wave == 1:
-            brief(page)
-            expect(page.locator(".siege-hero h3")).not_to_contain_text("Private")
-        if fought:
-            expect(upgrades).to_have_count(3)
-            expect(upgrades.first).to_be_visible()
-            # Putting the choice away keeps it for later, in the briefing and on the row.
-            brief(page)
-            expect(upgrades).to_have_count(3)
-            assert page.locator(".siege-loot p").count() == owned
-    assert signed and freed, dict(signed=signed, freed=freed)
-    assert not choices and "merge" not in orders, (choices, orders)
-    expect(page.locator(siege_site(2))).to_have_accessible_name(re.compile("Mortar"))
+# A mixed defense as it stood before these waves in a played campaign, with a second Marksman to merge on wave 7.
+BEFORE = {
+    7: '{"start":{"rank":2,"merit":72,"skills":["signals"],"hero":[432,271],"salvage":0,"tech":["anchor","scope"],"towers":[["dart","first",2],["tesla"],["cannon","first",3],null,null,["marksman"],["marksman"],null,["frost","first",1],null],"wave":6,"gold":200,"lives":20,"pops":129,"charge":0,"strikes":2,"totalDamage":0,"waveDamage":0,"bestShot":5,"waveBest":5,"retries":0,"contracts":0,"spent":910,"swarms":0,"barrage":14,"nuked":false,"seed":3,"nukes":1},"plan":[]}',
+    12: '{"start":{"rank":3,"merit":145,"skills":["signals"],"hero":[378,303],"salvage":0,"tech":["anchor","scope","battery","repair"],"towers":[["dart","first",3],["tesla"],["cannon","first",3],["storm","first",2],null,["railgun"],["rocket"],["nest"],["frost","first",3],null],"wave":11,"gold":99,"lives":20,"pops":359,"charge":2,"strikes":13,"totalDamage":0,"waveDamage":0,"bestShot":10,"waveBest":6,"retries":0,"contracts":0,"spent":2135,"swarms":0,"barrage":9,"nuked":false,"seed":2,"nukes":1},"plan":[]}',
+    20: '{"start":{"rank":5,"merit":279,"skills":["signals","point"],"hero":[495,268],"salvage":0,"tech":["anchor","scope","battery","repair","nova"],"towers":[["dart","first",4,"volley"],["tesla","first",4],["cannon","first",4,"quake"],["storm","first",4,"surge"],["minigun"],["railgun","first",4],["rocket","first",4],["nest","first",4],["frost","first",4,"glacier"],["acid","first",4]],"wave":19,"gold":237,"lives":20,"pops":703,"charge":3,"strikes":37,"totalDamage":0,"waveDamage":0,"bestShot":10,"waveBest":3,"retries":0,"contracts":0,"spent":5025,"swarms":0,"barrage":9,"nuked":false,"seed":2,"nukes":2},"plan":[]}',
+    30: '{"start":{"rank":7,"merit":457,"skills":["signals","point","tempo"],"hero":[495,268],"salvage":0,"tech":["anchor","scope","battery","repair","nova","plasma"],"towers":[["dart","first",5,"volley"],["tesla","first",5],["cannon","first",5,"quake"],["storm","first",5,"surge"],["minigun","first",4],["railgun","first",5],["rocket","first",4],["nest","first",5],["frost","first",5,"glacier"],["acid","first",4]],"wave":29,"gold":111,"lives":20,"pops":1186,"charge":8,"strikes":68,"totalDamage":0,"waveDamage":0,"bestShot":10,"waveBest":2,"retries":0,"contracts":0,"spent":11165,"swarms":0,"barrage":4,"nuked":true,"seed":2,"nukes":0},"plan":[]}',
+}
+
+
+def campaign(page: Page) -> None:
+    """Play waves 1 to 5 by touch, the big moments from saved games and one wave on each other map."""
+    home = page.url.split("?")[0]
+    page.set_viewport_size(dict(width=390, height=844))
+    go, wave = page.locator(GO), page.locator(".siege-wave b")
+    page.goto(home)
+    expect(page.locator(".siege-mode")).to_have_text("Standard")
+    expect(page.locator(".siege-where")).to_contain_text("Vega Rift")
+    plan_first_wave(page)
+    first_five(page)
+
+    keep(page, home + "?campaign=standard&map=vega", {"siege-standard:1": BEFORE[7]})
+    rift_and_flyover(page)
+    for number, boss in ((12, "Mothership"), (20, "Regent"), (30, "Rift Titan")):
+        keep(page, home + "?campaign=standard&map=vega", {"siege-standard:1": BEFORE[number]})
+        expect(wave).to_have_text(f"Wave {number}/30")
+        fight(page, number, boss)
+        if number == 30:
+            break
+        expect(go).to_have_attribute("data-step", "ready")
+        level = 4 if number == 12 else 5
+        expect(page.locator(".siege-chapter")).to_contain_text(f"Level {level} is open")
+        capture(page, f"reward-{number}")
+        tap(page, ".siege-onward")
+        if number == 12:
+            evolve_and_master(page)
+
+    expect(go).to_have_attribute("data-step", "won")
     expect(page.locator(".siege-result")).to_contain_text("Vega Rift is safe")
     expect(page.locator(".siege-medals [data-state=earned]").first).to_be_visible()
-    expect(page.locator(".siege-goal")).to_be_visible()
     capture(page, "siege-victory")
+    shields = page.locator(".siege-shields b").inner_text()
+    page.reload()
+    expect(page.locator(".siege-result")).to_contain_text("Vega Rift is safe")
+    expect(page.locator(".siege-shields b")).to_have_text(shields)
+    expect(go).to_be_enabled()
+    tap(page, GO)
+    expect(wave).to_have_text("Wave 31")
+    fight(page, 31)
+    capture(page, "keep-going")
+
+    for name, title in (("bloom", "Spore Hollow"), ("ember", "Ember Divide")):
+        tap(page, ".siege-wave")
+        expect(page.locator(".siege-place")).to_have_count(3)
+        expect(page.locator(".siege-place[data-map=vega] .siege-stars [data-on]").first).to_be_visible()
+        capture(page, f"maps-before-{name}")
+        tap(page, f".siege-place[data-map={name}]")
+        expect(page.locator(".siege-where")).to_contain_text(title)
+        expect(wave).to_have_text("Wave 1/30")
+        enlist(page, "cannon")
+        put_away(page)
+        enlist(page)
+        put_away(page)
+        fight(page, 1)
+        expect(go).to_have_attribute("data-step", "ready")
+        expect(wave).to_have_text("Wave 2/30")
+        capture(page, f"after-one-wave-{name}")
+    page.goto(home)
+    expect(page.locator(".siege-where")).to_contain_text("Ember Divide")
+    page.goto(home + "?campaign=standard&map=vega")
+    expect(wave).to_have_text("Wave 32")
+
+
+def choose(page: Page, *wanted: str) -> int:
+    """Take every upgrade and hero order on offer, the wanted ones first, as the cards appear between waves."""
+    cards, taken = page.locator(".siege-decision .siege-card"), 0
+    # A panel that is sliding away keeps its old cards for a moment.
+    page.wait_for_timeout(500)
+    while cards.count():
+        expect(cards.first).to_be_visible()
+        names = page.locator(".siege-decision").first.locator(".siege-card b").all_inner_texts()
+        name = next((name for name in wanted if name in names), names[0])
+        log("choose", name=name, offered=names)
+        page.locator(f'.siege-decision {siege_card(name)}').first.tap()
+        page.wait_for_timeout(500)
+        taken += 1
+    return taken
+
+
+def fight(page: Page, wave: int, boss: str | None = None, trips: tuple = (), during=None) -> None:
+    """Start a wave, then strike, call barrages and walk to a barrier the way the screen suggests."""
+    go = page.locator(GO)
+    expect(go).to_be_enabled()
+    tap(page, GO)
+    expect(go).to_have_attribute("data-step", "running")
+    if during:
+        during()
+    while go.get_attribute("data-step") == "running" and page.locator(".siege-pace").inner_text() != "3×":
+        tap(page, ".siege-pace")
+    if boss:
+        expect(page.locator(".siege-threat b")).to_have_text(boss, timeout=40000)
+        capture(page, f"siege-boss-{wave}")
+    orbit, power, beacon = page.locator(".siege-orbit"), page.locator(".siege-power"), page.locator('.siege-beacon[data-kind="strike"] b')
+    deadline, moved, walks = time.monotonic() + 120, time.monotonic(), list(trips)
+    while go.get_attribute("data-step") == "running" and time.monotonic() < deadline:
+        try:
+            if power.get_attribute("data-state") in ("ready", "breaker"):
+                power.tap(timeout=700)
+            elif orbit.get_attribute("data-state") == "ready" and (not boss or barrier_up(page)):
+                orbit.tap(timeout=700)
+            elif beacon.is_visible():
+                spot = page.locator(".siege-beacon").evaluate("node => [parseFloat(node.style.left) / 100, parseFloat(node.style.top) / 100]")
+                box = page.locator(".siege-map").bounding_box()
+                page.locator(".siege-map").tap(position=dict(x=box["width"]*spot[0], y=box["height"]*spot[1]), timeout=700)
+            elif walks and time.monotonic() - moved > 3:
+                walk(page, *walks.pop(0))
+                moved = time.monotonic()
+        except TimeoutError:
+            log("wave-ended-first")
+        page.wait_for_timeout(60)
+    log("wave-over", wave=wave, step=go.get_attribute("data-step"), hud=page.locator(".siege-hud").inner_text().splitlines())
+    assert go.get_attribute("data-step") in ("ready", "won"), f"Wave {wave} ended {go.get_attribute('data-step')}"
+
+
+def barrier_up(page: Page) -> bool:
+    return page.locator(".siege-barrier").evaluate("node => node.getBoundingClientRect().width > 1")
+
+
+def first_five(page: Page) -> None:
+    """Towers and squads from earned credits, the wave 3 draft and the first boss."""
+    orders = [(1, "Cannon"), (0, "Infantry"), (0, "Gunner"), (5, "Infantry"), (5, "Marksman"), (1, "Level 2"), (8, "Cryo")]
+    front = (200, 270)
+    for wave in range(1, 6):
+        expect(page.locator(".siege-wave b")).to_have_text(f"Wave {wave}/30")
+        expect(page.locator(GO)).to_be_enabled()
+        taken = choose(page, "Signals", "Long Sight")
+        assert wave != 4 or taken, "Clearing wave 3 offered no upgrade"
+        put_away(page)
+        while orders and improve(page, *orders[0]):
+            orders.pop(0)
+        put_away(page)
+        brief(page)
+        expect(page.locator(".siege-brief")).to_be_visible()
+        if wave == 1:
+            expect(page.locator(".siege-route li")).to_have_count(4)
+            expect(page.locator(".siege-goals li")).to_have_count(3)
+        if wave == 5:
+            expect(page.locator(".siege-forecast")).to_contain_text("the rift opens")
+        put_away(page)
+        walk(page, *front)
+        fight(page, wave, "Shield Captain" if wave == 5 else None)
+    expect(page.locator(".siege-chapter")).to_contain_text("Advanced squads are open")
+    capture(page, "reward-5")
+    tap(page, ".siege-onward")
+
+
+def improve(page: Page, pad: int, name: str) -> bool:
+    """Build, train or raise a site, or say that the credits are still short."""
+    site = page.locator(siege_site(pad))
+    if site.get_attribute("aria-pressed") != "true":
+        put_away(page)
+        tap(page, siege_site(pad))
+    card = page.locator(f".siege-panel {siege_card(name)}").first
+    if card.get_attribute("aria-disabled"):
+        return False
+    before = site.get_attribute("aria-label")
+    card.tap()
+    expect(site).not_to_have_attribute("aria-label", before)
+    return True
+
+
+def evolve_and_master(page: Page) -> None:
+    """Behind the Mothership a level 3 tower evolves and an advanced squad reaches level 4."""
+    choose(page)
+    put_away(page)
+    page.evaluate("""() => {
+        const key = 'xeno-watch:siege-standard:1', save = JSON.parse(localStorage.getItem(key))
+        save.start.gold = 900
+        localStorage.setItem(key, JSON.stringify(save))
+    }""")
+    page.reload()
+    assert improve(page, 2, "Quake")
+    expect(page.locator(siege_site(2))).to_have_accessible_name(re.compile("Quake level 4"))
+    capture(page, "evolved-tower")
+    assert improve(page, 1, "Level 4")
+    expect(page.locator(siege_site(1))).to_have_accessible_name(re.compile("Shock Team level 4"))
+    capture(page, "level-4-squad")
+    put_away(page)
+
+
+def rift_and_flyover(page: Page) -> None:
+    """Merge a platoon, down the research ship, free a pinned defender, use the nuke, rebuild and sign a contract."""
+    merge(page, 5, 6)
+    put_away(page)
+    call, upgrades = page.locator(".siege-call"), page.locator(".siege-decision .siege-card")
+
+    def divert() -> None:
+        tap(page, ".siege-call")
+        expect(call).to_contain_text("Stand down")
+        deadline = time.monotonic() + 40
+        while not free_pinned(page):
+            assert time.monotonic() < deadline, "The hero freed nobody"
+            page.wait_for_timeout(40)
+        nuke(page)
+
+    walk(page, 495, 268)
+    fight(page, 7, during=divert)
+    expect(page.locator(".siege-wave b")).to_have_text("Wave 8/30")
+    choose(page)
+    brief(page)
+    rebuild = page.locator(".siege-rebuild .siege-card:not([aria-disabled])")
+    while rebuild.count():
+        rebuild.first.tap()
+        page.wait_for_timeout(300)
+    page.locator(".siege-contract button").tap()
+    expect(page.locator(".siege-contract")).to_have_attribute("data-accepted", "")
+    capture(page, "contract")
+    put_away(page)
+    fight(page, 8, trips=((560, 220), (200, 270)))
+    expect(upgrades).to_have_count(3)
+    capture(page, "contract-reward")
 
 
 def scout(page: Page, wave: int) -> None:
@@ -1892,7 +2132,7 @@ def run() -> None:
         if args.engine == "webkit":
             browser = pw.webkit.launch()
         else:
-            browser = pw.chromium.launch(channel="chrome" if args.engine == "chrome" else None)
+            browser = pw.chromium.launch(**chromium_launch_options(args.engine))
         try:
             pids = []
             if args.engine != "webkit":
@@ -1902,16 +2142,16 @@ def run() -> None:
             log("launch", engine=args.engine, version=browser.version, pids=pids)
             ctx = browser.new_context(viewport=dict(width=1366, height=768), has_touch=True)
             page = ctx.new_page()
-            page.set_default_timeout(5000)
+            configure_timeouts(page)
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("requestfailed", lambda r: log("request-failed", url=r.url[:180], reason=r.failure))
             page.on("response", lambda r: log("http-error", status=r.status, url=r.url[:180]) if r.status >= 400 else None)
             page.on("download", lambda d: log("download", name=d.suggested_filename))
             try:
                 url = (args.root.resolve() / "index.html").as_uri()
-                if args.feature in ("offline", "layout", "sectors", "checkpoint", "campaign", "research", "workshop", "blitz", "guide", "visibility", "team", "performance", "experimental", "arrival", "retreat", "battlefield") and not args.live:
+                if args.feature in ("offline", "layout", "sectors", "checkpoint", "endurance", "research", "workshop", "blitz", "guide", "visibility", "team", "performance", "campaign", "arrival", "retreat", "battlefield") and not args.live:
                     url = local_files(page)
-                page.goto((LIVE if args.live else url) + CLASSIC)
+                page.goto((LIVE if args.live else url) + TOWERS)
                 doctor(page)
                 capture(page, "start")
                 if args.command == "drive":
@@ -1933,9 +2173,9 @@ def run() -> None:
 
 if __name__ == "__main__":
     journeys = {"layout": layout, "placement": placement, "towers": towers, "offline": offline,
-                "battle": battle, "campaign": campaign, "swarm": swarm,
+                "battle": battle, "endurance": endurance, "swarm": swarm,
                 "targeting": targeting, "research": research, "sectors": sectors,
-                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide, "visibility": visibility, "team": team, "performance": performance, "experimental": experimental, "arrival": arrival, "retreat": retreat, "battlefield": battlefield}
+                "bloom": bloom, "ember": ember, "checkpoint": checkpoint, "workshop": workshop, "blitz": blitz, "guide": guide, "visibility": visibility, "team": team, "performance": performance, "campaign": campaign, "voice": voice, "arrival": arrival, "retreat": retreat, "battlefield": battlefield}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["launch", "doctor", "drive"])
     parser.add_argument("feature", choices=journeys, nargs="?")

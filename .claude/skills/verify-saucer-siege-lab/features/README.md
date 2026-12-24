@@ -6,7 +6,7 @@ Run a drive from the checkout root with `uv run --script .agents/skills/verify-s
 | --- | --- |
 | [Order the soldier to hold the wave 5 bend](takeover.md) | `hero` |
 | [Pin the same defense twice and compare one move](compare.md) | `compare` |
-| [Compare Classic and Experimental defenders on one site](compare.md#compare-defenders) | `arsenal` |
+| [Compare towers and squads on one site](compare.md#compare-defenders) | `arsenal` |
 | [Choose a mission or change a tower's target](missions.md) | `missions`, `aim` |
 | [Share the challenge, retake it by touch and watch the replay](share.md) | `share` |
 | [Find the best defense, adopt it and watch it](search.md) | `search` |
