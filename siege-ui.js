@@ -736,7 +736,7 @@ const SiegeScreen = (() => {
       const { game } = run
       if (ended()) return game.phase === 'won' ? place.name + ' is safe' : 'The base fell on wave ' + game.wave
       const lesson = coach(run)
-      if (lesson) return lesson[0]
+      if (lesson && !(game.wave && weakRoad(run) !== undefined)) return lesson[0]
       const threat = SiegeAdvice.chief(run) || SiegeAdvice.threat(run)
       if (threat && !familiar(threat, upcoming(game))) return onScreen(threat.title)
       return upcoming(game) === rift.announce ? 'Next wave the rift opens' : onScreen(waveOf(upcoming(game)).name)
@@ -1549,7 +1549,7 @@ const SiegeScreen = (() => {
     function showLine(run) {
       const planning = run.game.phase !== 'running'
       const text = planning ? headline(run) : 'Wave ' + run.game.wave
-      mark(at('strip'), 'data-alarm', planning && !ended() && weakRoad(run) !== undefined && !coach(run) ? '' : null)
+      mark(at('strip'), 'data-alarm', planning && !ended() && weakRoad(run) !== undefined && !(coach(run) && !run.game.wave) ? '' : null)
       write(at('line'), text)
       mark(open, 'aria-label', 'Briefing. ' + text)
       mark(open, 'aria-expanded', ended() ? !away : briefing)
@@ -1797,7 +1797,7 @@ const SiegeScreen = (() => {
         return { kind: 'walk', x, y, text: 'Free them' }
       }
       if (lesson(run)) return { kind: 'walk', ...SiegeAdvice.footprint(run), text: 'Walk here' }
-      if (game.phase === 'ready' && overview(run) && !holding && weakRoad(run) !== undefined && !coach(run)) {
+      if (game.phase === 'ready' && overview(run) && !holding && weakRoad(run) !== undefined && !(coach(run) && !game.wave)) {
         const pad = openSite(run)
         if (pad !== null && game.gold >= cheapest) return { kind: 'guard', pad, x: pads[pad][0], y: pads[pad][1], text: 'Guard this road' }
       }
@@ -2086,7 +2086,7 @@ const SiegeScreen = (() => {
       if (pad !== null && !ended()) return tapSite(pad)
       const { x, y } = aimed || spot(event)
       const { run } = session
-      const called = pointed && !ended() && Math.hypot(x - pointed.x, y - pointed.y) < 60
+      const called = pointed && !ended() && (Math.hypot(x - pointed.x, y - pointed.y) < 60 || onLabel(event))
       if (!fit.fixed && opened(run)) {
         dismiss()
         if (called) walkToBeacon(run)
@@ -2098,6 +2098,11 @@ const SiegeScreen = (() => {
       select(null)
       if (holding) return drop()
       walk(x, y)
+    }
+
+    function onLabel({ clientX, clientY }) {
+      const { left, right, top, bottom } = beacon.querySelector('b').getBoundingClientRect()
+      return clientX >= left && clientX <= right && clientY >= top - 6 && clientY <= bottom + 6
     }
 
     function walkToBeacon(run) {
