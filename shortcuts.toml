@@ -1,0 +1,16 @@
+# Shortcuts to the game on a Windows PC. Each opens in a Chrome window of its own.
+
+["Saucer Siege"]
+about = "Defend three worlds. Play the current online game."
+icon = "icons/siege.ico"
+open = "https://briedle-labs.github.io/saucer-siege/"
+
+["Saucer Siege Offline"]
+about = "Play the copy on this PC without a connection."
+icon = "icons/offline.ico"
+open = "index.html"
+
+["Cannon Lab"]
+about = "Configure a cannon, test a shot and build Saucer Siege with a friend."
+icon = "icons/lab.ico"
+open = "https://briedle-labs.github.io/saucer-siege/build.html"
