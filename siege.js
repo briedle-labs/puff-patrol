@@ -57,7 +57,7 @@ const Siege = (() => {
       hero: { x, y, target: null, cooldown: 0 }, rank: 0, merit: 0, skills: [],
       frame: 0, paused: false, queued: false,
       ufo: null, intercept: false, salvage: 0, weapon: {}, charge: 0, contract: false, contracts: 0,
-      nukes: 0, nuked: false, nuking: false, striking: null, endless: false, spent: 0, retries: 0, tally: game.towers.map(() => null)
+      nukes: 0, nuked: false, ruins: [], nuking: false, striking: null, endless: false, spent: 0, retries: 0, tally: game.towers.map(() => null)
     }
     arm(run)
     return run
@@ -283,6 +283,7 @@ const Siege = (() => {
       if (!Number.isInteger(pad) || run.game.towers[pad] !== null) return false
       if (id === 'infantry' ? !enlist(run, pad, id, { cooldown: 0 }) : !purchase(run, 0, (engine, game) => engine.build(game, pad, id))) return false
       run.tally[pad] = null
+      run.ruins = run.ruins.filter(ruin => ruin.pad !== pad)
       return true
     },
     upgrade(run, { pad, id }) {
@@ -420,7 +421,11 @@ const Siege = (() => {
     const events = [{ kind: 'nuke', x, y, pads }]
     run.nuked = true
     game.gold += refund(run)
-    for (const pad of pads) game.towers[pad] = null
+    for (const pad of pads) {
+      const { cooldown, pin, ...lost } = game.towers[pad]
+      run.ruins.push({ pad, ...lost })
+      game.towers[pad] = null
+    }
     game.enemies = game.enemies.filter(ship => {
       if (ship.chief || enemies[ship.type].barrier) {
         ship.barrier = 0

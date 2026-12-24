@@ -214,9 +214,7 @@ const SiegeScreen = (() => {
     let holding = null
     let aiming = null
     let choosing = false
-    let losses = []
     let banked = 0
-    let ruins = []
     let rescue = null
     let warned = false
     // The boss wave just cleared, until its reward has been read, and the ten waves the list shows.
@@ -491,7 +489,6 @@ const SiegeScreen = (() => {
       if (!bought.length) return refuse('Need ' + (steppingStones(ruin)[0].cost - session.run.game.gold) + ' more credits')
       for (const { order } of bought) command({ pad, ...order })
       if (target) command({ kind: 'aim', pad, id: target })
-      ruins = ruins.filter(ruin => ruin.pad !== pad)
       const [x, y] = pads[pad]
       if (!session.run.paused) field.animate([{ kind: 'build', x, y }], session.run)
       flash(sites[pad], '#b6ff5c')
@@ -567,7 +564,6 @@ const SiegeScreen = (() => {
 
     function detonate() {
       const { run } = session
-      losses = Siege.doomed(run).map(pad => ({ pad, ...run.game.towers[pad] }))
       arming = null
       command({ kind: 'nuke' })
       if (run.paused) command({ kind: 'pause' })
@@ -669,8 +665,6 @@ const SiegeScreen = (() => {
       choosing = away = false
       chapter = shownTen = null
       leaks = new Map()
-      losses = []
-      ruins = []
       elapsed = slow = 0
       field.reset()
       say(text)
@@ -1043,7 +1037,7 @@ const SiegeScreen = (() => {
         .map(text => button('siege-prompt', openChoice, text))
     }
 
-    const standing = run => ruins.filter(({ pad }) => !run.game.towers[pad])
+    const standing = run => run.ruins.filter(({ pad }) => !run.game.towers[pad])
 
     function repairs(run) {
       const lost = standing(run)
@@ -1902,9 +1896,7 @@ const SiegeScreen = (() => {
         warned = true
         say('Ships through the rift. Walk over', { seconds: 3 })
       },
-      nuke({ pads: gone }) {
-        ruins = [...standing(session.run).filter(({ pad }) => !gone.includes(pad)), ...losses.filter(({ pad }) => gone.includes(pad))]
-        losses = []
+      nuke() {
         slow = 0
         dilate(.9)
         sound.nuke()

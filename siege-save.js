@@ -35,7 +35,7 @@ const SiegeSave = (() => {
   const lastWave = forces.waves().length
 
   function snapshot(run) {
-    const { game, hero, rank, merit, skills, salvage, nukes, nuked, endless, seed } = run
+    const { game, hero, rank, merit, skills, salvage, nukes, nuked, ruins, endless, seed } = run
     const start = {
       rank, merit, skills:[...skills], hero:[hero.x,hero.y],
       salvage, tech:[...game.tech],
@@ -45,7 +45,7 @@ const SiegeSave = (() => {
     for (const key of tallies) start[key] = run[key]
     start.swarms = game.swarms
     start.barrage = run.charge
-    return Object.assign(start,{ nuked, seed, nukes, ...(endless && { endless }) })
+    return Object.assign(start,{ nuked, seed, nukes, ...(ruins.length && { ruins:ruins.map(({ pad, ...lost }) => [pad,...squad(lost)]) }), ...(endless && { endless }) })
   }
 
   // Before contracts, salvage was true while unclaimed, then the one id claimed.
@@ -114,6 +114,20 @@ const SiegeSave = (() => {
     return { tower:{ unit:id, type, level, cooldown:0, ...(platoon && { platoon:true }) }, target }
   }
 
+  // Craters nobody has built on yet. A damaged entry costs only itself.
+  function wrecks(run, saved) {
+    if (!Array.isArray(saved)) return []
+    const { towers } = run.game
+    const { priorities } = campaign.engine(run.mode)
+    return saved.flatMap(entry => {
+      const [pad, ...lost] = Array.isArray(entry) ? entry : []
+      const site = towers[pad] === null && stationed(run,lost)
+      if (!site) return []
+      const { tower:{ cooldown, ...tower }, target } = site
+      return [{ pad, ...tower, ...(target !== 'first' && priorities.includes(target) && { target }) }]
+    })
+  }
+
   function restore(mode, map, start, claims = []) {
     const seed = Number.isInteger(start?.seed) ? start.seed : legacySeed
     const run = campaign.create(mode,seed,map)
@@ -145,6 +159,7 @@ const SiegeSave = (() => {
       game.towers[pad] = site.tower
       if (site.target !== undefined && !campaign.order(run,{ kind:'aim', pad, id:site.target })) return null
     }
+    run.ruins = wrecks(run,start.ruins)
     run.endless = start.endless === true && game.wave >= lastWave
     if (game.wave === lastWave && !run.endless) game.phase = 'won'
     const { barrage = start.charge } = start

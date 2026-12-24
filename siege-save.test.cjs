@@ -832,3 +832,43 @@ test('a plan saved when squads were cheaper keeps every purchase, and stays paid
   assert.equal(save.run.game.gold,gold)
   assert.deepEqual(view(SiegeSave.open('standard',storage).run),view(save.run))
 })
+
+const ruined = { rank:3, merit:120, skills:['signals'], hero:[184,270], salvage:0, tech:[], wave:14, gold:900, lives:20, pops:300, charge:0, strikes:0,
+  totalDamage:0, waveDamage:0, bestShot:0, waveBest:0, retries:0, contracts:0, spent:900, swarms:0, barrage:0, nuked:true, seed:3, nukes:1,
+  towers:[null,null,['cannon','weakest',4,'quake'],null,null,null,null,null,null,null] }
+
+test('what a nuke destroyed can still be rebuilt after the wave and a reload', () => {
+  const key = slot('standard'), start = { ...ruined, wave:6, lives:20 , towers:[['dart','last',3],['tesla'],['cannon','first',3],null,null,null,null,null,null,null] }
+  const storage = memory({ [key]:JSON.stringify({ start, plan:[] }) })
+  const session = SiegeSave.open('standard',storage)
+  accept(session,{ kind:'start' })
+  while (!session.run.game.enemies.length) session.step()
+  accept(session,{ kind:'nuke' })
+  session.step()
+  const lost = structuredClone(session.run.ruins)
+  assert.equal(lost?.length,2)
+  assert.ok(lost.every(({ pad, level }) => session.run.game.towers[pad] === null && level === 3))
+  session.run.game.lives = 20
+  session.run.game.queue.length = 0
+  session.run.game.enemies.length = 0
+  while (session.run.game.phase === 'running') session.step()
+  assert.equal(session.run.game.phase,'ready')
+  assert.deepEqual(SiegeSave.open('standard',storage).run.ruins,lost)
+})
+
+test('a list of ruins follows building, undo and retry, and damage to it costs only itself', () => {
+  const ruins = [[5,'gunner','first',1],[1,'cannon','weakest',4,'quake'],[2,'infantry'],[99,'infantry'],[6,'nonsense'],'junk']
+  const storage = memory({ [slot('standard')]:JSON.stringify({ start:{ ...ruined, ruins }, plan:[] }) })
+  const session = SiegeSave.open('standard',storage)
+  const again = () => SiegeSave.open('standard',storage).run.ruins
+  const lost = [{ pad:5, unit:'gunner', type:'dart', level:2, platoon:true }, { pad:1, type:'cannon', level:4, path:'quake', target:'weakest' }]
+  assert.deepEqual(session.run.ruins,lost)
+  accept(session,{ kind:'build', pad:5, id:'dart' })
+  assert.deepEqual(again(),lost.slice(1))
+  assert.ok(session.undo())
+  assert.deepEqual(session.run.ruins,lost)
+  accept(session,{ kind:'start' })
+  assert.ok(session.retry())
+  assert.deepEqual(again(),lost)
+  assert.deepEqual(SiegeSave.open('standard',memory({ [slot('standard')]:JSON.stringify({ start:{ ...ruined, ruins:7 }, plan:[] }) })).run.game.wave,14)
+})
