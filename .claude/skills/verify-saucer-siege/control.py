@@ -2040,6 +2040,7 @@ def rift_and_flyover(page: Page) -> None:
         expect(call).to_contain_text("Stand down")
         deadline = time.monotonic() + 40
         while not free_pinned(page):
+            assert page.locator(GO).get_attribute("data-step") == "running", "Wave 7 ended before the hero could free anyone"
             assert time.monotonic() < deadline, "The hero freed nobody"
             page.wait_for_timeout(40)
         nuke(page)
