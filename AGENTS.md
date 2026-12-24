@@ -4,7 +4,7 @@
 
 Build independent parts in parallel. Check progress with small commits and keep going through integration without waiting for feedback between stages. Try the complete experience, share a playable link and iterate on what people actually do.
 
-Ship new gameplay by default in a campaign reachable from the main game, and play it alongside existing mechanics in one run. Keep a mechanic exclusive to the Lab only while highly experimental, and explain the risk and what would make it ready.
+**There is one Saucer Siege.** Build every feature and change straight into it, on every map, working alongside what is already there. Don't add a second version, campaign or experimental mode, and don't leave work waiting on a side branch. Merge it to main as soon as it works. If the game ever gets a large audience, revisit this.
 
 Use [Saucer Siege Lab](https://github.com/briedle-labs/saucer-siege/issues/18) to design challenges, compare defenses and share replays.
 

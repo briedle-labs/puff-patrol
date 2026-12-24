@@ -45,7 +45,7 @@ Our [development philosophy](AGENTS.md) is to **move fast and break things**. We
 
 Can you hit all 12 ships with one shot? Open the [Cannon Lab](https://briedle-labs.github.io/saucer-siege/build.html#splash=237) and press **Fire Cannon**. Change the blast radius by one pixel and fire again. Choose **Copy a link to my Cannon** to share your setup.
 
-Ship new mechanics in a campaign where they can interact. Use the Lab to isolate a decision and compare outcomes without changing campaign saves. Reserve Lab-only play for highly experimental ideas. See the [Lab roadmap](https://github.com/briedle-labs/saucer-siege/issues/18) and [gameplay ideas](https://github.com/briedle-labs/saucer-siege/issues/25).
+Build new mechanics straight into the game, where they can interact. Use the Lab to isolate a decision and compare outcomes without changing campaign saves. See the [Lab roadmap](https://github.com/briedle-labs/saucer-siege/issues/18) and [gameplay ideas](https://github.com/briedle-labs/saucer-siege/issues/25).
 
 ## Ask a strategy question
 

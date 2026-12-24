@@ -83,7 +83,7 @@ If your teammate pushed first, Git may reject your push. That protects both edit
 
 ## Next round
 
-Take turns. One person can change a loadout in [presets.js](presets.js) while the other draws a new enemy in [sprites.js](sprites.js). For a bigger experiment, push to a separate branch and open a pull request if you want to try it together before it goes live.
+Take turns. One person can change a loadout in [presets.js](presets.js) while the other draws a new enemy in [sprites.js](sprites.js). For a bigger change, open a pull request and merge it as soon as it works.
 
 To undo a published change, ask your coding app to revert that commit and push the reversal. That keeps everyone’s intervening work in the history.
 
