@@ -290,7 +290,6 @@ const SiegeAdvice = (() => {
     return { x: Math.round(x), y: Math.round(y) }
   }
 
-  // The open site a new squad should take. Once the rift is near, the road behind it comes first.
   // The nearest open site to a point. A road short of guns comes first, then the ground behind the rift.
   function site(run, [x, y], weak) {
     const { pads } = road(run)

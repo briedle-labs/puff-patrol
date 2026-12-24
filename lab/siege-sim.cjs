@@ -10,7 +10,6 @@ const { Worker, isMainThread, parentPort, workerData } = require('node:worker_th
 const build = pad => ({ kind: 'build', pad })
 const train = (pad, ...ids) => ids.map(id => ({ kind: 'upgrade', pad, id }))
 const squad = (pad, ...ids) => [build(pad), ...train(pad, ...ids)]
-const merge = (pad, from) => ({ kind: 'merge', pad, from })
 
 const weapons = { gunner: ['nest', 'minigun'], demolition: ['mortar', 'rocket'], marksman: ['sniper', 'railgun'], chemical: ['flame', 'acid'], science: ['cryo', 'tesla'] }
 const branches = Object.keys(weapons)
@@ -286,15 +285,9 @@ const brief = ({ won, wave, falls, lives, report, run }) =>
 // Progress past a loss counts, so two armies that both lose can still be told apart.
 const points = ({ won, wave, retries }) => (won ? 40 : wave) - Math.min(retries, 10) / 2
 
-const groupBy = (rows, key) => {
-  const groups = new Map()
-  for (const row of rows) groups.set(key(row), [...(groups.get(key(row)) || []), row])
-  return groups
-}
-
-const fielded = ({ mode }) => mode === 'standard' ? ['parked', 'follows', 'sharp'] : ['parked', 'follows', 'sharp']
+const fielded = ['parked', 'follows', 'sharp']
 const campaignJobs = shape => cross(shape.modes, shape.maps, names, seeds(shape)).flatMap(([mode, map, name, seed]) =>
-  fielded({ mode }).filter(tier => tier !== 'parked' || seed <= Math.ceil(shape.seeds / 2)).map(tier => ({ mode, map, name, seed, tier })))
+  fielded.filter(tier => tier !== 'parked' || seed <= Math.ceil(shape.seeds / 2)).map(tier => ({ mode, map, name, seed, tier })))
 const playCampaign = (play, { mode, map, name, seed, tier }) => brief(play({ mode, map, seed, army: armies[name], ...tiers[tier] }))
 
 // The same six-squad line each time with one weapon family leading it, or one opening pair, or nothing else at all.
@@ -443,7 +436,7 @@ async function report(root, wanted, picked) {
   for (const section of wanted) print(table[section].title, table[section].finish(results.filter(({ source }) => source === (table[section].share || section)), shape))
 }
 
-module.exports = { load, commander, armies, kinds, lines, sites, plan, tiers, build, train, squad, merge }
+module.exports = { load, commander, armies, tiers }
 
 if (!isMainThread && workerData?.root) {
   const parts = load(workerData.root)

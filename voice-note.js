@@ -168,7 +168,7 @@ const VoiceNote = (() => {
     return box
   }
 
-  return { available, spoken, add, dictation, around }
+  return { available, add, dictation, around }
 })()
 
 if (typeof module !== 'undefined') module.exports = VoiceNote

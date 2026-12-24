@@ -603,7 +603,7 @@ const Siege = (() => {
 
   return {
     create, engine, kit, combined, arm, outfit, rallied, choices, canBarrage, canStrike, canReachUfo, order, step,
-    canNuke, doomed, refund, repairs, partners, elite, contract, contractsOf, salvageChoices, medals, goals, rift, briefing, ranks, tiers
+    canNuke, doomed, refund, repairs, partners, elite, contract, salvageChoices, medals, goals, rift, briefing, ranks, tiers
   }
 })()
 

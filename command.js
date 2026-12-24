@@ -367,7 +367,7 @@ const Command = (() => {
 
   return {
     board, deploy, limits, towers, waves, ranks, skills, tiers,
-    create, step, order, canRecord, choose, retry, takeOver, pending, chosen, outfit, kit, inRing, rallied, boost, ready, reach, over, result,
+    create, step, order, canRecord, choose, retry, pending, chosen, outfit, kit, inRing, rallied, boost, ready, reach, over, result,
     unlocked, arm, walk, barrage, battle,
     simulate, encode, decode, examples
   }

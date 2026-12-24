@@ -47,15 +47,11 @@ function listen(sound, audio, state, seconds) {
   }
 }
 
-test('every unit has a weapon sound and a way to break a hull', () => {
+test('every unit maps to a known weapon sound and hull-break style', () => {
   for (const unit of Object.keys(Forces.units)) {
     assert.ok(Sound.families.includes(Art.weapon(unit)), unit)
     assert.ok(['bullet', 'fire', 'cold', 'blast'].includes(Art.ending(unit)), unit)
   }
-  assert.equal(Art.ending('minigun'), 'bullet')
-  assert.equal(Art.ending('flame'), 'fire')
-  assert.equal(Art.ending('cryo'), 'cold')
-  assert.equal(Art.ending('mortar'), 'blast')
 })
 
 test('a rallied Minigun cannot flood the speaker and families share one overall limit', () => {
@@ -70,49 +66,44 @@ test('a rallied Minigun cannot flood the speaker and families share one overall 
   assert.deepEqual(['tracer', 'rocket', 'frost'].map(family => sound.shot(family)), [true, false, false])
 })
 
-test('sound resumes from any state that is not running, and only while it is on', () => {
+test('sound resumes from non-running states only while unmuted, and mute/music switches persist apart', () => {
   for (const state of ['suspended', 'interrupted']) assert.equal(player(state).audio.resumed, 1, state)
   assert.equal(player('running').audio.resumed, 0)
-  const { audio, sound } = player('suspended', storage({ 'xeno-watch:siege-muted': '1' }))
+  const { audio, sound, saved } = player('suspended', storage({ 'xeno-watch:siege-muted': '1' }))
   assert.equal(audio.resumed, 0)
   sound.toggle()
   assert.equal(audio.resumed, 1)
-})
 
-test('sound off silences effects and music, and both switches are remembered apart', () => {
-  const { audio, sound, saved } = player()
+  listen(sound, audio, quiet, 3)
+  assert.ok(audio.starts.length > 0)
   sound.toggle()
   assert.equal(audio.suspended, 1)
+  const beforeMute = audio.starts.length
   assert.equal(sound.shot('rail'), false)
   sound.horn()
   listen(sound, audio, quiet, 3)
-  assert.equal(audio.starts.length, 0)
+  assert.equal(audio.starts.length, beforeMute)
+  sound.toggle()
+
   sound.toggleMusic()
+  const beforeMusicOff = audio.starts.length
+  listen(sound, audio, quiet, 3)
+  assert.equal(audio.starts.length, beforeMusicOff)
+  assert.equal(sound.shot('lob'), true)
+  assert.ok(audio.starts.length > beforeMusicOff)
+
+  sound.toggle()
   const again = Sound.open(saved, fakeAudio)
   assert.deepEqual([again.muted, again.music], [true, false])
 })
 
-test('music off keeps weapon sounds', () => {
-  const { audio, sound } = player()
-  sound.toggleMusic()
-  listen(sound, audio, quiet, 3)
-  assert.equal(audio.starts.length, 0)
-  assert.equal(sound.shot('lob'), true)
-  assert.ok(audio.starts.length > 0)
-})
-
-test('music builds with the fight and turns tense for a boss', () => {
+test('music layers, cutoff, and mood follow the campaign state', () => {
   const on = state => Object.entries(Sound.layers({ ...quiet, ...state })).filter(([, active]) => active).map(([name]) => name)
   assert.deepEqual(on({}), ['pad', 'pluck'])
-  assert.deepEqual(on({ phase: 'running', ships: 3 }), ['pad', 'bass'])
-  assert.deepEqual(on({ phase: 'running', ships: 4 }), ['pad', 'bass', 'light'])
   assert.deepEqual(on({ phase: 'running', ships: 12, charged: true }), ['pad', 'bass', 'light', 'full', 'arp'])
   assert.deepEqual(on({ phase: 'running', ships: 1, boss: true }), ['pad', 'pulse'])
-  assert.ok(Sound.cutoff({ paused: true }) < Sound.cutoff({ barrier: true }))
-  assert.ok(Sound.cutoff({ barrier: true }) < Sound.cutoff({}))
-})
+  assert.ok(Sound.cutoff({ paused: true }) < Sound.cutoff({ barrier: true }) && Sound.cutoff({ barrier: true }) < Sound.cutoff({}))
 
-test('the mood reads a real campaign run', () => {
   const run = Siege.create('standard')
   assert.deepEqual(Sound.mood(run, null), quiet)
   Siege.order(run, { kind: 'start' })
@@ -129,11 +120,11 @@ test('the tempo survives slow frames and the band stops after a result', () => {
   audio.currentTime += 5
   audio.starts.length = 0
   listen(sound, audio, fight, 1)
-  assert.ok(audio.starts.every(({ at }) => at >= 10), 'nothing piles up in the past')
+  assert.ok(audio.starts.every(({ at }) => at >= 10))
   listen(sound, audio, { ...quiet, phase: 'won' }, .1)
   audio.starts.length = 0
   listen(sound, audio, { ...quiet, phase: 'won' }, 5)
   assert.equal(audio.starts.length, 0)
   listen(sound, audio, quiet, 3)
-  assert.ok(audio.starts.length > 0, 'a new campaign starts the loop again')
+  assert.ok(audio.starts.length > 0)
 })

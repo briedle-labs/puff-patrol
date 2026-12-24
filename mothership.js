@@ -230,12 +230,9 @@ const Mothership = (() => {
   }
 
   function applyTech(session, id) {
-    check(techIds.includes(id), `Unknown captured tech: ${id}`)
-    if (session.tech) return false
     session.tech = id
     session.game.tech.push(id)
     session.game.towers = session.game.towers.map(tower => tower ? { ...tower } : null)
-    return true
   }
 
   function atOrderLimit(session) {
@@ -255,9 +252,7 @@ const Mothership = (() => {
       const orders = session.plan.orders
       const last = orders.at(-1)
       if (last && last.frame === session.frame) {
-        const prior = orders.length > 1 ? orders[orders.length - 2].target : 'lane'
-        if (prior === target) orders.pop()
-        else last.target = target
+        orders.pop()
       } else {
         if (orders.length >= limits.orders) return false
         orders.push({ frame: session.frame, target })
@@ -287,7 +282,7 @@ const Mothership = (() => {
 
   function fireAtMothership(session, events) {
     const { game, ufo, stats } = session
-    const reload = dt * (game.boost > 0 ? rules.tech.drive.speed : 1)
+    const reload = dt
     stats.focusFrames++
     for (let pad = 0; pad < game.towers.length; pad++) {
       const tower = game.towers[pad]
@@ -460,7 +455,6 @@ const Mothership = (() => {
     version,
     config,
     techs,
-    techIds,
     emptyPlan,
     examples,
     position,

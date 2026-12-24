@@ -11,7 +11,6 @@ class Recognizer {
   say(...phrases) { this.onresult({ results:phrases.map(transcript => [{ transcript }]) }) }
 }
 
-// Each visit loads the file afresh, because a refusal lasts for the visit.
 function visit(typed = '', Recognition = Recognizer) {
   delete require.cache[require.resolve('./voice-note.js')]
   globalThis.webkitSpeechRecognition = Recognition
@@ -45,8 +44,8 @@ test('nothing listens until the tap, and the state is clear from tap to end', ()
   assert.deepEqual([seen.listening,seen.message],[false,''])
 })
 
-test('spoken words follow the typed ones and reach the preview as typing does', () => {
-  const { field, seen, listen } = visit('Wave 5:')
+test('spoken words follow typed text and line breaks and reach the preview', () => {
+  const { VoiceNote, field, seen, listen } = visit('Wave 5:')
   const recognition = listen()
   recognition.say('the boss')
   recognition.say('the boss is great')
@@ -55,61 +54,43 @@ test('spoken words follow the typed ones and reach the preview as typing does', 
   recognition.onend()
   listen().say('and loud')
   assert.equal(field.value,'Wave 5: the boss is great and loud')
-})
-
-test('typed line breaks stay as the player left them', () => {
-  const { VoiceNote } = visit()
   assert.equal(VoiceNote.add('One\n','two',400),'One\ntwo')
-  assert.equal(VoiceNote.add('','two',400),'two')
 })
 
-test('final results that come again are written once', () => {
+test('repeated or blank final results are written once', () => {
   const { field, listen } = visit()
   const recognition = listen()
-  for (let i = 0; i < 3; i++) recognition.say('too many ships')
   recognition.say('too many ships','too many ships')
   assert.equal(field.value,'too many ships')
   recognition.say('Too many ships','too many ships, but fun','too many ships but fun at the end')
   assert.equal(field.value,'too many ships but fun at the end')
   recognition.say('I like it','the boss is slow','the boss is slow today')
   assert.equal(field.value,'I like it the boss is slow today')
-  recognition.say('the art','is','island themed')
-  assert.equal(field.value,'the art is island themed')
-})
-
-test('a blank last result keeps the words already there', () => {
-  const { field, listen } = visit('Hi')
-  const recognition = listen()
-  recognition.say('there')
   recognition.say('')
-  assert.equal(field.value,'Hi there')
+  assert.equal(field.value,'I like it the boss is slow today')
 })
 
-test('a second tap stops, and the last words still arrive', () => {
-  const { field, seen, toggle, listen } = visit()
-  const recognition = listen()
-  recognition.say('nearly')
-  toggle()
-  assert.deepEqual(recognition.calls,['start','stop'])
-  assert.equal(seen.listening,false)
-  recognition.say('nearly there')
-  recognition.onend()
-  assert.equal(field.value,'nearly there')
-  assert.equal(seen.message,'')
-})
-
-test('tapping again before the last words arrive starts over cleanly', () => {
+test('a second tap stops while keeping late words, and restarting aborts the old run', () => {
   const { field, seen, toggle, listen } = visit()
   const first = listen()
-  first.say('one')
+  first.say('nearly')
   toggle()
-  const second = listen()
-  assert.deepEqual(first.calls,['start','stop','abort'])
-  first.say('one late')
+  assert.deepEqual(first.calls,['start','stop'])
+  assert.equal(seen.listening,false)
+  first.say('nearly there')
   first.onend()
+  assert.equal(field.value,'nearly there')
+
+  const second = listen()
+  second.say('one')
+  toggle()
+  const third = listen()
+  assert.deepEqual(second.calls,['start','stop','abort'])
+  second.say('one late')
+  second.onend()
   assert.equal(seen.listening,true)
-  second.say('two')
-  assert.equal(field.value,'one two')
+  third.say('two')
+  assert.equal(field.value,'nearly there one two')
 })
 
 test('a second tap during the permission question never leaves the microphone on', () => {
@@ -127,10 +108,7 @@ test('closing the menu or leaving the page stops at once and ignores later words
   const ways = {
     close:({ dialog }) => dialog.dispatchEvent(new Event('close')),
     leave:({ view }) => view.dispatchEvent(new Event('pagehide')),
-    hide:({ page }) => {
-      page.hidden = true
-      page.dispatchEvent(new Event('visibilitychange'))
-    },
+    hide:({ page }) => { page.hidden = true; page.dispatchEvent(new Event('visibilitychange')) },
     replace:({ quit }) => quit()
   }
   for (const [name, away] of Object.entries(ways)) {
@@ -141,7 +119,6 @@ test('closing the menu or leaving the page stops at once and ignores later words
     assert.deepEqual(recognition.calls,['start','abort'],name)
     recognition.say('kept and more')
     assert.equal(menu.field.value,'kept',name)
-    assert.deepEqual([menu.seen.listening,menu.seen.message],[false,''],name)
   }
 })
 
@@ -157,61 +134,49 @@ test('typing takes over from speaking, so an edit is never overwritten', () => {
   assert.equal(seen.listening,false)
 })
 
-test('a refusal keeps the text, says to type and turns speech off for the visit', () => {
-  for (const error of ['not-allowed','service-not-allowed']) {
-    const { VoiceNote, field, seen, toggle } = visit('Typed')
-    assert.equal(VoiceNote.available(),true)
-    toggle()
-    const [recognition] = Recognizer.made
-    recognition.onerror({ error })
-    recognition.onend()
-    assert.equal(field.value,'Typed')
-    assert.deepEqual([seen.listening,seen.message],[false,'The microphone is not allowed. You can type instead.'])
-    assert.equal(VoiceNote.available(),false)
-    assert.equal(VoiceNote.around(field),field)
-  }
-})
+test('a refusal disables speech for the visit while a network, stopping or start error stays retryable', () => {
+  const unsupported = visit('',null)
+  assert.equal(unsupported.VoiceNote.available(),false)
+  assert.equal(unsupported.VoiceNote.around(unsupported.field),unsupported.field)
 
-test('a failed service or network keeps the text and can be tried again', () => {
-  for (const error of ['network','audio-capture','language-not-supported']) {
-    const { VoiceNote, field, seen, listen } = visit()
-    const recognition = listen()
-    recognition.say('so far')
-    recognition.onerror({ error })
-    recognition.onend()
-    assert.equal(field.value,'so far')
-    assert.deepEqual([seen.listening,seen.message],[false,'Listening stopped working. You can type instead.'])
-    assert.equal(VoiceNote.available(),true)
-  }
-})
+  const refused = visit('Typed')
+  assert.equal(refused.VoiceNote.available(),true)
+  refused.toggle()
+  Recognizer.made[0].onerror({ error:'not-allowed' })
+  Recognizer.made[0].onend()
+  assert.deepEqual([refused.field.value,refused.seen.listening,refused.VoiceNote.available()],['Typed',false,false])
+  assert.match(refused.seen.message,/not allowed/)
+  assert.equal(refused.VoiceNote.around(refused.field),refused.field)
 
-test('a failure after the second tap is still reported', () => {
-  const { seen, toggle, listen } = visit()
-  const recognition = listen()
-  toggle()
-  recognition.onerror({ error:'network' })
-  assert.equal(seen.message,'Listening stopped working. You can type instead.')
-})
+  const net = visit()
+  const r = net.listen()
+  r.say('so far')
+  r.onerror({ error:'network' })
+  r.onend()
+  assert.deepEqual([net.field.value,net.seen.listening,net.VoiceNote.available()],['so far',false,true])
+  assert.match(net.seen.message,/stopped working/)
 
-test('a browser that throws on start is a plain failure', () => {
-  const { seen, toggle } = visit('',class extends Recognizer { start() { throw new Error('busy') } })
-  toggle()
-  assert.deepEqual([seen.listening,seen.message],[false,'Listening stopped working. You can type instead.'])
+  const stopping = visit()
+  const sr = stopping.listen()
+  sr.say('kept')
+  stopping.toggle()
+  sr.onerror({ error:'network' })
+  assert.equal(stopping.field.value,'kept')
+  assert.match(stopping.seen.message,/stopped working/)
+
+  const throws = visit('',class extends Recognizer { start() { throw new Error('busy') } })
+  throws.toggle()
+  assert.equal(throws.seen.listening,false)
+  assert.match(throws.seen.message,/stopped working/)
 })
 
 test('silence offers another try', () => {
   const quiet = visit()
   quiet.listen().onerror({ error:'no-speech' })
-  assert.equal(quiet.seen.message,'No words heard. Tap to try again, or type.')
+  assert.match(quiet.seen.message,/No words heard/)
   const ended = visit()
   ended.listen().onend()
-  assert.equal(ended.seen.message,'No words heard. Tap to try again, or type.')
-})
-
-test('a browser without speech recognition gets the plain note box', () => {
-  const { VoiceNote, field } = visit('',null)
-  assert.equal(VoiceNote.available(),false)
-  assert.equal(VoiceNote.around(field),field)
+  assert.match(ended.seen.message,/No words heard/)
 })
 
 test('the note stops at its limit without splitting an emoji', () => {

@@ -52,11 +52,7 @@ The Captain on wave 5, the Mothership on 12, the Regent on 20 and the Rift Titan
 
 **Mini-boss**
 
-A larger ship with one rule of its own, on waves 10, 15 and 25. Every map has three that appear nowhere else. A mini-boss waits on 10, 15 and 25.
-
-**Mini-boss**
-
-One large, crowned ship that changes a single rule, such as jumping three times or swapping roads. Each map has its own three, always smaller than the great boss that follows.
+One large, crowned ship on waves 10, 15 and 25 that changes a single rule, such as jumping three times or swapping roads. Each map has its own three, always smaller than the great boss that follows.
 
 **Bonus mothership**
 
