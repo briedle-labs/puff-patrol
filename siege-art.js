@@ -4,22 +4,22 @@ const SiegeArt = (() => {
   const warmAmber = '#ff9f4d'
 
   const UNITS = {
-    infantry:   { color: '#b6ff5c', plate: '#4c6d4a', trim: '#d7ff99', rotate: true,  flip: true  },
-    gunner:     { color: '#ffd24c', plate: '#755c2e', trim: '#ffe994', rotate: true,  flip: false },
-    nest:       { color: '#ffe066', plate: '#8c6927', trim: '#fff4a8', rotate: true,  flip: false },
-    minigun:    { color: '#ffae34', plate: '#7c4428', trim: '#ffd875', rotate: true,  flip: false },
-    demolition: { color: '#ff8a42', plate: '#6e3e32', trim: '#ffc28f', rotate: true,  flip: false },
-    mortar:     { color: '#ff6a33', plate: '#5c3430', trim: '#ffb58a', rotate: false, flip: false },
-    rocket:     { color: '#ff4e63', plate: '#592d40', trim: '#ff9ca6', rotate: true,  flip: false },
-    marksman:   { color: '#58e8ff', plate: '#345473', trim: '#b8f7ff', rotate: true,  flip: true  },
-    sniper:     { color: '#32d8ff', plate: '#29486b', trim: '#9ef2ff', rotate: true,  flip: true  },
-    railgun:    { color: '#8ef9ff', plate: '#394f82', trim: '#e0feff', rotate: true,  flip: false },
-    chemical:   { color: '#9dff44', plate: '#446334', trim: '#d2ff96', rotate: true,  flip: true  },
-    flame:      { color: '#ff642e', plate: '#782e26', trim: '#ffbe6b', rotate: true,  flip: true  },
-    acid:       { color: '#69ff3d', plate: '#2d5c35', trim: '#c7ff9e', rotate: true,  flip: true  },
-    science:    { color: '#78b8ff', plate: '#3e477d', trim: '#c4e0ff', rotate: false, flip: false },
-    cryo:       { color: '#54eeff', plate: '#295e8f', trim: '#c4fcff', rotate: false, flip: false },
-    tesla:      { color: '#c68aff', plate: '#4d3282', trim: '#edd1ff', rotate: false, flip: false }
+    infantry:   { color: '#b6ff5c', plate: '#4c6d4a', trim: '#d7ff99' },
+    gunner:     { color: '#ffd24c', plate: '#755c2e', trim: '#ffe994' },
+    nest:       { color: '#ffe066', plate: '#8c6927', trim: '#fff4a8' },
+    minigun:    { color: '#ffae34', plate: '#7c4428', trim: '#ffd875' },
+    demolition: { color: '#ff8a42', plate: '#6e3e32', trim: '#ffc28f' },
+    mortar:     { color: '#ff6a33', plate: '#5c3430', trim: '#ffb58a' },
+    rocket:     { color: '#ff4e63', plate: '#592d40', trim: '#ff9ca6' },
+    marksman:   { color: '#58e8ff', plate: '#345473', trim: '#b8f7ff' },
+    sniper:     { color: '#32d8ff', plate: '#29486b', trim: '#9ef2ff' },
+    railgun:    { color: '#8ef9ff', plate: '#394f82', trim: '#e0feff' },
+    chemical:   { color: '#9dff44', plate: '#446334', trim: '#d2ff96' },
+    flame:      { color: '#ff642e', plate: '#782e26', trim: '#ffbe6b' },
+    acid:       { color: '#69ff3d', plate: '#2d5c35', trim: '#c7ff9e' },
+    science:    { color: '#78b8ff', plate: '#3e477d', trim: '#c4e0ff' },
+    cryo:       { color: '#54eeff', plate: '#295e8f', trim: '#c4fcff' },
+    tesla:      { color: '#c68aff', plate: '#4d3282', trim: '#edd1ff' }
   }
 
   const weapons = {
@@ -34,9 +34,6 @@ const SiegeArt = (() => {
 
   // Pulse, Cannon, Cryo and Tesla are drawn by display.js. Only their colors are needed here.
   const looks = ({ unit, type }) => UNITS[unit] || { color: beams[type], trim: '#ffffff' }
-
-  // A platoon fires from its lead squad and both flanks in turn.
-  const formation = [[0, -13], [-32, 11], [32, 11]]
 
   const wrecks = {
     bullet: { parts: 4, tint: null, speed: 40, fall: 46, spin: 1.8, seconds: .55 },
@@ -57,10 +54,10 @@ const SiegeArt = (() => {
 
   function onceEach(paint) {
     const sprites = once(key => {
-      const [id, level] = key.split(':')
-      return paint(id, +level)
+      const [id, ...rest] = key.split(':')
+      return paint(id, ...rest.map(Number))
     })
-    return (id, level) => sprites(id + ':' + level)
+    return (...key) => sprites(key.join(':'))
   }
 
   function slab(c, x, y, w, h, r, fill, edge, width) {
@@ -156,634 +153,436 @@ const SiegeArt = (() => {
     return sharedSprites
   }
 
-  function drawUnitPlatform(c, id) {
-    const { color, plate, trim } = UNITS[id]
-    const tier = Forces.units[id].level
-    glow(c, 0, 4, tier === 3 ? 62 : tier === 2 ? 56 : 48, color + (tier === 3 ? '5c' : '40'))
-    oval(c, 0, 15, tier === 3 ? 50 : 45, tier === 3 ? 34 : 30, '#040819c8')
-
-    if (tier === 1) {
-      oval(c, 0, 4, 38, 29, gradient(c, -22, 32, '#627c68', '#2a3b34', '#121c29'), ink, 4.5)
-      oval(c, 0, 3, 33, 24, '#132036', color + 'b0', 2)
-      for (const [bx, by, rot] of [[-26, 8, .55], [26, 8, -.55], [-21, -13, -.45], [21, -13, .45]]) {
-        c.save()
-        c.translate(bx, by)
-        c.rotate(rot)
-        oval(c, 0, 0, 13, 7, gradient(c, -7, 7, '#a7b47c', '#636d47', '#353e2b'), ink, 2.5)
-        shape(c, 'M-7 -2Q0 -5 7 -2', null, '#dce4b5', 1.6)
-        c.restore()
-      }
-      shape(c, 'M-12 24L0 30L12 24', null, ink, 6)
-      shape(c, 'M-12 24L0 30L12 24', null, color, 2.8)
-      return
-    }
-
-    if (tier === 3) {
-      mirrored(c, () => {
-        shape(c, 'M30 -16L52 -4L50 18L34 31L22 20Z', gradient(c, -18, 30, '#9db4d8', plate, '#141e38'), ink, 4)
-        shape(c, 'M40 -3L47 2V14L38 22', null, color, 3)
-      })
-    }
-
-    const rim = tier === 3
-      ? 'M-46 -4L-32 -25H32L46 -4V18L28 36H-28L-46 18Z'
-      : 'M-42 -3L-29 -22H29L42 -3V16L25 32H-25L-42 16Z'
-    shape(c, rim, gradient(c, -26, 36, '#8da7cc', plate, '#131d36'), ink, 5)
-    shape(c, rim, null, color, 2.6)
-    const inner = tier === 3
-      ? 'M-39 -3L-27 -19H27L39 -3V14L24 28H-24L-39 14Z'
-      : 'M-35 -2L-24 -16H24L35 -2V12L21 25H-21L-35 12Z'
-    shape(c, inner, '#0f1932', '#ffffff24', 1.4)
-
-    mirrored(c, () => {
-      shape(c, tier === 3 ? 'M41 4V14L29 26' : 'M37 4V12L26 22', null, trim, 3.2)
-      oval(c, tier === 3 ? 34 : 30, -14, 3.4, 3.4, color, ink, 1.6)
-    })
-
-    if (tier === 2) {
-      for (const y of [22, 28]) {
-        shape(c, 'M-14 ' + y + 'L0 ' + (y + 6) + 'L14 ' + y, null, ink, 5.5)
-        shape(c, 'M-14 ' + y + 'L0 ' + (y + 6) + 'L14 ' + y, null, color, 2.5)
-      }
-    } else {
-      shape(c, 'M-26 26H26L18 37H-18Z', gradient(c, 26, 37, '#ffe985', '#d9992b'), ink, 3)
-      star(c, 0, 31, 7.2, '#fff9cc', ink, 1.8)
-    }
-  }
-
-  function drawUnitWeapon(c, id) {
-    const { color, plate, trim } = UNITS[id]
-    const metal = steel(c)
-    const darkMetal = gradient(c, -18, 22, '#697fa6', '#2a3a5e', '#111930')
-    const bright = gradient(c, -22, 20, '#ffffff', trim, color)
-
-    if (id === 'infantry') {
-      oval(c, -4, 3, 18, 16, gradient(c, -14, 18, '#7a9e6c', plate, '#203126'), ink, 3.2)
-      shape(c, 'M-14 -3H6', null, color, 3)
-      slab(c, -2, -1, 35, 9, 3, metal, ink, 2.8)
-      shape(c, 'M5 3.5H27', null, color, 2.6)
-      oval(c, 33, 3.5, 3, 4.2, color, ink, 1.8)
-      oval(c, -6, -12, 13, 12, gradient(c, -24, 0, '#b5d69c', '#587854', '#26392c'), ink, 3)
-      shape(c, 'M-2 -16H8Q10 -11 7 -7H-2Z', gradient(c, -16, -7, '#f2ffff', '#4fefff'), ink, 2)
-      shape(c, 'M-14 -18Q-8 -23 -1 -21', null, '#eefad9', 2.2)
-      return
-    }
-
-    if (id === 'gunner') {
-      shape(c, 'M-24 -16L-8 -24H14L22 -12V12L14 24H-8L-24 16Z', darkMetal, ink, 3.2)
-      shape(c, 'M-18 -13H10V13H-18Z', gradient(c, -14, 14, '#c4a45c', plate, '#302514'), ink, 2.4)
-      shape(c, 'M-16 14Q-6 27 8 18', null, ink, 8.5)
-      shape(c, 'M-16 14Q-6 27 8 18', null, '#ffcf48', 4.5)
-      for (const y of [-9, 9]) {
-        slab(c, 6, y - 4.5, 34, 9, 2.5, metal, ink, 2.8)
-        for (const vx of [14, 20, 26]) shape(c, 'M' + vx + ' ' + (y - 2) + 'V' + (y + 2), null, ink, 2)
-        oval(c, 40, y, 3.4, 5, color, ink, 1.8)
-      }
-      oval(c, -4, 0, 10, 10, metal, ink, 2.6)
-      oval(c, -4, 0, 5, 5, color)
-      return
-    }
-
-    if (id === 'nest') {
-      for (const y of [-21, 21]) {
-        oval(c, -2, y, 13, 8, gradient(c, y - 8, y + 8, '#ffe994', '#b8842a', '#4a3210'), ink, 2.8)
-        shape(c, 'M-8 ' + y + 'H4', null, '#fff8c8', 2)
-      }
-      for (const y of [-10, 10]) {
-        slab(c, 10, y - 5, 34, 10, 2.5, metal, ink, 3)
-        shape(c, 'M16 ' + y + 'H34', null, color, 2.8)
-        oval(c, 44, y, 3.6, 5.4, '#fff29e', ink, 2)
-      }
-      shape(c, 'M-28 -16L-12 -27H16L27 -13V13L16 27H-12L-28 16Z',
-        gradient(c, -28, 28, '#e3efff', '#889bb8', '#3c4c6b', '#1a233b'), ink, 3.5)
-      shape(c, 'M14 -16H24V16H14Z', ink)
-      shape(c, 'M17 -13V13', null, color, 3)
-      oval(c, -6, 0, 13, 13, gradient(c, -14, 14, '#ffe985', '#a67524'), ink, 2.6)
-      oval(c, -6, 0, 7, 7, '#273552', trim, 1.8)
-      return
-    }
-
-    if (id === 'minigun') {
-      oval(c, -16, 15, 14, 12, gradient(c, 3, 27, '#ffb838', '#99471d'), ink, 3)
-      shape(c, 'M-24 15H-8', null, '#ffe694', 2.4)
-      shape(c, 'M-26 -14L-10 -22H12L16 -12V12L12 22H-10L-26 14Z', darkMetal, ink, 3.2)
-      for (const y of [-11, -5.5, 0, 5.5, 11]) {
-        shape(c, 'M8 ' + y + 'H43', null, ink, 6.2)
-        shape(c, 'M9 ' + y + 'H41', null, Math.abs(y) === 11 ? '#91a9cf' : '#e6f4ff', 2.8)
-        oval(c, 43, y, 2.6, 2.6, '#ff7326')
-      }
-      for (const x of [19, 34]) {
-        slab(c, x - 3, -15, 6, 30, 2.5, gradient(c, -15, 15, '#fff0a6', '#ffb433', '#7a3c16'), ink, 2.4)
-      }
-      softGlow(c, 43, 0, 15, '#ff8c3388')
-      oval(c, -8, 0, 10, 10, bright, ink, 2.6)
-      return
-    }
-
-    if (id === 'demolition') {
-      shape(c, 'M-10 -23L10 -26L14 -14V14L10 26L-10 23L-18 10V-10Z',
-        gradient(c, -26, 26, '#c7b5ad', plate, '#29191a'), ink, 3.2)
-      for (const y of [-18, 18]) {
-        oval(c, -16, y, 10, 5.5, gradient(c, y - 5, y + 5, '#ffd08a', '#ff6e2e', '#992818'), ink, 2.4)
-        oval(c, -9, y, 3, 3.6, '#fff4b8')
-      }
-      slab(c, -4, -12, 38, 24, 5, metal, ink, 3.2)
-      shape(c, 'M4 -12V12M18 -12V12', null, color, 3.2)
-      oval(c, 35, 0, 7, 14, '#3d4f73', ink, 2.8)
-      oval(c, 37, 0, 4.5, 10, ink, color, 2.2)
-      oval(c, 37, 0, 2.6, 6, '#ffe099')
-      return
-    }
-
-    if (id === 'mortar') {
-      shape(c, 'M-28 16L0 -2L28 16L18 26H-18Z', darkMetal, ink, 3.2)
-      for (const [sx, sy] of [[-26, 10], [-18, 16], [-10, 20]]) {
-        oval(c, sx, sy, 5, 9, gradient(c, sy - 9, sy + 9, '#ffdf88', '#ff692b', '#8f2518'), ink, 2.2)
-      }
-      c.save()
-      c.translate(4, 6)
-      c.rotate(-0.78)
-      shape(c, 'M-16 14L4 -20', null, ink, 7)
-      shape(c, 'M-16 14L4 -20', null, '#9fb6d8', 3)
-      slab(c, -14, -42, 28, 48, 7, gradient(c, -42, 6, '#ebf7ff', '#7d92b8', '#2f3f66', '#161e36'), ink, 3.5)
-      shape(c, 'M-14 -16H14M-14 -26H14', null, color, 4)
-      oval(c, 0, -42, 16, 8, '#3b4f75', ink, 3)
-      oval(c, 0, -42, 11, 5.2, ink, '#ffb46e', 2.2)
-      oval(c, 0, -42, 6, 3, '#fff0b0')
-      c.restore()
-      return
-    }
-
-    if (id === 'rocket') {
-      shape(c, 'M-26 -13L-14 -21H6L12 0L6 21H-14L-26 13Z', darkMetal, ink, 3.2)
-      slab(c, -14, -22, 42, 44, 6, gradient(c, -22, 22, '#99adc9', plate, '#1c182c'), ink, 3.5)
-      shape(c, 'M-8 -18H12', null, '#ff9ea8', 2.5)
-      for (const y of [-13, 0, 13]) {
-        for (const x of [16, 28]) {
-          oval(c, x, y, 7.5, 5.2, ink)
-          oval(c, x + 2, y, 5.5, 4, gradient(c, y - 4, y + 4, '#fff0a8', '#ff5454', '#9e1930'), ink, 1.6)
-          oval(c, x + 4.5, y - 1, 1.8, 1.5, '#ffffff')
-        }
-      }
-      shape(c, 'M-28 -10L-18 -6M-28 0H-18M-28 10L-18 6', null, '#ff9a59', 2.8)
-      return
-    }
-
-    if (id === 'marksman') {
-      oval(c, -8, 4, 17, 15, gradient(c, -12, 18, '#5f87b0', plate, '#182942'), ink, 3)
-      slab(c, -12, 0, 52, 7.5, 2.5, metal, ink, 2.6)
-      shape(c, 'M-2 3.5H34', null, color, 2.4)
-      slab(c, 4, -9.5, 19, 7, 2.5, '#213556', ink, 2.2)
-      oval(c, 23, -6, 3.2, 3.2, '#b8fcff', ink, 1.4)
-      oval(c, -9, -11, 12.5, 11.5, gradient(c, -22, 0, '#b5e3ff', '#4b7aa6', '#1c3252'), ink, 2.8)
-      shape(c, 'M-4 -14H5Q7 -10 4 -6H-4Z', '#70f7ff', ink, 1.8)
-      return
-    }
-
-    if (id === 'sniper') {
-      shape(c, 'M10 8L20 22M10 8L2 22', null, ink, 5.5)
-      shape(c, 'M10 8L20 22M10 8L2 22', null, '#8ea7cc', 2.5)
-      shape(c, 'M-26 14Q-22 -14 -4 -18L8 4L-14 18Z', gradient(c, -18, 18, '#5587ab', plate, '#172a45'), ink, 3)
-      slab(c, -16, 0, 56, 7.5, 2.5, metal, ink, 2.8)
-      slab(c, 38, -3, 12, 13.5, 2, '#31476e', ink, 2.4)
-      shape(c, 'M42 -1V8M46 -1V8', null, color, 1.8)
-      slab(c, 2, -12, 24, 9.5, 3, '#1e3357', ink, 2.4)
-      oval(c, 26, -7.2, 4.6, 4.6, '#b8fcff', ink, 1.6)
-      shape(c, 'M26 -14V0M19 -7.2H33', null, '#ffffff', 1.8)
-      oval(c, -11, -12, 12, 11, gradient(c, -23, -1, '#c8f0ff', '#3a6c99', '#162b4a'), ink, 2.8)
-      shape(c, 'M-18 -17Q-11 -24 -2 -18', null, gold, 2.6)
-      shape(c, 'M-6 -14H3Q5 -10 2 -7H-6Z', '#7ef7ff', ink, 1.6)
-      return
-    }
-
-    if (id === 'railgun') {
-      shape(c, 'M-28 -16L-8 -22H10V22H-8L-28 16Z', darkMetal, ink, 3.2)
-      for (const y of [-11, 11]) {
-        oval(c, -14, y, 8, 5, bright, ink, 2)
-        slab(c, 0, y - 4.5, 46, 9, 2.5, metal, ink, 2.8)
-        shape(c, 'M8 ' + y + 'H40', null, color, 2.5)
-      }
-      shape(c, 'M16 -14V14M32 -14V14', null, '#ffe47a', 3)
-      softGlow(c, 26, 0, 20, '#78f7ff88')
-      shape(c, 'M4 0H45', null, '#7ef7ff', 6)
-      shape(c, 'M6 0H44', null, '#ffffff', 2.6)
-      return
-    }
-
-    if (id === 'chemical') {
-      for (const [cx, cy] of [[-18, -11], [-18, 9]]) {
-        slab(c, cx - 10, cy - 7, 20, 14, 6, gradient(c, cy - 7, cy + 7, '#d8ff99', color, '#326e24'), ink, 2.6)
-      }
-      shape(c, 'M-10 -15H12V15H-10Z', darkMetal, ink, 3)
-      shape(c, 'M-6 -11L4 -11L-2 -3L8 -3', null, '#ffe354', 3)
-      slab(c, 8, -5, 28, 10, 3, metal, ink, 2.6)
-      shape(c, 'M33 -9L42 -12V12L33 9Z', color, ink, 2.4)
-      oval(c, 44, 0, 4, 6, '#e0ff9c')
-      return
-    }
-
-    if (id === 'flame') {
-      for (const [cx, cy] of [[-18, -13], [-18, 11]]) {
-        slab(c, cx - 12, cy - 8, 24, 16, 7, gradient(c, cy - 8, cy + 8, '#ffc178', '#ff572b', '#8c1b1d'), ink, 2.8)
-        shape(c, 'M' + (cx - 4) + ' ' + (cy - 8) + 'V' + (cy + 8), null, '#ffe385', 3)
-      }
-      shape(c, 'M-8 -12H14V12H-8Z', darkMetal, ink, 3)
-      slab(c, 8, -6.5, 27, 13, 3, metal, ink, 2.8)
-      shape(c, 'M15 -6V6M23 -6V6', null, '#ff9d47', 2.4)
-      shape(c, 'M34 -11L42 -14V14L34 11Z', '#3b4a69', ink, 2.4)
-      softGlow(c, 46, 0, 18, '#ff7326aa')
-      shape(c, 'M40 -8Q54 -10 56 0Q54 10 40 8Q44 0 40 -8Z', '#ff6426', ink, 1.8)
-      shape(c, 'M41 -4Q50 -4 51 0Q50 4 41 4Z', '#fff299')
-      return
-    }
-
-    if (id === 'acid') {
-      for (const cy of [-14, 14]) {
-        oval(c, -15, cy, 13, 10, gradient(c, cy - 10, cy + 10, '#d8ff99', '#5cff33', '#1d6628'), ink, 2.8)
-        oval(c, -19, cy - 3, 3, 2.4, '#f2ffd9')
-        oval(c, -11, cy + 2, 2.4, 2.4, '#b8ff75')
-      }
-      shape(c, 'M-8 -13H14V13H-8Z', darkMetal, ink, 3)
-      slab(c, 8, -6, 24, 12, 3, metal, ink, 2.6)
-      shape(c, 'M30 -11L42 -15V15L30 11Z', gradient(c, -15, 15, '#c4ff88', color, '#206328'), ink, 2.6)
-      softGlow(c, 45, 0, 16, '#6bff3d88')
-      for (const [dx, dy, r] of [[46, -7, 3.2], [49, 0, 4], [46, 7, 3.2]]) {
-        oval(c, dx, dy, r, r, '#c7ff8c', ink, 1.4)
-      }
-      return
-    }
-
-    if (id === 'science') {
-      mirrored(c, () => {
-        shape(c, 'M14 10L16 -14L29 -28L34 -6L24 12Z', metal, ink, 2.8)
-        shape(c, 'M21 -8L28 -21L29 -7L22 4Z', color)
-      })
-      oval(c, 0, 8, 22, 11, darkMetal, ink, 3)
-      oval(c, 0, 5, 15, 7, color)
-      glow(c, 0, -14, 28, color + '66')
-      shape(c, 'M0 -38L16 -14L0 8L-16 -14Z', bright, ink, 3)
-      shape(c, 'M0 -34L-11 -14L0 -9Z', '#ffffff')
-      shape(c, 'M0 -34L11 -14L0 4Z', '#2d7be8')
-      return
-    }
-
-    if (id === 'cryo') {
-      mirrored(c, () => {
-        slab(c, 14, -14, 15, 28, 6, gradient(c, -14, 14, '#e3ffff', '#52eeff', '#1b64a6'), ink, 2.8)
-        shape(c, 'M17 -2H26', null, '#ffffff', 2.4)
-      })
-      glow(c, 0, -16, 34, '#54eeff77')
-      mirrored(c, () => {
-        shape(c, 'M8 2L14 -28L25 -38L24 -12L15 6Z', bright, ink, 2.6)
-      })
-      shape(c, 'M0 -46L17 -18L9 8L0 14L-9 8L-17 -18Z', gradient(c, -46, 14, '#ffffff', '#78f7ff', '#1382d6'), ink, 3)
-      shape(c, 'M0 -42L-11 -18L-2 -14Z', '#ffffff')
-      shape(c, 'M0 -18V-30M-8 -21L8 -15M-8 -15L8 -21', null, '#ffffff', 2.4)
-      return
-    }
-
-    mirrored(c, () => {
-      shape(c, 'M16 2L31 -12L26 -24', null, ink, 6)
-      shape(c, 'M16 2L31 -12L26 -24', null, '#b6c9e8', 2.8)
-      oval(c, 26, -24, 5.5, 5.5, '#e8c4ff', ink, 2)
-    })
-    for (const [y, rx] of [[10, 20], [1, 18], [-8, 16]]) {
-      oval(c, 0, y, rx, 6.5, gradient(c, y - 6, y + 6, '#ffe099', '#a67b4d', '#2b3859'), ink, 2.6)
-    }
-    glow(c, 0, -26, 36, '#c68aff88')
-    oval(c, 0, -26, 20, 20, gradient(c, -46, -6, '#fff0ff', '#be6bff', '#4d2394'), ink, 3)
-    shape(c, 'M4 -42L-10 -23H-1L-5 -10L11 -30H2Z', '#ffffff')
-    shape(c, 'M-14 -31Q-11 -38 -5 -39', null, '#ffffff', 2.2)
-  }
-
   // Advanced weapons can be bought up twice: level 4 is silver, level 5 is gold.
   const alloys = {
-    4: { metal: ['#ffffff', '#c3daf7', '#6d8fc4', '#2a3f69'], edge: '#eaf5ff', aura: '#8fc4ff70', bulk: 1.1 },
-    5: { metal: ['#fffbe0', '#ffd95e', '#d98a22', '#6b3414'], edge: '#fff3b0', aura: '#ffc53d90', bulk: 1.2 }
+    4: { metal: ['#ffffff', '#c3daf7', '#6d8fc4', '#2a3f69'], aura: '#8fc4ff70', bulk: 1.12 },
+    5: { metal: ['#fffbe0', '#ffd95e', '#d98a22', '#6b3414'], aura: '#ffc53d90', bulk: 1.22 }
   }
-  const alloy = (c, level, y, end) => gradient(c, y, end, ...alloys[level].metal)
-  const flipped = (c, draw) => {
-    draw()
-    c.scale(1, -1)
-    draw()
-    c.scale(1, -1)
+  const alloy = (c, level, y, end) => alloys[level] ? gradient(c, y, end, ...alloys[level].metal) : gradient(c, y, end, '#f2faff', '#91aacf', '#334973')
+
+  const corps = {
+    infantry: 'helmet', gunner: 'helmet', nest: 'helmet', minigun: 'helmet',
+    demolition: 'helmet', mortar: 'helmet', rocket: 'helmet',
+    marksman: 'scout', sniper: 'scout', railgun: 'scout',
+    chemical: 'hazmat', flame: 'hazmat', acid: 'hazmat',
+    science: 'coat', cryo: 'coat', tesla: 'coat'
   }
+  const skins = ['#ffd2a6', '#b97a4e', '#f0b487', '#8a5638']
 
-  function drawMasterPlatform(c, id, level) {
-    const { color, plate } = UNITS[id]
-    const { edge, aura } = alloys[level]
-    const top = level === 5
-    const metal = alloy(c, level, -34, 40)
-    glow(c, 0, 2, 72, aura)
-    oval(c, 0, 17, 60, 37, '#040819c8')
-
-    if (top) {
-      shape(c, 'M-50 8L-64 -36L-41 -23L-29 -52L-13 -30L0 -60L13 -30L29 -52L41 -23L64 -36L50 8Z', metal, ink, 5)
-      shape(c, 'M-44 0L-49 -17L-37 -8L-26 -30L-13 -13L0 -36L13 -13L26 -30L37 -8L49 -17L44 0Z', plate, ink, 1.6)
-      mirrored(c, () => {
-        oval(c, 64, -36, 5.4, 5.4, color, ink, 2.2)
-        oval(c, 29, -53, 5.4, 5.4, color, ink, 2.2)
-        shape(c, 'M38 0L62 -2L57 14L52 27L34 34Z', metal, ink, 4)
-        shape(c, 'M47 5L55 4L50 21L41 27Z', color, ink, 1.6)
-      })
-    } else {
-      mirrored(c, () => {
-        shape(c, 'M26 -24L66 -34L60 -15L68 -10L58 3L62 10L50 21L48 30L30 34Z', metal, ink, 4.2)
-        shape(c, 'M42 -19L57 -24M45 -5L58 -8M44 9L52 8', null, '#22355c', 3)
-      })
+  // Feet stand at x and y. Everyone faces right, and a squad that aims left is mirrored.
+  function muster(id, level, platoon) {
+    if (platoon) {
+      return [
+        { x: -22, y: 5, holds: 'pack' }, { x: 20, y: 5, holds: 'pack' },
+        { x: -40, y: 24, gun: id }, { x: 38, y: 24, gun: id }, { x: 0, y: 28, gun: id, size: 1.12 }
+      ]
     }
-
-    const rim = 'M-47 -4L-33 -26H33L47 -4V19L29 37H-29L-47 19Z'
-    shape(c, rim, metal, ink, 5)
-    shape(c, rim, null, edge, 2.4)
-    shape(c, 'M-38 -3L-26 -18H26L38 -3V14L23 27H-23L-38 14Z', '#0f1932', color, 3)
-    mirrored(c, () => oval(c, 36, -13, 3.8, 3.8, color, ink, 1.6))
-
-    if (top) {
-      shape(c, 'M-37 23H37L28 41H-28Z', gradient(c, 23, 41, '#5a2f7e', '#24123f'), ink, 4)
-      shape(c, 'M-37 23H37L28 41H-28Z', null, '#ffd95e', 2.2)
-      for (const x of [-18, 0, 18]) star(c, x, 32, 8, '#fff3a8', ink, 1.6)
-    } else {
-      shape(c, 'M-28 23H28L20 40H-20Z', gradient(c, 23, 40, '#2c4a80', '#13213f'), ink, 4)
-      shape(c, 'M-28 23H28L20 40H-20Z', null, '#dcecff', 2.2)
-      for (const x of [-10, 10]) star(c, x, 32, 8.2, '#ffffff', ink, 1.6)
-    }
+    if (level === 1) return [{ x: 0, y: 11, gun: 'rifle', size: 1.1 }, { x: -27, y: 26, gun: 'rifle', size: 1.14 }, { x: 22, y: 27, gun: 'rifle', size: 1.14 }]
+    const lead = { x: 6, y: 24, gun: id, size: 1.2, kneels: id === 'sniper' }
+    const mate = { x: -24, y: 17, holds: mates[id] || 'pack', size: 1.05 }
+    const crew = [mate, lead]
+    if (level > 2) crew.unshift({ x: 30, y: 10, gun: 'rifle' })
+    if (level === 5) crew.unshift({ x: -3, y: 0, holds: 'flag' })
+    return crew
   }
 
-  function drawMortarTube(c, x, y, angle, length, level) {
+  const mates = { gunner: 'belt', nest: 'belt', minigun: 'belt', demolition: 'shell', mortar: 'shell', rocket: 'missile',
+    marksman: 'glass', sniper: 'glass', science: 'flask', cryo: 'flask', tesla: 'flask' }
+
+  const crewSize = .98
+  const spread = { rifle: 34, gunner: 42, nest: 46, minigun: 46, demolition: 36, mortar: 34, rocket: 44, marksman: 50, sniper: 58, railgun: 54,
+    chemical: 40, flame: 46, acid: 42, science: 38, cryo: 42, tesla: 42 }
+
+  const squads = new Map()
+  function squad(id, level, platoon) {
+    const key = id + level + !!platoon
+    if (!squads.has(key)) {
+      const crew = muster(id, level, platoon)
+      const guns = crew.filter(({ gun }) => gun).map(({ gun: kind, x, y, size = 1, kneels }) => {
+        const bulk = (kind === 'rifle' ? 1 : alloys[level]?.bulk || 1) * size * crewSize
+        return { kind, x: x + 8 * size, y: y - (kneels ? 17 : 22) * size, bulk }
+      })
+      const reach = Math.max(...guns.map(({ kind, x, y, bulk }) => Math.hypot(x, y) + spread[kind] * bulk)) + 14
+      squads.set(key, { crew, guns, reach })
+    }
+    return squads.get(key)
+  }
+
+  function muzzleOf({ kind, x, y, bulk }, angle) {
+    const side = Math.cos(angle) < 0 ? -1 : 1
+    if (kind === 'mortar') return { x: (x + 13 * bulk) * side, y: y - 20 * bulk }
+    return { x: x * side + Math.cos(angle) * spread[kind] * bulk, y: y + Math.sin(angle) * spread[kind] * bulk }
+  }
+
+  // The six numbers of the transform that puts a gun in its owner's hands. It turns, but never upside down.
+  function gunFrame({ kind, x, y, bulk }, angle, pinned) {
+    const side = Math.cos(angle) < 0 ? -1 : 1
+    const low = pinned ? duck : 0
+    if (kind === 'mortar') return { a: side * bulk, b: 0, c: 0, d: bulk, e: x * side, f: y + low }
+    const cos = Math.cos(angle) * bulk, sin = Math.sin(angle) * bulk
+    return { a: cos, b: sin, c: -sin * side, d: cos * side, e: x * side, f: y + low }
+  }
+
+  const duck = 11
+
+  function drawSandbag(c, x, y, turn = 0, size = 1) {
     c.save()
     c.translate(x, y)
-    c.rotate(angle)
-    slab(c, -11, -length, 22, length + 6, 6, steel(c), ink, 3.2)
-    slab(c, -13, -length * .5, 26, 7, 2, alloy(c, level, -length * .5, -length * .5 + 7), ink, 2)
-    oval(c, 0, -length, 14, 7, alloy(c, level, -length - 7, -length + 7), ink, 2.6)
-    oval(c, 0, -length, 8.5, 4, '#ff7a32', ink, 1.6)
-    oval(c, 0, -length, 4, 2, '#fff0b0')
+    c.rotate(turn)
+    c.scale(size, size)
+    slab(c, -13, -7.5, 26, 15, 7, gradient(c, -8, 8, '#f3dcab', '#c39f68', '#7d5c3c'), ink, 2.8)
+    shape(c, 'M-7 -4Q0 -6 7 -4', null, '#fff2cf', 1.8)
     c.restore()
   }
 
-  function drawMissile(c, x, y, length, level) {
+  function drawBase(c, id, level, platoon) {
+    const { color } = UNITS[id]
+    const metal = alloys[level]
+    const wide = platoon ? 66 : 48, deep = platoon ? 39 : 31
+    glow(c, 0, 6, metal || platoon ? 72 : 60, metal ? metal.aura : color + '48')
+    if (metal) {
+      mirrored(c, () => {
+        shape(c, 'M34 -2L66 -19L62 -4L68 2L59 13L61 21L49 29L34 32Z', alloy(c, level, -20, 34), ink, 4)
+        shape(c, 'M48 -3L58 -8M50 9L59 5M49 20L55 17', null, level === 5 ? '#7a430f' : '#22355c', 2.6)
+      })
+    }
+    oval(c, 0, 16, wide + 4, deep + 2, '#040819a8')
+    oval(c, 0, 10, wide, deep, gradient(c, 10 - deep, 10 + deep, '#a68460', '#7a5b45', '#49342f'), ink, 4)
+    oval(c, 0, 10, wide - 4, deep - 4, null, metal ? metal.metal[1] : color, 2.6)
+    for (const [x, y, r] of [[-25, -4, 4], [18, -9, 3], [30, 6, 3.4], [-6, 1, 3]]) oval(c, x, y, r * 1.6, r, '#5a413680')
+  }
+
+  function drawWall(c, level, platoon) {
+    const bags = platoon ? [[-61, 24, .5], [61, 24, -.5], [-42, 36, .22], [42, 36, -.22], [-20, 42], [20, 42]] : [[-43, 21, .5], [43, 21, -.5], [-26, 33, .2], [26, 33, -.2]]
+    for (const [x, y, turn] of bags) drawSandbag(c, x, y, turn)
+    const y = platoon ? 43 : 36
+    if (level === 1) return drawSandbag(c, 0, y)
+    if (level === 2 && !platoon) {
+      drawSandbag(c, 0, y)
+      for (const [color, width] of [[ink, 7], [gold, 3.4]]) shape(c, 'M-8 32L0 38L8 32', null, color, width)
+      return
+    }
+    const stars = platoon ? 3 : level - 2
+    const half = 7 + stars * 8
+    const plate = `M${-half} ${y - 9}H${half}L${half - 5} ${y + 9}H${5 - half}Z`
+    shape(c, plate, level === 5 ? '#4b2370' : level === 4 ? '#22407a' : '#5a3c22', ink, 5)
+    shape(c, plate, null, alloys[level]?.metal[1] || gold, 2.4)
+    for (let i = 0; i < stars; i++) star(c, (i - (stars - 1) / 2) * 16, y, 7.4, level === 4 ? '#ffffff' : '#fff0a0', ink, 1.6)
+  }
+
+  function drawTrooper(c, { x, y, size = 1, holds, kneels }, id, level, i) {
+    const look = UNITS[id], kind = corps[id]
+    const { color, plate, trim } = look
+    const metal = alloys[level]
+    const suit = (from, end) => gradient(c, from, end, ...kind === 'coat' ? ['#ffffff', '#eef4ff', '#a9b9da'] : [trim, color, plate])
     c.save()
     c.translate(x, y)
-    shape(c, 'M-4 0L-13 -8V8Z', alloy(c, level, -8, 8), ink, 2.2)
-    slab(c, -8, -5.5, length, 11, 3, gradient(c, -6, 6, '#ffffff', '#b8c6e0', '#51618c'), ink, 2.6)
-    shape(c, `M${length - 14} -5.5V5.5`, null, alloys[level].metal[1], 4)
-    shape(c, `M${length - 10} -6.5Q${length + 3} -6 ${length + 9} 0Q${length + 3} 6 ${length - 10} 6.5Z`, gradient(c, -6, 6, '#ff9ca6', '#ff3b52', '#8f1430'), ink, 2.4)
+    c.scale(size * crewSize, size * crewSize)
+    oval(c, 0, 0, 14, 5, '#04081980')
+    const boots = kind === 'coat' ? '#33406a' : '#1a2440'
+    const leg = (path, foot) => {
+      shape(c, path, null, ink, 9.4)
+      shape(c, path, null, kind === 'coat' ? '#4a5b8c' : plate, 5)
+      oval(c, foot, -2, 6, 3.6, boots, ink, 2)
+    }
+    if (kneels) {
+      leg('M-4 -12L-9 -4', -13)
+      leg('M4 -12L10 -10V-4', 12)
+      c.translate(0, 5)
+    } else {
+      leg('M-5 -16V-4', -4)
+      leg('M5 -16V-4', 7)
+    }
+
+    if (holds === 'flag') {
+      shape(c, 'M-12 -8V-62', null, ink, 5.6)
+      shape(c, 'M-12 -8V-62', null, '#ffe27a', 2.6)
+      shape(c, 'M-12 -62H16L9 -54L16 -46H-12Z', color, ink, 2.6)
+      star(c, -1, -54, 5.6, '#fff8d0', ink, 1.4)
+    }
+    if (kind === 'hazmat') {
+      slab(c, -18, -34, 11, 20, 5, gradient(c, -34, -14, '#ffffff', trim, plate), ink, 2.6)
+      shape(c, 'M-17 -26H-8', null, ink, 2)
+    } else if (kind === 'helmet') slab(c, -15, -32, 9, 15, 3, plate, ink, 2.4)
+
+    shape(c, kind === 'coat' ? 'M-9 -33Q0 -36 9 -33L13 -7Q0 -3 -13 -7Z' : 'M-9 -33Q0 -37 10 -33L12 -15Q0 -10 -12 -15Z', suit(-35, -10), ink, 2.8)
+    if (kind === 'coat') {
+      shape(c, 'M2 -33L4 -6', null, '#8596bd', 1.8)
+      shape(c, 'M-3 -33L2 -26L7 -33Z', color, ink, 1.4)
+    } else {
+      shape(c, 'M-10 -17Q0 -13 11 -17', null, ink, 3.6)
+      if (kind === 'helmet') shape(c, 'M-6 -32L7 -19', null, plate, 4)
+    }
+    if (metal) oval(c, -8, -31, 6.4, 5, alloy(c, level, -36, -26), ink, 2.2)
+
+    c.translate(1, -39)
+    drawFace(c, kind, look, suit, level, i, kneels)
+    c.translate(-1, 39)
+    drawHeld(c, holds, look)
     c.restore()
   }
 
-  // What each weapon gains, drawn behind it and then over it. Both use the weapon's own coordinates.
-  const upgrades = {
-    nest: {
-      under(c, level) {
-        const reach = level === 5 ? 56 : 42
-        flipped(c, () => {
-          slab(c, 0, 17, reach - 6, 10, 2.5, steel(c), ink, 3)
-          slab(c, reach - 12, 15, 12, 14, 3, alloy(c, level, 15, 29), ink, 2.4)
-        })
-        if (level === 5) slab(c, 30, -5, 32, 10, 2.5, steel(c), ink, 3)
-      },
-      over(c, level) {
-        flipped(c, () => shape(c, level === 5 ? 'M14 0H25V20L19 36L-6 46L4 32L13 24Z' : 'M14 0H24V20L19 32L6 34L13 22Z', alloy(c, level, -6, 62), ink, 3))
-        shape(c, 'M19.5 -20V20', null, '#ffe066', 3.4)
-        if (level === 5) {
-          slab(c, 52, -7, 12, 14, 3, alloy(c, 5, -7, 7), ink, 2.4)
-          star(c, -6, 0, 9, '#fffbe0', ink, 2)
-        }
-      }
-    },
-    minigun: {
-      under(c, level) {
-        oval(c, -16, -17, 14, 12, gradient(c, -29, -5, '#ffb838', '#99471d'), ink, 3)
-        if (level < 5) return
-        flipped(c, () => {
-          for (const y of [15, 20.5, 26]) {
-            shape(c, `M0 ${y}H45`, null, ink, 6.6)
-            shape(c, `M0 ${y}H43`, null, y === 26 ? '#91a9cf' : '#e6f4ff', 3)
-            oval(c, 45, y, 2.8, 2.8, '#ff7326')
-          }
-          softGlow(c, 47, 20, 14, '#ff8c33aa')
-        })
-      },
-      over(c, level) {
-        const half = level === 5 ? 30 : 17
-        for (const x of level === 5 ? [14, 33] : [15, 27, 39]) slab(c, x - 3.5, -half, 7, half * 2, 3, alloy(c, level, -half, half), ink, 2.6)
-        shape(c, 'M-24 -17H-8', null, '#ffe694', 2.4)
-        if (level === 5) {
-          slab(c, 42, -13, 10, 26, 4, alloy(c, 5, -13, 13), ink, 2.6)
-          for (const y of [-7, 0, 7]) oval(c, 48, y, 2.6, 2.6, '#ff5a1e')
-        }
-        oval(c, -8, 0, 8, 8, alloy(c, level, -8, 8), ink, 2.4)
-      }
-    },
-    mortar: {
-      under(c, level) {
-        drawMortarTube(c, 12, 4, .5, level === 5 ? 46 : 40, level)
-        if (level === 5) {
-          drawMortarTube(c, 0, 2, -.14, 56, level)
-          softGlow(c, 8, -56, 18, '#ff8a3cc0')
-        }
-      },
-      over(c, level) {
-        c.save()
-        c.translate(4, 6)
-        c.rotate(-.78)
-        slab(c, -17, -14, 34, 9, 2.5, alloy(c, level, -14, -5), ink, 2.6)
-        oval(c, 0, -42, 17, 8.6, alloy(c, level, -50, -34), ink, 3)
-        oval(c, 0, -42, 10.5, 5, '#ff7a32', ink, 2)
-        oval(c, 0, -42, 5.5, 2.6, '#fff0b0')
-        c.restore()
-        shape(c, 'M-24 12L0 2L24 12L16 23H-16Z', alloy(c, level, 2, 23), ink, 3)
-        shape(c, 'M-11 13H11', null, '#7c2c18', 3.4)
-      }
-    },
-    rocket: {
-      under(c, level) {
-        flipped(c, () => {
-          if (level === 5) drawMissile(c, -14, 40, 42, level)
-          drawMissile(c, -8, 28, level === 5 ? 56 : 44, level)
-        })
-      },
-      over(c, level) {
-        flipped(c, () => shape(c, 'M-16 24L-16 17L-8 14H8L16 24Z', alloy(c, level, 14, 26), ink, 2.6))
-        if (level < 5) return
-        drawMissile(c, -2, 0, 54, level)
-        shape(c, 'M-24 -14L-6 0L-24 14L-18 0Z', alloy(c, level, -14, 14), ink, 2.6)
-      }
-    },
-    sniper: {
-      under(c, level) {
-        const reach = level === 5 ? 72 : 60
-        slab(c, 30, -1, reach - 34, 9.5, 2.5, steel(c), ink, 2.8)
-        slab(c, reach - 12, -5, 13, 17.5, 3, alloy(c, level, -5, 12), ink, 2.6)
-        shape(c, `M${reach - 8} -2V9M${reach - 3} -2V9`, null, '#17304f', 2)
-        if (level === 5) {
-          shape(c, 'M-16 -4L-46 -26L-40 -8L-50 -4L-34 8L-14 14Z', alloy(c, 5, -26, 14), ink, 3)
-          shape(c, 'M-22 -3L-38 -14M-22 3L-39 -3', null, '#32d8ff', 2.6)
-        }
-      },
-      over(c, level) {
-        slab(c, 0, level === 5 ? -17 : -14, 34, level === 5 ? 15 : 12, 4, alloy(c, level, -17, -2), ink, 2.8)
-        const y = level === 5 ? -9.5 : -8
-        softGlow(c, 34, y, level === 5 ? 22 : 15, '#6ef3ffd0')
-        oval(c, 34, y, level === 5 ? 8 : 6, level === 5 ? 9 : 7, '#0c2a48', ink, 2.4)
-        oval(c, 35, y, level === 5 ? 5 : 3.6, level === 5 ? 6 : 4.4, '#8ef7ff')
-        oval(c, 36, y - 2, 1.8, 1.8, '#ffffff')
-        slab(c, 14, 1, 10, 6, 2, '#32d8ff', ink, 1.8)
-      }
-    },
-    railgun: {
-      under(c, level) {
-        const reach = level === 5 ? 60 : 54
-        flipped(c, () => {
-          slab(c, 20, 6, reach - 20, 10, 2.5, steel(c), ink, 2.8)
-          oval(c, -14, 23, 12, 7, gradient(c, 16, 30, '#ffffff', '#8ef9ff', '#394f82'), ink, 2.6)
-          if (level === 5) shape(c, 'M38 5L46 20L70 28L62 14L66 6Z', alloy(c, 5, 5, 28), ink, 3)
-          else shape(c, 'M42 5L46 18L60 18L58 6Z', alloy(c, 4, 5, 18), ink, 2.8)
-        })
-      },
-      over(c, level) {
-        for (const x of level === 5 ? [6, 20, 34] : [10, 28]) {
-          const high = level === 5 ? 21 : 18
-          slab(c, x - 3.5, -high, 7, high * 2, 3, alloy(c, level, -high, high), ink, 2.6)
-          oval(c, x, 0, 5, 5, '#ffffff', '#4fdcff', 2)
-        }
-        if (level < 5) return
-        softGlow(c, 58, 0, 26, '#8ef9ff')
-        oval(c, 56, 0, 9, 9, '#e6ffff', '#35cfff', 2.6)
-        shape(c, 'M64 -15L58 -9L62 -6L56 0L63 5L58 9L64 15', null, '#ffffff', 2.2)
-      }
-    },
-    flame: {
-      under(c, level) {
-        const reach = level === 5 ? 82 : 66
-        softGlow(c, reach - 20, 0, level === 5 ? 34 : 24, '#ff7326')
-        shape(c, `M36 -12Q${reach - 8} -20 ${reach} 0Q${reach - 8} 20 36 12Z`, '#ff5722', ink, 2)
-        shape(c, `M36 -8Q${reach - 16} -12 ${reach - 9} 0Q${reach - 16} 12 36 8Z`, '#ffb52e')
-        shape(c, `M36 -5Q${reach - 24} -6 ${reach - 19} 0Q${reach - 24} 6 36 5Z`, level === 5 ? '#e4fbff' : '#fff7c0')
-      },
-      over(c, level) {
-        if (level < 5) {
-          flipped(c, () => shape(c, 'M28 6L44 8L50 18L30 16Z', alloy(c, 4, 6, 18), ink, 2.8))
-          slab(c, 4, -10, 9, 20, 3, alloy(c, 4, -10, 10), ink, 2.6)
-          return
-        }
-        flipped(c, () => {
-          shape(c, 'M40 11L44 2L48 11ZM51 12L55 4L58 12Z', '#ffffff', ink, 1.8)
-          shape(c, 'M2 7H34L64 11Q58 21 40 21L30 23L-4 38Q8 26 6 18Z', alloy(c, 5, 6, 36), ink, 3)
-          oval(c, 27, 15, 4.6, 3, '#ff3d1c', ink, 2)
-        })
-      }
-    },
-    acid: {
-      under(c, level) {
-        if (level < 5) return oval(c, -28, 0, 13, 12, gradient(c, -12, 12, '#d8ff99', '#5cff33', '#1d6628'), ink, 2.8)
-        flipped(c, () => {
-          shape(c, 'M6 10L26 20L46 22L48 32L22 31L2 20Z', steel(c), ink, 2.8)
-          slab(c, 40, 18, 10, 17, 3, alloy(c, 5, 18, 35), ink, 2.4)
-          softGlow(c, 53, 26, 13, '#6bff3dc0')
-          oval(c, 53, 26, 4.6, 4.6, '#c7ff8c', ink, 1.6)
-        })
-      },
-      over(c, level) {
-        slab(c, 26, level === 5 ? -17 : -14, 8, level === 5 ? 34 : 28, 3, alloy(c, level, -16, 16), ink, 2.6)
-        if (level < 5) return flipped(c, () => slab(c, -19, 4, 7, 20, 3, alloy(c, 4, 4, 24), ink, 2.2))
-        softGlow(c, -12, 0, 34, '#6bff3da0')
-        oval(c, -12, 0, 21, 21, gradient(c, -21, 21, '#f0ffc8', '#74ff3f', '#17702b'), ink, 3.2)
-        for (const [x, y, r] of [[-17, 8, 4.4], [-6, 4, 3], [-9, 12, 2.4], [-14, -2, 2.4]]) oval(c, x, y, r, r, '#d9ffae', '#2b8f2f', 1.4)
-        shape(c, 'M-26 -8Q-22 -17 -12 -17', null, '#ffffff', 3.2)
-        shape(c, 'M-12 -21Q2 0 -12 21', null, ink, 6.4)
-        shape(c, 'M-12 -21Q2 0 -12 21', null, '#ffd95e', 3.4)
-        oval(c, 50, 0, 8, 8, '#a8ff5c', ink, 2)
-        oval(c, 48, -2.4, 2.4, 2, '#ffffff')
-      }
-    },
-    cryo: {
-      under(c, level) {
-        const frost = gradient(c, -56, 10, '#ffffff', '#8ff2ff', '#1e74c4')
-        if (level === 5) {
-          c.save()
-          c.translate(0, -18)
-          c.rotate(-Math.PI * 2 / 3)
-          for (const [color, width] of [[ink, 9], ['#c4fcff', 4.4]]) {
-            for (let i = 0; i < 5; i++) {
-              shape(c, 'M0 0V-46M0 -30L-11 -41M0 -30L11 -41', null, color, width)
-              c.rotate(Math.PI / 3)
-            }
-            c.rotate(Math.PI / 3)
-          }
-          c.restore()
-        } else mirrored(c, () => shape(c, 'M12 8L28 -30L42 -38L40 -14L24 10Z', frost, ink, 3))
-      },
-      over(c, level) {
-        if (level === 5) {
-          shape(c, 'M0 -62L21 -22L11 8L0 14L-11 8L-21 -22Z', gradient(c, -62, 14, '#ffffff', '#6ff4ff', '#0d72cf'), ink, 3.2)
-          shape(c, 'M0 -56L-14 -21L-2 -15Z', '#ffffff')
-          shape(c, 'M0 -56L14 -21L-2 -15Z', '#a6f8ff')
-        }
-        const wide = level === 5 ? 27 : 22
-        shape(c, `M-${wide} -1L-${wide - 7} 14H${wide - 7}L${wide} -1L${wide - 12} 5L0 -3L-${wide - 12} 5Z`, alloy(c, level, -3, 14), ink, 3)
-        oval(c, 0, 7, 4.4, 4.4, '#54eeff', ink, 1.8)
-      }
-    },
-    tesla: {
-      under(c, level) {
-        const far = level === 5 ? 47 : 40
-        mirrored(c, () => {
-          shape(c, `M12 8L${far} 0L${far - 5} -24`, null, ink, 9)
-          shape(c, `M12 8L${far} 0L${far - 5} -24`, null, alloys[level].metal[1], 4.6)
-          softGlow(c, far - 5, -28, 17, '#c68affd0')
-          oval(c, far - 5, -28, 9, 9, gradient(c, -37, -19, '#fff0ff', '#be6bff', '#4d2394'), ink, 2.6)
-        })
-      },
-      over(c, level) {
-        for (const [y, rx] of [[11, 22], [1, 20]]) oval(c, 0, y, rx, 6.5, alloy(c, level, y - 6, y + 6), ink, 2.6)
-        if (level < 5) return shape(c, 'M20 -28L27 -33L25 -27L33 -30M-20 -28L-27 -33L-25 -27L-33 -30', null, '#ffffff', 2.2)
-        softGlow(c, 0, -28, 46, '#d9a6ffb0')
-        oval(c, 0, -28, 25, 25, gradient(c, -53, -3, '#ffffff', '#c87bff', '#4a1f9c'), ink, 3.2)
-        shape(c, 'M5 -48L-13 -25H-2L-7 -8L14 -34H3Z', '#ffffff')
-        shape(c, 'M25 -28L33 -36L31 -28L41 -32M-25 -28L-33 -36L-31 -28L-41 -32', null, '#ffffff', 2.6)
-        c.save()
-        c.translate(0, -28)
-        c.rotate(-.32)
-        const band = new Path2D()
-        band.ellipse(0, 0, 36, 11, 0, -.12, Math.PI + .12)
-        shape(c, band, null, ink, 7)
-        shape(c, band, null, '#ffd95e', 3.8)
-        c.restore()
-      }
+  function drawFace(c, kind, { color, plate, trim }, suit, level, i, down) {
+    const metal = alloys[level]
+    const skin = skins[i % skins.length]
+    if (kind === 'hazmat') {
+      oval(c, 0, 0, 12, 12.4, suit(-13, 13), ink, 2.8)
+      slab(c, -5, -8, 18, 14, 6, skin, ink, 2.4)
+      for (const x of [3, 8.6]) oval(c, x, -.6, 1.5, 2.2, ink)
+      shape(c, 'M-2 -5Q3 -6.6 9 -5', null, '#ffffffd0', 2)
+      slab(c, 0, 6, 12, 6, 2.5, '#39445f', ink, 2)
+      if (metal) shape(c, 'M-9 -9Q0 -16 9 -9', null, metal.metal[1], 3)
+      return
+    }
+    oval(c, 1, 1, 10.4, 10, skin, ink, 2.6)
+    for (const x of [3.4, 8.4]) oval(c, x, 2, 1.5, 2.2, ink)
+    if (kind === 'coat') {
+      const hair = ['#5b3a22', '#e8e8f2', '#26223a', '#c9672e'][i % 4]
+      shape(c, 'M-10 4Q-14 -13 1 -13Q13 -13 12 -4Q4 -4 0 -7Q-4 -2 -6 5Z', hair, ink, 2.6)
+      slab(c, -2, -3.4, 14, 8, 3.6, color, ink, 2.2)
+      shape(c, 'M1 0L4 -1.6M7.6 0L10 -1.6', null, '#ffffff', 1.8)
+      if (metal) shape(c, 'M-8 -9Q1 -15 9 -9', null, metal.metal[1], 3)
+      return
+    }
+    if (kind === 'scout') {
+      shape(c, 'M-11 9Q-15 -14 0 -14Q12 -14 13 -3L6 -5Q-1 -6 -4 0Q-6 6 -3 11Z', suit(-14, 12), ink, 2.8)
+      oval(c, 8, 1, 4.4, 4.6, '#0c2a48', ink, 2)
+      oval(c, 8.6, .6, 2.6, 2.8, '#8ef7ff')
+    } else {
+      shape(c, 'M-12 1Q-13 -14 1 -14Q14 -14 14 -2L16 0H4L-4 0L-5 5H-11Z', suit(-15, 6), ink, 2.8)
+      shape(c, 'M-7 -8Q-4 -11 1 -11', null, '#ffffffc0', 2.2)
+      shape(c, 'M-4 3Q-2 10 5 11', null, plate, 2)
+    }
+    if (metal) shape(c, kind === 'scout' ? 'M-8 -10Q0 -16 9 -9' : 'M-9 -4Q1 -8 13 -4', null, metal.metal[1], 3)
+    if (level === 5) shape(c, 'M-4 -14Q-14 -20 -13 -8Q-9 -12 -2 -12Z', '#ffd95e', ink, 2)
+  }
+
+  function drawHeld(c, holds, { color, plate, trim }) {
+    const hand = (x, y) => oval(c, x, y, 4, 4, '#39445f', ink, 2)
+    if (holds === 'belt') {
+      slab(c, 2, -25, 17, 12, 2.5, '#66753f', ink, 2.6)
+      shape(c, 'M6 -25V-29M10.5 -25V-29M15 -25V-29', null, '#ffd24c', 3)
+      hand(3, -17)
+    } else if (holds === 'shell') {
+      shape(c, 'M4 -16V-29Q9 -39 14 -29V-16Z', gradient(c, -36, -14, '#ffd9a0', '#ff7a35', '#8f2518'), ink, 2.6)
+      hand(5, -18)
+      hand(14, -21)
+    } else if (holds === 'missile') {
+      c.save()
+      c.translate(6, -20)
+      c.rotate(-.9)
+      slab(c, -14, -4.5, 26, 9, 2, '#e4ecfa', ink, 2.6)
+      shape(c, 'M11 -5.5L22 0L11 5.5Z', '#ff3b52', ink, 2.4)
+      shape(c, 'M-14 -4L-20 -8V8L-14 4Z', '#ff9ca6', ink, 2)
+      c.restore()
+      hand(6, -19)
+    } else if (holds === 'glass') {
+      slab(c, 9, -43, 13, 8, 2.5, '#24395f', ink, 2.4)
+      oval(c, 22, -39, 3, 4, '#8ef7ff', ink, 1.8)
+      shape(c, 'M4 -27L12 -35', null, ink, 7)
+      shape(c, 'M4 -27L12 -35', null, color, 3.4)
+      hand(13, -35)
+    } else if (holds === 'flask') {
+      softGlow(c, 13, -23, 14, color + 'c0')
+      shape(c, 'M10 -33H16V-27L21 -15H5L10 -27Z', color, ink, 2.6)
+      shape(c, 'M9 -20H17', null, '#ffffff', 2.4)
+      hand(6, -20)
+    } else {
+      shape(c, 'M-2 -28L8 -21', null, ink, 7)
+      shape(c, 'M-2 -28L8 -21', null, trim, 3.4)
+      hand(9, -20)
     }
   }
 
-  function drawPlatform(c, id, level) {
-    if (alloys[level]) drawMasterPlatform(c, id, level)
-    else drawUnitPlatform(c, id)
+  // Every gun points right with its grip at zero, and brings the hands that hold it.
+  const weaponry = {
+    rifle(c, { color }) {
+      slab(c, -11, -3, 14, 7.5, 2, '#a8794f', ink, 2.2)
+      slab(c, -2, -4, 25, 7.5, 2, '#dbe7fb', ink, 2.2)
+      slab(c, 22, -2.6, 11, 4.8, 1.5, '#ffffff', ink, 2)
+      shape(c, 'M2 0H18', null, color, 2.2)
+    },
+    gunner(c, { color }) {
+      slab(c, -14, -3, 16, 8, 2.5, '#5c4636', ink, 2.6)
+      slab(c, -3, -6, 28, 11, 3, steel(c), ink, 2.8)
+      slab(c, 24, -3.5, 17, 6, 1.5, '#b9c9e4', ink, 2.4)
+      oval(c, 7, 9, 8, 7, color, ink, 2.6)
+      shape(c, 'M26 3L22 12M29 3L33 12', null, ink, 3)
+      shape(c, 'M1 -1H20', null, color, 2.4)
+    },
+    nest(c, { color }, metal) {
+      for (const y of [-6, 4]) {
+        slab(c, 14, y - 2.5, 32, 6, 1.5, '#b9c9e4', ink, 2.4)
+        slab(c, 39, y - 3.5, 7, 8, 1.5, metal, ink, 2)
+      }
+      slab(c, -10, -9, 28, 17, 4, steel(c), ink, 3)
+      shape(c, 'M17 -18L25 -14V14L17 18Z', metal, ink, 2.8)
+      oval(c, 2, 12, 9, 7, color, ink, 2.6)
+    },
+    minigun(c, { color }, metal) {
+      for (const y of [-7.5, -2.5, 2.5, 7.5]) {
+        shape(c, `M12 ${y}H44`, null, ink, 6)
+        shape(c, `M12 ${y}H43`, null, '#dfeaff', 2.8)
+      }
+      for (const x of [18, 36]) slab(c, x, -12, 6.5, 24, 2.5, metal, ink, 2.4)
+      slab(c, -10, -10, 25, 20, 6, gradient(c, -10, 10, '#ffe4a0', color, '#7c4428'), ink, 3)
+      softGlow(c, 45, 0, 11, '#ff8c3390')
+    },
+    demolition(c, { color }) {
+      slab(c, -13, -3, 14, 8, 2.5, '#5c4636', ink, 2.6)
+      slab(c, 8, -7, 27, 14, 3, steel(c), ink, 3)
+      oval(c, 6, 1, 10, 11, gradient(c, -10, 12, '#ffd0a0', color, '#7a2c1e'), ink, 3)
+      for (const y of [-4, 5]) oval(c, 6, y, 2.6, 2.6, ink)
+      oval(c, 35, 0, 3.6, 7.6, ink, color, 2)
+    },
+    mortar(c, { color }, metal) {
+      shape(c, 'M8 -4L-2 21M14 -4L24 21', null, ink, 7)
+      shape(c, 'M8 -4L-2 21M14 -4L24 21', null, '#9fb6d8', 3)
+      c.save()
+      c.translate(8, 18)
+      c.rotate(.24)
+      slab(c, -9.5, -38, 19, 39, 5, gradient(c, -38, 2, '#ebf7ff', '#7d92b8', '#2f3f66'), ink, 3)
+      slab(c, -11, -22, 22, 7, 2, color, ink, 2.4)
+      oval(c, 0, -38, 12, 6, metal, ink, 2.8)
+      oval(c, 0, -38, 6.5, 3, '#2a0d10')
+      c.restore()
+    },
+    rocket(c, { color }, metal) {
+      shape(c, 'M-23 -7L-30 -11V9L-23 5Z', '#3b4a69', ink, 2.6)
+      slab(c, -24, -8, 50, 14, 4, gradient(c, -8, 6, '#f2f7ff', '#8fa3c8', '#3c4c74'), ink, 2.8)
+      for (const x of [-15, 16]) slab(c, x, -9.5, 6, 17, 2, metal, ink, 2.2)
+      shape(c, 'M26 -9Q42 -8 45 -1Q42 6 26 7Z', gradient(c, -9, 7, '#ffb3ba', color, '#8f1430'), ink, 2.8)
+    },
+    marksman(c, { color }) {
+      slab(c, -15, -2, 18, 8, 2.5, '#5c4636', ink, 2.6)
+      slab(c, -2, -4, 28, 8, 2, steel(c), ink, 2.6)
+      slab(c, 25, -2.5, 25, 4.8, 1.5, '#b9c9e4', ink, 2.2)
+      slab(c, 0, -12, 17, 7, 2.5, '#24395f', ink, 2.4)
+      oval(c, 17, -8.5, 3.4, 4, '#b8fcff', ink, 1.8)
+      shape(c, 'M2 0H20', null, color, 2.2)
+    },
+    sniper(c, { color }, metal) {
+      shape(c, 'M29 2L24 15M31 2L38 15', null, ink, 3.6)
+      slab(c, -17, -3, 21, 10, 3, '#33566f', ink, 2.8)
+      slab(c, -2, -5, 31, 10, 2.5, steel(c), ink, 2.8)
+      slab(c, 28, -3, 25, 6, 1.5, '#b9c9e4', ink, 2.4)
+      slab(c, 49, -5, 9, 10, 2, metal, ink, 2.4)
+      slab(c, -2, -15, 24, 9, 3, metal, ink, 2.6)
+      softGlow(c, 23, -10, 11, '#6ef3ffb0')
+      oval(c, 23, -10.5, 4, 5.4, '#b8fcff', ink, 2)
+      shape(c, 'M3 0H22', null, color, 2.6)
+    },
+    railgun(c, { color }, metal) {
+      slab(c, -14, -9, 25, 18, 4, gradient(c, -9, 9, '#7f97d0', '#394f82', '#1c274d'), ink, 3)
+      softGlow(c, 32, 0, 24, '#78f7ff90')
+      shape(c, 'M8 0H50', null, '#7ef7ff', 6)
+      shape(c, 'M8 0H49', null, '#ffffff', 2.6)
+      for (const y of [-7.5, 7.5]) slab(c, 6, y - 3.5, 46, 7, 2, steel(c), ink, 2.6)
+      for (const x of [16, 30, 44]) slab(c, x, -12, 5, 24, 2, metal, ink, 2.2)
+      oval(c, -3, 0, 5, 5, '#e0feff', ink, 2)
+    },
+    chemical(c, { color }) {
+      shape(c, 'M-12 10Q-4 14 2 4', null, ink, 6)
+      shape(c, 'M-12 10Q-4 14 2 4', null, color, 2.8)
+      slab(c, -5, -5, 27, 10, 3, steel(c), ink, 2.8)
+      shape(c, 'M21 -5L33 -10V10L21 5Z', color, ink, 2.8)
+      for (const [x, y, r] of [[39, -5, 3.4], [42, 3, 2.8]]) oval(c, x, y, r, r, '#d2ff96', ink, 1.6)
+    },
+    flame(c, { color }, metal) {
+      shape(c, 'M-12 10Q-4 14 2 4', null, ink, 6.4)
+      shape(c, 'M-12 10Q-4 14 2 4', null, '#ffbe6b', 3)
+      softGlow(c, 42, 0, 18, '#ff7326c0')
+      shape(c, 'M29 -8Q46 -13 56 0Q46 13 29 8Z', '#ff5a22', ink, 2.4)
+      shape(c, 'M29 -4.5Q40 -7 46 0Q40 7 29 4.5Z', '#fff299')
+      slab(c, -6, -6, 28, 12, 3, steel(c), ink, 2.8)
+      slab(c, 20, -8, 12, 16, 3, metal, ink, 2.8)
+      shape(c, 'M4 -6V6M12 -6V6', null, color, 2.6)
+    },
+    acid(c, { color }, metal) {
+      slab(c, -6, -5, 32, 10, 3, steel(c), ink, 2.8)
+      shape(c, 'M25 -6L36 -10V10L25 6Z', metal, ink, 2.6)
+      oval(c, 8, -9, 10, 10, gradient(c, -19, 1, '#f0ffc8', color, '#1f7a2c'), ink, 2.8)
+      oval(c, 5, -12, 2.8, 2.4, '#ffffff')
+      softGlow(c, 42, 0, 12, '#6bff3da0')
+      for (const [x, y, r] of [[42, 0, 4.4], [39, 9, 2.8]]) oval(c, x, y, r, r, '#a8ff5c', ink, 1.8)
+    },
+    science(c, { color }) {
+      slab(c, -6, -5, 26, 10, 4, '#ffffff', ink, 2.8)
+      shape(c, 'M2 0H15', null, color, 3)
+      slab(c, 18, -8, 6, 16, 2.5, '#5d74b8', ink, 2.4)
+      softGlow(c, 32, 0, 14, color + 'c0')
+      shape(c, 'M23 0L31 -7L41 0L31 7Z', gradient(c, -7, 7, '#ffffff', color), ink, 2.4)
+    },
+    cryo(c, { color }, metal) {
+      slab(c, -8, -6, 28, 12, 4, '#ffffff', ink, 2.8)
+      slab(c, -4, -13, 16, 8, 3.5, color, ink, 2.4)
+      slab(c, 18, -10, 7, 20, 2.5, metal, ink, 2.6)
+      softGlow(c, 34, 0, 19, '#54eeffb0')
+      for (const y of [-1, 1]) shape(c, `M24 ${y * 3}L38 ${y * 15}L34 ${y * 3}Z`, '#a6f8ff', ink, 2.2)
+      shape(c, 'M23 -6L48 0L23 6Z', gradient(c, -6, 6, '#ffffff', '#1382d6'), ink, 2.6)
+    },
+    tesla(c, { color }, metal) {
+      slab(c, -8, -6, 24, 12, 4, '#ffffff', ink, 2.8)
+      shape(c, 'M12 0H30', null, ink, 9)
+      shape(c, 'M12 0H30', null, '#8a6cc4', 4)
+      for (const x of [15, 22]) slab(c, x, -9, 5, 18, 2, metal, ink, 2.2)
+      softGlow(c, 36, 0, 24, '#c68affc0')
+      oval(c, 36, 0, 10, 10, gradient(c, -10, 10, '#ffffff', color, '#4d2394'), ink, 2.8)
+      shape(c, 'M38 -7L32 1H36L34 7L41 -1H37Z', '#ffffff')
+    }
   }
 
-  function drawWeapon(c, id, level) {
-    const gains = alloys[level] && upgrades[id]
-    if (!gains) return drawUnitWeapon(c, id)
-    const { bulk } = alloys[level]
+  function drawGun(c, kind, id, level) {
+    const look = UNITS[id]
+    weaponry[kind](c, look, alloy(c, level, -14, 14))
+    if (kind === 'mortar') return
+    const glove = corps[id] === 'coat' ? '#8fd6ff' : corps[id] === 'hazmat' ? '#39445f' : '#f0cf9c'
+    shape(c, 'M-9 4L0 5', null, ink, 8.4)
+    shape(c, 'M-9 4L0 5', null, corps[id] === 'coat' ? '#eef4ff' : look.color, 4.4)
+    oval(c, 1, 5, 4.4, 4.2, glove, ink, 2.2)
+    oval(c, 15, 4.5, 4.4, 4.2, glove, ink, 2.2)
+  }
+
+  function drawCrew(c, id, level, platoon, side = 1, low = 0) {
     c.save()
-    c.scale(bulk, bulk)
-    gains.under(c, level)
-    drawUnitWeapon(c, id)
-    gains.over(c, level)
+    c.scale(side, 1)
+    c.translate(0, low)
+    for (const [i, one] of squad(id, level, platoon).crew.entries()) drawTrooper(c, one, id, level, i)
     c.restore()
+    drawWall(c, level, platoon)
   }
 
-  // Upgraded platforms carry crowns and wings, so their sprite is larger.
-  const baseSize = level => alloys[level] ? [148, 132] : [128, 128]
+  function drawGuns(c, id, level, platoon, angle) {
+    for (const gun of squad(id, level, platoon).guns) {
+      const { a, b, c: skewed, d, e, f } = gunFrame(gun, angle)
+      c.save()
+      c.transform(a, b, skewed, d, e, f)
+      drawGun(c, gun.kind, id, level)
+      c.restore()
+    }
+  }
 
-  const unitBase = onceEach((id, level) => {
-    const [w, h] = baseSize(level)
+  const squadSize = (level, platoon) => platoon ? [152, 128] : alloys[level] ? [156, 146] : [120, 116]
+
+  const squadSprite = onceEach((id, level, platoon, side, pinned) => {
+    const [w, h] = squadSize(level, platoon)
     return surface(w, h, c => {
-      c.translate(w / 2, h / 2 + 2)
-      drawPlatform(c, id, level)
+      c.translate(w / 2, h / 2)
+      drawBase(c, id, level, platoon)
+      drawCrew(c, id, level, platoon, side, pinned ? duck : 0)
+      if (!pinned) return
+      c.globalCompositeOperation = 'source-atop'
+      c.fillStyle = '#1a183878'
+      c.fillRect(-w, -h, w * 2, h * 2)
     })
   })
 
-  // A weapon keeps only the box it fills around its pivot.
+  const gunSprite = onceEach((id, level, own) => trimmed(surface(180, 180, c => {
+    c.translate(90, 90)
+    drawGun(c, own ? id : 'rifle', id, level)
+  }), 90))
+
+  // A gun keeps only the box it fills around its grip.
   function trimmed(image, half) {
     const { width, height } = image
     const { data } = image.getContext('2d').getImageData(0, 0, width, height)
@@ -802,54 +601,9 @@ const SiegeArt = (() => {
     return { image: box, x: left * unit - half, y: top * unit - half, w: w * unit, h: h * unit }
   }
 
-  const unitHead = onceEach((id, level) => {
-    const half = alloys[level] ? 100 : 64
-    return trimmed(surface(half * 2, half * 2, c => {
-      c.translate(half, half)
-      drawWeapon(c, id, level)
-    }), half)
-  })
-
-  const pinnedHead = onceEach((id, level) => {
-    const { image, ...box } = unitHead(id, level)
-    const { width, height } = image
-    return { ...box, image: surface(width, height, c => {
-      c.drawImage(image, 0, 0)
-      c.globalCompositeOperation = 'source-atop'
-      c.fillStyle = '#1a1838b8'
-      c.fillRect(0, 0, width, height)
-    }, 1) }
-  })
-
   const bead = once(() => surface(24, 24, c => {
     c.translate(12, 12)
     shape(c, 'M0 -10L7.6 0L0 10L-7.6 0Z', '#fff3b0', '#7a430f', 3)
-  }))
-
-  function drawPlatoonPlatform(c, id) {
-    c.save()
-    c.scale(1.22, 1.16)
-    drawUnitPlatform(c, id)
-    c.restore()
-    mirrored(c, () => shape(c, 'M36 36L56 24L56 31L36 43Z', gold, ink, 2))
-    for (const x of [-9, 0, 9]) star(c, x, 45, 5.4, '#fff3a8', ink, 1.4)
-  }
-
-  function drawFormation(c, id, angle) {
-    for (const i of [1, 2, 0]) {
-      const [x, y] = formation[i]
-      c.save()
-      c.translate(x, y - 6)
-      if (i) c.scale(.72, .72)
-      if (UNITS[id].rotate) c.rotate(angle)
-      drawUnitWeapon(c, id)
-      c.restore()
-    }
-  }
-
-  const platoonBase = once(id => surface(168, 156, c => {
-    c.translate(84, 80)
-    drawPlatoonPlatform(c, id)
   }))
 
   const silhouette = once(type => surface(100, 100, c => {
@@ -1115,28 +869,19 @@ const SiegeArt = (() => {
     }
   }
 
-  const masterIcon = onceEach((id, level) => surface(96, 96, c => {
-    if (id === 'hero') return drawHeroIcon(c)
-    if (id === 'ufo') return drawUfoIcon(c)
-    c.translate(48, alloys[level] ? 55 : 50)
-    const size = alloys[level] ? .68 : .78
-    c.scale(size, size)
-    drawPlatform(c, id, level)
-    c.translate(0, -6)
-    if (UNITS[id].rotate) c.rotate(-0.48)
-    if (level === 5) c.scale(.86, .86)
-    drawWeapon(c, id, level)
-  }))
+  const heroIcon = once(id => surface(96, 96, id === 'hero' ? drawHeroIcon : drawUfoIcon))
 
-  const platoonIcon = once(id => surface(96, 96, c => {
-    c.translate(48, 48)
-    c.scale(.66, .66)
-    drawPlatoonPlatform(c, id)
-    drawFormation(c, id, -.48)
+  const squadIcon = onceEach((id, level, platoon) => surface(96, 96, c => {
+    const size = platoon ? .72 : level > 3 ? .7 : level > 2 ? .82 : .86
+    c.translate(platoon || level > 3 ? 48 : level > 2 ? 45 : 47, platoon ? 50 : level > 3 ? 53 : 51)
+    c.scale(size, size)
+    drawBase(c, id, level, platoon)
+    drawCrew(c, id, level, platoon)
+    drawGuns(c, id, level, platoon, -.38)
   }))
 
   function icon(id, { platoon = false, level = Forces.units[id]?.level } = {}) {
-    const master = platoon ? platoonIcon(id) : masterIcon(id, level)
+    const master = Forces.units[id] ? squadIcon(id, platoon ? 2 : level, +platoon) : heroIcon(id)
     const copy = document.createElement('canvas')
     copy.width = master.width
     copy.height = master.height
@@ -1421,13 +1166,14 @@ const SiegeArt = (() => {
     function addShot({ pad, x, y, from, radius }, { game }) {
       const tower = game.towers[pad]
       if (!tower) return
+      const { unit, level } = tower
       const [px, py] = map.pads[pad]
       const angle = Math.atan2(y - py + 6, x - px)
-      const turn = tower.platoon ? ((aims[pad]?.turn ?? -1) + 1) % 3 : 0
-      const [ox, oy] = tower.platoon ? formation[turn] : [0, 0]
+      const { guns } = squad(unit, level, tower.platoon)
+      const turn = ((aims[pad]?.turn ?? -1) + 1) % guns.length
       aims[pad] = { angle, time, turn }
-      const start = from || { x: px + ox + Math.cos(angle) * 24, y: py - 6 + oy + Math.sin(angle) * 24 }
-      const { unit, level } = tower
+      const muzzle = muzzleOf(guns[turn], angle), size = towerScale[sector]
+      const start = from || { x: px + muzzle.x * size, y: py + muzzle.y * size }
       const batch = unit + level
       if (!batches.has(batch)) {
         const family = weapon(unit)
@@ -1817,23 +1563,19 @@ const SiegeArt = (() => {
       }
       if (focus) oval(c, x, y + 2, 54 * scale, 48 * scale, '#12203e88', spec.color, 3 * scale)
 
-      if (tower.platoon) stamp(platoonBase(tower.unit), x, y, 160 * scale, 149 * scale)
-      else {
-        const [w, h] = baseSize(tower.level)
-        stamp(unitBase(tower.unit, tower.level), x, y, 122 / 128 * w * scale, 122 / 128 * h * scale)
-        if (tower.level === 5) drawHalo(x, y + 2, 70 * scale, pad, stamp)
-      }
+      const { unit, level } = tower
+      const platoon = +!!tower.platoon
+      const pinned = tower.pin > 0
+      const aim = aims[pad]
+      const angle = pinned ? .5 : aim ? aim.angle : -.4
+      const [w, h] = squadSize(level, platoon)
+      stamp(squadSprite(unit, level, platoon, Math.cos(angle) < 0 ? -1 : 1, +pinned), x, y, w * scale, h * scale)
+      if (level === 5) drawHalo(x, y + 2, 72 * scale, pad, stamp)
+      drawGunsHeld(c, tower, pad, x, y, scale, angle, pinned ? 0 : aim ? Math.max(0, 1 - (time - aim.time) * 7) : 0)
 
       for (const [i, id] of game.tech.entries()) {
-        oval(c, x + (i - (game.tech.length - 1) / 2) * 11 * scale, y - 24 * scale, 4.8 * scale, 4.8 * scale, techColors[id], ink, 1.8)
+        oval(c, x + (i - (game.tech.length - 1) / 2) * 11 * scale, y + 21 * scale, 4.8 * scale, 4.8 * scale, techColors[id], ink, 1.8)
       }
-
-      if (tower.platoon) {
-        for (const i of [1, 2, 0]) {
-          const [ox, oy] = formation[i]
-          drawHead(c, tower, x + ox * scale, y + (oy - 8) * scale, (i ? 78 : 100) * scale, aims[pad], i, pad * 3 + i)
-        }
-      } else drawHead(c, tower, x, y - 8 * scale, 104 * scale, aims[pad], 0, pad * 3)
       drawTags(c, tower, pad, x, y, scale, focus, local, spec)
     }
 
@@ -1852,7 +1594,7 @@ const SiegeArt = (() => {
       if (local || kit.battalion) {
         const foot = alloys[tower.level] ? 43 : 37
         const tagY = y > bounds.bottom - 71 ? y - 44 * scale : y + foot * scale + .8 * textSize(13, 10.5)
-        drawLabel(c, '×' + +view.boost(pad).toFixed(2), x, tagY, local ? gold : '#8ee8ff', 13, 10.5)
+        drawLabel(c, '×' + +view.boost(pad).toFixed(1), x, tagY, local ? gold : '#8ee8ff', 13, 10.5)
       }
     }
 
@@ -1863,50 +1605,54 @@ const SiegeArt = (() => {
       }
     }
 
-    // Turning a sprite costs far more than copying it, so each head is turned once per aim, at the canvas's own resolution.
-    function turnedHead(slot, { unit, level }, pinned, angle, scale) {
-      const held = turned[slot] ??= { canvas: document.createElement('canvas') }
-      if (held.unit === unit && held.level === level && held.pinned === pinned && held.angle === angle && held.scale === scale) return held
-      const { image, x, y, w, h } = pinned ? pinnedHead(unit, level) : unitHead(unit, level)
-      const mirror = UNITS[unit].flip && Math.cos(angle) < 0 ? -1 : 1
-      const cos = Math.cos(angle) * scale, sin = Math.sin(angle) * scale
-      const xs = [], ys = []
-      for (const px of [x, x + w]) {
-        for (const py of [y * mirror, (y + h) * mirror]) {
-          xs.push(px * cos - py * sin)
-          ys.push(px * sin + py * cos)
-        }
-      }
-      const left = Math.floor(Math.min(...xs)), top = Math.floor(Math.min(...ys))
-      const wide = Math.ceil(Math.max(...xs)) - left, high = Math.ceil(Math.max(...ys)) - top
+    // Turning a sprite costs far more than copying it, so a squad's guns are turned once per aim, at the canvas's own resolution.
+    function heldGuns(pad, { unit, level, platoon }, pinned, angle, scale) {
+      const held = turned[pad] ??= { canvas: document.createElement('canvas') }
+      if (held.unit === unit && held.level === level && held.platoon === platoon && held.pinned === pinned && held.angle === angle && held.scale === scale) return held
+      const { guns, reach } = squad(unit, level, platoon)
       const { canvas } = held
-      const room = Math.ceil(Math.hypot(w, h) * scale) + 2
+      const room = Math.ceil(reach * 2 * scale)
       if (canvas.width !== room) canvas.width = canvas.height = room
       const c = canvas.getContext('2d')
       c.setTransform(1, 0, 0, 1, 0, 0)
       c.clearRect(0, 0, room, room)
-      c.setTransform(cos, sin, -sin * mirror, cos * mirror, -left, -top)
-      c.imageSmoothingQuality = 'high'
-      c.drawImage(image, x, y, w, h)
-      return Object.assign(held, { unit, level, pinned, angle, scale, left, top, wide, high })
+      c.imageSmoothingQuality = 'medium'
+      let left = room, top = room, right = 0, bottom = 0
+      for (const gun of guns) {
+        const { image, x, y, w, h } = gunSprite(unit, level, +(gun.kind === unit))
+        const { a, b, c: skewed, d, e, f } = gunFrame(gun, angle, pinned)
+        const matrix = [a * scale, b * scale, skewed * scale, d * scale, (e + reach) * scale, (f + reach) * scale]
+        c.setTransform(...matrix)
+        c.drawImage(image, x, y, w, h)
+        for (const px of [x, x + w]) {
+          for (const py of [y, y + h]) {
+            const dx = px * matrix[0] + py * matrix[2] + matrix[4], dy = px * matrix[1] + py * matrix[3] + matrix[5]
+            left = Math.min(left, dx)
+            right = Math.max(right, dx)
+            top = Math.min(top, dy)
+            bottom = Math.max(bottom, dy)
+          }
+        }
+      }
+      if (pinned) {
+        c.setTransform(1, 0, 0, 1, 0, 0)
+        c.globalCompositeOperation = 'source-atop'
+        c.fillStyle = '#1a183878'
+        c.fillRect(0, 0, room, room)
+        c.globalCompositeOperation = 'source-over'
+      }
+      left = Math.max(0, Math.floor(left))
+      top = Math.max(0, Math.floor(top))
+      const wide = Math.min(room, Math.ceil(right)) - left, high = Math.min(room, Math.ceil(bottom)) - top
+      return Object.assign(held, { unit, level, platoon, pinned, angle, scale, left, top, wide, high, reach })
     }
 
-    function drawHead(c, tower, x, y, width, aim, turn, slot) {
-      const { unit, level, pin } = tower
-      const { rotate } = UNITS[unit]
-      const pinned = pin > 0
-      const kick = aim && !pinned && aim.turn === turn ? Math.max(0, 1 - (time - aim.time) * 7) : 0
-      if (!rotate && kick) {
-        const { image, ...box } = unitHead(unit, level)
-        const s = width / 128 * (1 + .05 * kick)
-        c.drawImage(image, x + box.x * s, y + box.y * s - 4 * kick, box.w * s, box.h * s)
-        return
-      }
-      const angle = !rotate ? 0 : pinned ? .7 : aim ? aim.angle : -.55
-      const { canvas, left, top, wide, high } = turnedHead(slot, tower, pinned, angle, width / 128 * grain)
-      const px = Math.round((x - 5 * kick * Math.cos(angle)) * grain) + left
-      const py = Math.round((y - 5 * kick * Math.sin(angle)) * grain) + top
-      c.drawImage(canvas, 0, 0, wide, high, px / grain, py / grain, wide / grain, high / grain)
+    function drawGunsHeld(c, tower, pad, x, y, scale, angle, kick) {
+      const { canvas, left, top, wide, high, reach } = heldGuns(pad, tower, tower.pin > 0, angle, scale * grain)
+      const [bx, by] = tower.unit === 'mortar' ? [0, 1] : [-Math.cos(angle), -Math.sin(angle)]
+      const px = Math.round((x + 4 * kick * bx - reach * scale) * grain) + left
+      const py = Math.round((y + 4 * kick * by - reach * scale) * grain) + top
+      c.drawImage(canvas, left, top, wide, high, px / grain, py / grain, wide / grain, high / grain)
     }
 
     function drawEnemyBurn(c, { x, y }, size, stamp) {

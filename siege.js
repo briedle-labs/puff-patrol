@@ -105,6 +105,8 @@ const Siege = (() => {
 
   function outfit({ rank }, skills) {
     const k = Officer.outfit(rank, skills, forces.skills, ranks)
+    // Drones come free with every Carrier, so they earn neither credits nor merit.
+    k.unsung = 'drone'
     const { thunder, tempo } = forces.skills
     if (skills.includes('thunder')) k.strike = { ...k.strike, damage: Math.round(k.strike.damage * thunder.damage), radius: k.strike.radius + thunder.radius }
     if (skills.includes('tempo')) k.strike = { ...k.strike, charge: Math.round(k.strike.charge * tempo.charge) }
@@ -385,7 +387,7 @@ const Siege = (() => {
   }
 
   function reinforce(game, ships) {
-    const late = ships.flatMap(({ count, ...ship }) => Array(count).fill({ ...ship, unpaid: true }))
+    const late = ships.flatMap(({ count, ...ship }) => Array(count).fill({ ...ship, might: (ship.might || 1) * forces.heavy, unpaid: true }))
     game.queue.splice(Math.ceil(game.queue.length / 2), 0, ...late)
     game.waveTotal = game.queue.length
   }

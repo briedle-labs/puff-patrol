@@ -1483,8 +1483,19 @@ def battlefield(page: Page) -> None:
     # Mid-slide, a tap still means the site under the finger.
     put_away(page)
     page.locator(siege_site(8)).tap()
-    # Late enough that the site is still close to where it was measured.
-    page.wait_for_timeout(180)
+    # The map eases out. Aim while it still moves, but slowly enough that the site is where it was measured.
+    page.evaluate("""() => new Promise(slow => {
+        const world = document.querySelector('.siege-world')
+        const at = () => world.getBoundingClientRect().y
+        let last = at(), moved = false
+        const look = () => {
+            const step = Math.abs(at() - last)
+            last = at()
+            moved ||= step > 5
+            moved && step < 5 ? slow() : requestAnimationFrame(look)
+        }
+        requestAnimationFrame(look)
+    })""")
     moving = page.locator(siege_site(5)).bounding_box()
     page.touchscreen.tap(moving["x"] + moving["width"]/2, moving["y"] + moving["height"]/2)
     expect(page.locator(siege_site(5))).to_have_attribute("aria-pressed", "true")
@@ -1807,10 +1818,10 @@ def nuke(page: Page) -> None:
 
 # A mixed defense as it stood before these waves in a played campaign, with a second Marksman to merge on wave 7.
 BEFORE = {
-    7: '{"start":{"rank":2,"merit":72,"skills":["signals"],"hero":[432,271],"salvage":0,"tech":["anchor","scope"],"towers":[["dart","first",2],["tesla"],["cannon","first",3],null,null,["marksman"],["marksman"],null,["frost","first",1],null],"wave":6,"gold":200,"lives":20,"pops":129,"charge":0,"strikes":2,"totalDamage":0,"waveDamage":0,"bestShot":5,"waveBest":5,"retries":0,"contracts":0,"spent":910,"swarms":0,"barrage":14,"nuked":false,"seed":3,"nukes":1},"plan":[]}',
-    12: '{"start":{"rank":3,"merit":145,"skills":["signals"],"hero":[378,303],"salvage":0,"tech":["anchor","scope","battery","repair"],"towers":[["dart","first",3],["tesla"],["cannon","first",3],["storm","first",2],null,["railgun"],["rocket"],["nest"],["frost","first",3],null],"wave":11,"gold":99,"lives":20,"pops":359,"charge":2,"strikes":13,"totalDamage":0,"waveDamage":0,"bestShot":10,"waveBest":6,"retries":0,"contracts":0,"spent":2135,"swarms":0,"barrage":9,"nuked":false,"seed":2,"nukes":1},"plan":[]}',
-    20: '{"start":{"rank":5,"merit":279,"skills":["signals","point"],"hero":[495,268],"salvage":0,"tech":["anchor","scope","battery","repair","nova"],"towers":[["dart","first",4,"volley"],["tesla","first",4],["cannon","first",4,"quake"],["storm","first",4,"surge"],["minigun"],["railgun","first",4],["rocket","first",4],["nest","first",4],["frost","first",4,"glacier"],["acid","first",4]],"wave":19,"gold":237,"lives":20,"pops":703,"charge":3,"strikes":37,"totalDamage":0,"waveDamage":0,"bestShot":10,"waveBest":3,"retries":0,"contracts":0,"spent":5025,"swarms":0,"barrage":9,"nuked":false,"seed":2,"nukes":2},"plan":[]}',
-    30: '{"start":{"rank":7,"merit":457,"skills":["signals","point","tempo"],"hero":[495,268],"salvage":0,"tech":["anchor","scope","battery","repair","nova","plasma"],"towers":[["dart","first",5,"volley"],["tesla","first",5],["cannon","first",5,"quake"],["storm","first",5,"surge"],["minigun","first",4],["railgun","first",5],["rocket","first",4],["nest","first",5],["frost","first",5,"glacier"],["acid","first",4]],"wave":29,"gold":111,"lives":20,"pops":1186,"charge":8,"strikes":68,"totalDamage":0,"waveDamage":0,"bestShot":10,"waveBest":2,"retries":0,"contracts":0,"spent":11165,"swarms":0,"barrage":4,"nuked":true,"seed":2,"nukes":0},"plan":[]}',
+    7: '{"start":{"rank":2,"merit":68,"skills":["signals"],"hero":[100,286],"salvage":0,"tech":["anchor","repair"],"towers":[["dart","first",2],["tesla"],["cannon","first",3],null,null,["marksman"],["marksman"],null,["frost","first",1],null],"wave":6,"gold":200,"lives":20,"pops":129,"charge":0,"strikes":2,"totalDamage":0,"waveDamage":0,"bestShot":6,"waveBest":6,"retries":0,"contracts":0,"spent":910,"swarms":0,"barrage":14,"nuked":false,"seed":3,"nukes":1},"plan":[]}',
+    12: '{"start":{"rank":3,"merit":143,"skills":["signals"],"hero":[453,281],"salvage":0,"tech":["anchor","repair","ward","alloy"],"towers":[["dart","first",3],["tesla"],["cannon","first",3],["storm","first",2],null,["railgun"],["rocket"],["nest"],["frost","first",3],null],"wave":11,"gold":99,"lives":20,"pops":359,"charge":12,"strikes":10,"totalDamage":0,"waveDamage":0,"bestShot":7,"waveBest":7,"retries":0,"contracts":0,"spent":2135,"swarms":0,"barrage":14,"nuked":false,"seed":2,"nukes":1},"plan":[]}',
+    20: '{"start":{"rank":7,"merit":389,"skills":["signals","order","tempo"],"hero":[278,334],"salvage":0,"tech":["anchor","repair","ward","alloy","nova"],"towers":[["dart","first",4,"volley"],["tesla","first",4],["cannon","first",4,"quake"],["storm","first",4,"surge"],["minigun","first",4],["railgun","first",4],["rocket","first",4],["nest","first",4],["frost","first",4,"glacier"],["acid","first",4]],"wave":19,"gold":483,"lives":20,"pops":703,"charge":12,"strikes":27,"totalDamage":0,"waveDamage":0,"bestShot":8,"waveBest":3,"retries":0,"contracts":0,"spent":4779,"swarms":0,"barrage":10,"nuked":false,"seed":2,"nukes":2},"plan":[]}',
+    30: '{"start":{"rank":9,"merit":881,"skills":["signals","order","tempo","quartermaster"],"hero":[495,268],"salvage":0,"tech":["anchor","repair","ward","alloy","nova","scope"],"towers":[["dart","first",5,"volley"],["tesla","first",5],["cannon","first",5,"quake"],["storm","first",5,"surge"],["minigun","first",5],["railgun","first",5],["rocket","first",5],["nest","first",5],["frost","first",5,"glacier"],["acid","first",5]],"wave":29,"gold":1353,"lives":20,"pops":1231,"charge":12,"strikes":49,"totalDamage":0,"waveDamage":0,"bestShot":11,"waveBest":9,"retries":0,"contracts":0,"spent":10709,"swarms":0,"barrage":10,"nuked":true,"seed":2,"nukes":1},"plan":[]}',
 }
 
 
@@ -1852,7 +1863,8 @@ def campaign(page: Page) -> None:
     expect(go).to_be_enabled()
     tap(page, GO)
     expect(wave).to_have_text("Wave 31")
-    fight(page, 31)
+    # The rounds after a win grow until they win, so only the fight itself is certain.
+    fight(page, 31, held=False)
     capture(page, "keep-going")
 
     for name, title in (("bloom", "Spore Hollow"), ("ember", "Ember Divide")):
@@ -1874,7 +1886,7 @@ def campaign(page: Page) -> None:
     page.goto(home)
     expect(page.locator(".siege-where")).to_contain_text("Ember Divide")
     page.goto(home + "?campaign=standard&map=vega")
-    expect(wave).to_have_text("Wave 32")
+    expect(wave).to_have_text(re.compile("Wave 3[12]$"))
 
 
 def choose(page: Page, *wanted: str) -> int:
@@ -1893,7 +1905,7 @@ def choose(page: Page, *wanted: str) -> int:
     return taken
 
 
-def fight(page: Page, wave: int, boss: str | None = None, trips: tuple = (), during=None) -> None:
+def fight(page: Page, wave: int, boss: str | None = None, trips: tuple = (), during=None, held: bool = True) -> None:
     """Start a wave, then strike, call barrages and walk to a barrier the way the screen suggests."""
     go = page.locator(GO)
     expect(go).to_be_enabled()
@@ -1925,7 +1937,7 @@ def fight(page: Page, wave: int, boss: str | None = None, trips: tuple = (), dur
             log("wave-ended-first")
         page.wait_for_timeout(60)
     log("wave-over", wave=wave, step=go.get_attribute("data-step"), hud=page.locator(".siege-hud").inner_text().splitlines())
-    assert go.get_attribute("data-step") in ("ready", "won"), f"Wave {wave} ended {go.get_attribute('data-step')}"
+    assert go.get_attribute("data-step") in ("ready", "won", *([] if held else ["lost"])), f"Wave {wave} ended {go.get_attribute('data-step')}"
 
 
 def barrier_up(page: Page) -> bool:
@@ -2009,7 +2021,7 @@ def rift_and_flyover(page: Page) -> None:
             page.wait_for_timeout(40)
         nuke(page)
 
-    walk(page, 495, 268)
+    walk(page, 430, 300)
     fight(page, 7, during=divert)
     expect(page.locator(".siege-wave b")).to_have_text("Wave 8/30")
     choose(page)

@@ -22,6 +22,7 @@ const SiegeSave = (() => {
   const within = (v, max = Infinity) => Number.isFinite(v) && v >= 0 && v <= max
 
   const kept = 3
+  const purchases = ['build','upgrade','evolve'], ample = 1000
 
   const tallies = ['retries','contracts','spent']
   // The third entry is 1 for a platoon, or the level of a squad past the third or of any tower. An evolved tower adds its path.
@@ -170,10 +171,22 @@ const SiegeSave = (() => {
     const run = restore(mode,map,saved,orders.flatMap(raw => raw?.kind === 'tech' ? [raw.id] : []))
     if (!run) return null
     const start = snapshot(run)
+    const { game } = run
     const plan = []
     for (const raw of orders) {
       const action = planned(raw)
-      if (action && campaign.order(run,action)) jot(plan,action)
+      if (!action) continue
+      if (!campaign.order(run,action)) {
+        // Every saved plan was affordable when it was made. If prices rose since, the start gets the difference.
+        const { gold } = game
+        game.gold = gold + ample
+        const bought = purchases.includes(action.kind) && campaign.order(run,action)
+        const short = Math.max(0,ample - game.gold)
+        game.gold = bought ? Math.max(0,game.gold - ample) : gold
+        if (!bought) continue
+        start.gold += short
+      }
+      jot(plan,action)
     }
     return { run, start, plan }
   }

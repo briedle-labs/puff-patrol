@@ -164,9 +164,9 @@ const SiegeAdvice = (() => {
     if (gap < .15) return null
     const side = lane ? 'lower' : 'upper'
     return {
-      kind: 'lane', type: groups.find(group => group.lane === lane)?.type || groups[0].type, units: [], weight: loads[lane] * gap * 2,
+      kind: 'lane', lane, type: groups.find(group => group.lane === lane)?.type || groups[0].type, units: [], weight: loads[lane] * gap * 2,
       title: 'The ' + side + ' road needs more guns',
-      text: guns[lane] ? 'It carries ' + Math.round(share(loads, lane) * 100) + '% of this fleet. Start your hero there or add a squad.' : 'No squad covers it. Recruit beside it before you start.'
+      text: guns[lane] ? 'It carries ' + Math.round(share(loads, lane) * 100) + '% of this fleet. Start your hero there or build beside it.' : 'Nothing covers it. Build beside it before you start.'
     }
   }
 
@@ -179,7 +179,7 @@ const SiegeAdvice = (() => {
     return {
       kind: 'pin', type: pin.type, units: [], weight: count * enemies[pin.type].lives * .5,
       title: names[pin.type] + 's: pin your best defender',
-      text: 'A pinned squad can’t fire for ' + pin.hold + 's. Stand your hero beside the ' + best.name + ' to stop it.'
+      text: 'A pinned defender can’t fire for ' + pin.hold + 's. Stand your hero beside the ' + best.name + ' to stop it.'
     }
   }
 
@@ -215,18 +215,26 @@ const SiegeAdvice = (() => {
   }
 
   // One change worth trying after a loss, from what got through.
-  function counter(run, leaks) {
+  function sharpens({ mode, game }, type) {
+    const { enemies, upgrades } = forces.rules(mode)
+    return enemies[type].armor > 0 && campaign.engine(mode).unlocked(game, upgrades.evolveAfter) && game.towers.some(tower => tower?.type === 'dart' && !tower.unit && tower.level === 3)
+  }
+
+  // `banked` is what was left unspent when the wave started.
+  function counter(run, leaks, banked = run.game.gold) {
     const { game } = run
     const found = [...leaks].map(([type, count]) => judge(run, type, count, names[type] + 's')).filter(Boolean)
     const worst = found.reduce((a, b) => b.weight > (a?.weight ?? 0) ? b : a, null)
-    if (worst?.units.length) return worst.title + '. Train ' + either(worst.units.map(id => forces.units[id].name)) + '.'
+    if (worst?.units.length) return worst.title + '. Train ' + either(worst.units.map(id => forces.units[id].name)) + (sharpens(run, worst.type) ? ', or evolve a Pulse into a Railgun' : '') + '.'
     if (run.contract) return 'The contract added ships to this wave. Try it without them.'
     const { cost } = forces.units.infantry
-    if (game.gold >= cost && game.towers.includes(null)) return 'You had ' + game.gold + ' credits left. Spend them before you start.'
-    if (campaign.rift(run)?.open && rear(run).length < 2) return 'Few squads covered the road behind the rift. Recruit nearer your base.'
+    if (banked >= cost && game.towers.includes(null)) return 'You had ' + banked + ' credits left. Spend them before you start.'
+    if (campaign.rift(run)?.open && rear(run).length < 2) return 'Little covered the road behind the rift. Build nearer your base.'
     const [boss] = [...leaks.keys()].filter(type => forces.rules(run.mode).enemies[type].barrier)
-    if (boss && campaign.kit(run).strike) return 'Save your barrage for the barrier. It breaks in one hit.'
-    return worst ? worst.title + '. ' + worst.text : 'Walk with the lead ships. Squads in your ring fire ' + campaign.kit(run).local + ' times as fast.'
+    if (boss && campaign.kit(run).strike) return 'Save a strike or your barrage for the barrier. It breaks in one hit.'
+    const green = game.towers.filter(tower => tower?.level === 1).length
+    if (game.wave > 5 && green > 2) return green + ' of your defenders are still level 1. Raise a few to level 3 before you build more.'
+    return worst ? worst.title + '. ' + worst.text : 'Walk with the lead ships. Defenders in your ring fire ' + campaign.kit(run).local + ' times as fast.'
   }
 
   // How far down the road the hero stands.
@@ -260,17 +268,19 @@ const SiegeAdvice = (() => {
   }
 
   // The open site a new squad should take. Once the rift is near, the road behind it comes first.
-  function site(run, [x, y]) {
+  // The nearest open site to a point. A road short of guns comes first, then the ground behind the rift.
+  function site(run, [x, y], weak) {
     const { pads } = road(run)
     const { units, maps } = forces
     const { at, lane } = maps[run.game.sector].rift
     const open = pads.map((_, pad) => pad).filter(pad => !run.game.towers[pad])
     if (!open.length) return null
-    const behind = campaign.rift(run) && rear(run).length < 2 ? rear(run, units.infantry.range).filter(pad => open.includes(pad)) : []
+    const beside = weak === undefined ? [] : covering(run, weak, 0, units.infantry.range).filter(pad => open.includes(pad) && !covering(run, 1 - weak, 0, units.infantry.range * .7).includes(pad))
+    const behind = !beside.length && campaign.rift(run) && rear(run).length < 2 ? rear(run, units.infantry.range).filter(pad => open.includes(pad)) : []
     const portal = behind.length && road(run).engine.locate(run.game, at, lane)
     const [toX, toY] = portal ? [portal.x, portal.y] : [x, y]
     const gap = pad => Math.hypot(pads[pad][0] - toX, pads[pad][1] - toY)
-    return (behind.length ? behind : open).reduce((a, b) => gap(b) <= gap(a) ? b : a)
+    return (beside.length ? beside : behind.length ? behind : open).reduce((a, b) => gap(b) <= gap(a) ? b : a)
   }
 
   // The latest earlier wave that began with nearly the most shields, so going back undoes the damage and little else.

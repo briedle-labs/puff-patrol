@@ -26,3 +26,21 @@ test('the same commander and seed always play the same campaign', () => {
     assert.deepEqual(a, b)
   }
 })
+
+for (const map of maps) test('on ' + map + ' a parked hero is lost by wave fifteen', () => {
+  for (const army of ['Skirmish', 'Towers']) {
+    const parked = play({ map, seed: 3, army: armies[army], ...tiers.parked })
+    assert.ok(!parked.won && parked.wave < 15, army + ' ' + parked.wave)
+  }
+})
+
+for (const army of ['Mixed arms', 'Towers', 'Squads']) test(army + ' can win Standard on Vega Rift', () => {
+  const { won, wave, falls } = play({ seed: 3, army: armies[army], ...tiers.follows })
+  assert.ok(won, `fell on wave ${wave + 1} after ${falls.length} losses`)
+})
+
+for (const map of maps) test('on ' + map + ' Veteran beats a careless hero before wave twenty', () => {
+  for (const army of ['Mixed arms', 'Towers', 'Squads']) {
+    assert.ok(play({ mode: 'veteran', map, seed: 1, army: armies[army], ...tiers.parked }).wave < 20, army)
+  }
+})

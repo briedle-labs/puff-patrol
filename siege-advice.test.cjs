@@ -79,8 +79,17 @@ test('On two roads the advice names the one that is short of guns', () => {
   const lopsided = planning(8, { 0: 'gunner', 2: 'gunner', 4: 'gunner' }, { map: 'ember' })
   const { kind, title } = Advice.threat(lopsided)
   assert.deepEqual([kind, title], ['lane', 'The upper road needs more guns'])
+  const pad = Advice.site(lopsided, [165, 245], Advice.threat(lopsided).lane)
+  assert.ok(Siege.order(lopsided, { kind: 'build', pad, id: 'cannon' }) || lopsided.game.gold < 90)
+  assert.ok(pad !== null && ![0, 2, 4].includes(pad))
   const even = planning(8, { 1: 'marksman', 3: 'marksman', 6: 'marksman' }, { map: 'ember' })
   assert.notEqual(Advice.threat(even)?.kind, 'lane')
+})
+
+test('A loss with a crowd of level 1 defenders says to raise them', () => {
+  const run = planning(9, { 0: 'infantry', 2: 'infantry', 5: 'infantry', 6: 'infantry' })
+  Object.assign(run.game, { phase: 'lost', wave: 9, gold: 0 })
+  assert.match(Advice.counter(run, new Map()), /^4 of your defenders are still level 1/)
 })
 
 test('A loss offers one counter drawn from what got through', () => {
@@ -118,7 +127,7 @@ test('New squads go near the hero until the rift needs cover', () => {
 test('The next goal skips earned medals and saves a distant Lean for last', () => {
   const run = planning(1, { 2: 'gunner' })
   Object.assign(run.game, { phase: 'won', wave: 30, totalDamage: 3 })
-  run.spent = 9000
+  run.spent = 12000
   assert.deepEqual(Advice.goal(run, ['first']), { id: 'flawless', text: 'Next, try Flawless. You lost 3 shields this time.' })
   assert.equal(Advice.goal(run, ['first', 'flawless']).id, 'book')
   run.spent = Forces.medals.lean.spend + 40

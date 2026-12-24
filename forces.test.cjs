@@ -284,7 +284,7 @@ test('Forces.rules returns frozen rules for both modes without mutating stock RU
     }
 
     for (const [id, spec] of Object.entries(RULES.enemies)) {
-      if (label === 'standard') assert.deepEqual(r.enemies[id], spec, id)
+      if (label === 'standard') assert.deepEqual(r.enemies[id], id === 'drone' ? { ...spec, gold: 0 } : spec, id)
       else {
         assert.deepEqual([r.enemies[id].hp, r.enemies[id].lives, r.enemies[id].speed], [spec.hp, spec.lives, spec.speed], id)
         assert.ok(r.enemies[id].gold <= spec.gold, id)

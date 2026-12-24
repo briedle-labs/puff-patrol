@@ -19,6 +19,7 @@ uv run --script .agents/skills/verify-saucer-siege-lab/control.py drive hero com
 
 - `doctor` is read-only. It checks Node, the Lab files, that a bare `node lab/cli.cjs` prints its usage and exits 2, and that the page and `lab/runner.js` share a rules revision.
 - `launch` opens a fresh page, waits until it is ready and saves `start.png`. Expect the Hero Drill: wave 5 plus one Blink, a Level 2 Tesla on pad 2, the soldier and `Leaked · 18/20`.
+- `--engine chromium` uses Playwright's own Chromium where Chrome isn't installed.
 - `--root <checkout>` tests another tree.
 - `--live` opens [the published Lab](https://briedle-labs.github.io/saucer-siege/lab.html), while the CLI still runs from `--root`. If their revisions differ, CLI cross-checks fail.
 

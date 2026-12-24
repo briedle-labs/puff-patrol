@@ -159,7 +159,7 @@ const Command = (() => {
   function credit(run, k, list) {
     const squad = new Set(rallied(run, k))
     for (const e of list) {
-      if (e.kind !== 'pop') continue
+      if (e.kind !== 'pop' || e.type === k.unsung) continue
       if (!(e.pad === undefined || k.battalion || squad.has(e.pad))) continue
       e.merit = true
       run.merit++

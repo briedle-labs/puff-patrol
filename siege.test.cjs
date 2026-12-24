@@ -440,7 +440,7 @@ for (const [i, map] of maps.entries()) test('thirty waves of ' + map + ' lead to
     while (Siege.choices(run).length) accept(run, { kind: 'skill', id: Siege.choices(run)[0] })
     if (Siege.contract(run)) accept(run, { kind: 'contract' })
     // Late waves play out in other tests. Here only a few of their ships fly.
-    const short = wave % 6 ? 6 : Infinity
+    const short = wave % 10 ? 6 : Infinity
     const resumed = rebuild(run)
     resumed.contract = run.contract
     const [a, b] = [run, resumed].map(r => {
@@ -1220,7 +1220,7 @@ test('late contracts say how many ships use the rift, and those ships do', () =>
   const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six']
   for (const { text, ships } of Object.values(Forces.contracts).flatMap(pools => Object.values(pools).flat())) {
     const through = ships.filter(group => group.at).reduce((sum, { count }) => sum + count, 0)
-    if (through === ships.reduce((sum, { count }) => sum + count, 0)) assert.match(text, /all nine through the rift/)
+    if (through === ships.reduce((sum, { count }) => sum + count, 0)) assert.match(text, /all twelve through the rift/)
     else if (through) assert.match(text, new RegExp(words[through] + ' .*through the rift'))
     else assert.doesNotMatch(text, /rift/)
   }

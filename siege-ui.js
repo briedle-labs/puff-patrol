@@ -40,7 +40,8 @@ const SiegeScreen = (() => {
 
   const percent = part => Math.round(part * 100) + '%'
   const rounded = value => String(+value.toFixed(2))
-  const times = value => '×' + rounded(value)
+  const faster = value => String(+value.toFixed(1))
+  const times = value => '×' + faster(value)
   const perSecond = (shot, boost) => +(boost / shot.interval).toFixed(1)
   const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's')
 
@@ -174,6 +175,7 @@ const SiegeScreen = (() => {
     const waves = Forces.waves(map)
     const lastWave = waves.length
     const encore = rules.endless.repeat
+    const idleCredits = 200
     const post = Siege.create(mode, 0, map).hero
     const seasoned = Object.keys(Forces.modes).some(id => Object.keys(Forces.maps).some(key => SiegeSave.record(id, storage, key).shields))
     const hintSlot = 'xeno-watch:siege-hints:1'
@@ -213,6 +215,7 @@ const SiegeScreen = (() => {
     let aiming = null
     let choosing = false
     let losses = []
+    let banked = 0
     let ruins = []
     let rescue = null
     let warned = false
@@ -388,7 +391,8 @@ const SiegeScreen = (() => {
       if (had && !run.paused && !squadsNear(run, destination(run))) say('Nobody in your ring there')
     }
 
-    const openSite = run => SiegeAdvice.site(run, destination(run))
+    const weakRoad = run => run.game.phase === 'ready' ? SiegeAdvice.threat(run)?.lane : undefined
+    const openSite = run => SiegeAdvice.site(run, destination(run), weakRoad(run))
 
     function trainable(run, tower, pad = run.game.towers.indexOf(tower)) {
       const { game } = run
@@ -620,6 +624,7 @@ const SiegeScreen = (() => {
         if (session.canUndo()) return refuse('Undo a sale to keep a defender')
       }
       if (!command(swarm ? { kind: 'start', swarm: true } : { kind: 'start' })) return
+      banked = game.gold
       holding = null
       select(null)
       leaks = new Map()
@@ -732,7 +737,7 @@ const SiegeScreen = (() => {
     function coach(run) {
       const { game } = run
       const squads = game.towers.filter(Boolean)
-      const boost = rounded(Siege.kit(run).local) + ' times as fast.'
+      const boost = faster(Siege.kit(run).local) + ' times as fast.'
       if (lesson(run)) return ['Walk your hero here', 'Defenders inside the gold ring fire ' + boost, 'walk']
       if (game.wave === 0) {
         if (!squads.length) return ['Build your first defender', 'Tap the glowing + and pick a tower or Infantry. Any other + works too.']
@@ -775,20 +780,21 @@ const SiegeScreen = (() => {
       const row = el('div', 'siege-army')
       row.setAttribute('role', 'group')
       row.setAttribute('aria-label', 'Your defenders')
-      row.toggleAttribute('data-crowded', towers.filter(Boolean).length > 3)
+      row.toggleAttribute('data-crowded', towers.filter(Boolean).length > 4)
       for (const [pad, tower] of towers.entries()) {
         if (!tower) continue
         const part = el('span')
-        const deeds = el('small')
+        const deeds = el('span'), unit = el('span')
         const chip = button('siege-chip', () => select(pad), portrait(tower),
-          el('b', '', sortOf(tower).name), deeds, el('span', 'siege-worth', part))
+          el('b', '', sortOf(tower).name), el('small', '', deeds, unit), el('span', 'siege-worth', part))
         chip.title = nameOf(tower)
         bind(run => {
           const rallied = Command.inRing(run, Siege.kit(run), pad)
           const best = Math.max(1, ...run.tally.map(row => row?.damage || 0))
           const row = record(run, pad), pinned = run.game.towers[pad]?.pin > 0
           fill(part, (row?.damage || 0) / best)
-          write(deeds, pinned ? 'Pinned' : plural(row?.kills || 0, 'kill'))
+          write(deeds, pinned ? 'Pinned' : row?.kills || 0)
+          write(unit, pinned ? '' : row?.kills === 1 ? ' kill' : ' kills')
           mark(chip, 'data-pinned', pinned ? '' : null)
           mark(chip, 'aria-label', siteLabel(run, pad, rallied))
           mark(chip, 'data-rallied', rallied ? '' : null)
@@ -1129,9 +1135,9 @@ const SiegeScreen = (() => {
       const lesson = coach(run)
       // The opening lessons stand alone. Later ones never replace the warning about the coming wave.
       const threat = !(lesson && !game.wave) && SiegeAdvice.threat(run)
-      briefed = threat && { title: 'Wave ' + number + '. ' + onScreen(wave.name), threat }
       const special = flyover(number) || !threat
       const [title, text, art] = lesson || ['Wave ' + number + '. ' + onScreen(wave.name), special ? onScreen(wave.text) : '']
+      briefed = { title, text, threat }
       const section = el('section', 'siege-brief', el('h2', '', ...(art ? [glyph(art)] : []), title), ...(text ? [el('p', '', text)] : []),
         ...(threat ? [threatCard(threat)] : []))
       return section
@@ -1139,7 +1145,7 @@ const SiegeScreen = (() => {
 
     // Tall panels keep the threat where it stood while planning.
     function reminder({ game }) {
-      return game.phase === 'running' && briefed ? [el('section', 'siege-brief siege-kept', el('h2', '', briefed.title), threatCard(briefed.threat))] : []
+      return game.phase === 'running' && briefed ? [el('section', 'siege-brief siege-kept', el('h2', '', briefed.title), ...(briefed.text ? [el('p', '', briefed.text)] : []), ...(briefed.threat ? [threatCard(briefed.threat)] : []))] : []
     }
 
     function lastWord({ game: { phase } }, row) {
@@ -1155,7 +1161,7 @@ const SiegeScreen = (() => {
         const kit = Siege.kit(now)
         write(progress, next ? now.merit + ' of ' + next.merit + ' merit' : 'Top rank')
         medal.style.setProperty('--merit', percent(next ? (now.merit - rank.merit) / (next.merit - rank.merit) : 1))
-        write(rally, squads ? plural(squads, 'defender') + ' in your ring ' + (squads === 1 ? 'fires ' : 'fire ') + rounded(kit.local) + ' times as fast' + (Siege.combined(now) ? ', tower and squad together' : '')
+        write(rally, squads ? plural(squads, 'defender') + ' in your ring ' + (squads === 1 ? 'fires ' : 'fire ') + faster(kit.local) + ' times as fast' + (Siege.combined(now) ? ', tower and squad together' : '')
           : now.game.towers.some(Boolean) ? 'Nobody in your ring. Tap the ground beside a defender.' : 'Nobody in your ring yet.')
         mark(rally, 'data-active', squads ? '' : null)
       })
@@ -1345,13 +1351,15 @@ const SiegeScreen = (() => {
         draw(run) {
           const { game } = run
           const rows = run.tally.map((row, pad) => row && { ...row, pad }).filter(row => row?.damage)
+          const advice = SiegeAdvice.counter(run, leaks, banked)
           const best = rows.length && rows.reduce((a, b) => b.damage > a.damage ? b : a)
           return [
             ...(fit.fixed ? [] : [closeButton()]),
             el('section', 'siege-result', el('h2', '', 'The base fell on wave ' + game.wave)),
             el('ul', 'siege-leaks', ...[...leaks].map(([type, count]) => el('li', '', picture(Art[type]), el('b', '', '×' + count),
               el('span', 'siege-sr', shipName(type) + ' got through'), el('span', 'siege-cost', '−' + count * tollOf(type), picture(Art.heart))))),
-            el('section', 'siege-counter', el('h3', '', 'Try this'), el('p', '', onScreen(SiegeAdvice.counter(run, leaks)))),
+            el('section', 'siege-counter', el('h3', '', 'Try this'), el('p', '', onScreen(advice)),
+              ...(banked >= idleCredits && !/credits/.test(advice) ? [el('p', '', 'You also started this wave with ' + banked + ' credits unspent.')] : [])),
             ...(best ? [el('p', 'siege-best', credited(best.unit).icon, el('span', '', el('b', '', 'Best defender: ' + credited(best.unit).name),
               best.damage + ' damage, ' + plural(best.kills, 'kill')))] : []),
             verdicts(), el('div', 'siege-tray', button('siege-tool', shareResult, 'Share result'))
@@ -1530,6 +1538,7 @@ const SiegeScreen = (() => {
     function showLine(run) {
       const planning = run.game.phase !== 'running'
       const text = planning ? headline(run) : 'Wave ' + run.game.wave
+      mark(at('strip'), 'data-alarm', planning && !ended() && weakRoad(run) !== undefined && !coach(run) ? '' : null)
       write(at('line'), text)
       mark(open, 'aria-label', 'Briefing. ' + text)
       mark(open, 'aria-expanded', ended() ? !away : briefing)
@@ -1777,6 +1786,10 @@ const SiegeScreen = (() => {
         return { kind: 'walk', x, y, text: 'Free them' }
       }
       if (lesson(run)) return { kind: 'walk', ...SiegeAdvice.footprint(run), text: 'Walk here' }
+      if (game.phase === 'ready' && overview(run) && !holding && weakRoad(run) !== undefined && !coach(run)) {
+        const pad = openSite(run)
+        if (pad !== null && game.gold >= cheapest) return { kind: 'guard', pad, x: pads[pad][0], y: pads[pad][1], text: 'Guard this road' }
+      }
       return seasoned || game.phase !== 'running' || game.wave > 2 || run.hero.target ? null : strayed(run, away, ring)
     }
 
@@ -1798,7 +1811,7 @@ const SiegeScreen = (() => {
       if (!pointed) return
       if (beacon.dataset.kind !== pointed.kind) {
         beacon.dataset.kind = pointed.kind
-        beacon.querySelector('i').replaceChildren(glyph(pointed.kind === 'strike' ? 'aim' : 'walk'))
+        beacon.querySelector('i').replaceChildren(glyph({ strike: 'aim', guard: 'plus' }[pointed.kind] || 'walk'))
       }
       write(beacon.querySelector('b'), pointed.text)
       const across = fit.view.point(pointed.x, pointed.y)[0] / fit.view.width
@@ -2077,6 +2090,7 @@ const SiegeScreen = (() => {
     }
 
     function walkToBeacon(run) {
+      if (pointed.kind === 'guard') return select(pointed.pad)
       const boss = pointed.kind === 'strike' && shielded(run)
       // A walking boss moves on while the hero runs, so meet it further down the road.
       const { x, y } = boss ? engine.locate(run.game, boss.distanceAlongPath + Math.min(70, boss.remaining), boss.lane) : pointed

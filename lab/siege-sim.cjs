@@ -1,7 +1,7 @@
 // Plays scripted commanders through whole campaigns and prints a table for each question.
-//   node lab/siege-sim.cjs                          every section, about a minute
-//   node lab/siege-sim.cjs --seeds 12               more tries in every section, for final numbers
-//   node lab/siege-sim.cjs --only campaigns,losses  choose sections: campaigns, losses, waves, opening, lines, upgrades, skills, spending
+//   node lab/siege-sim.cjs                          every section, a minute or two on four cores
+//   node lab/siege-sim.cjs --seeds 7                more tries in every section, for final numbers
+//   node lab/siege-sim.cjs --only campaigns,losses  choose sections by their names in `table` below
 //   node lab/siege-sim.cjs --maps ember --modes veteran
 const os = require('node:os')
 const path = require('node:path')
@@ -34,7 +34,7 @@ const armies = {
   Skirmish: ['wide', 'mortar volley prism minigun siege tesla railgun arc nest quake'],
   Workshop: ['even', 'acid quake arc rocket volley cryo surge railgun siege minigun'],
   Towers: ['even', 'quake volley arc glacier rail quake surge siege prism volley'],
-  'Heavy towers': ['tall', 'siege arc volley prism quake surge rail volley arc quake'],
+  'Heavy towers': ['tall', 'siege volley arc prism quake surge rail volley arc quake'],
   Squads: ['even', 'mortar tesla minigun railgun nest rocket cryo sniper acid flame'],
   'Fire teams': ['wide', 'rocket mortar cryo minigun acid railgun flame nest tesla mortar']
 }
@@ -428,6 +428,6 @@ if (!isMainThread && workerData?.root) {
   const option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback
   const list = name => option(name)?.split(',')
   const began = performance.now()
-  report(path.resolve(option('--root', path.join(__dirname, '..'))), list('--only') || Object.keys(table), { modes: list('--modes'), maps: list('--maps'), seeds: Number(option('--seeds', 3)) })
+  report(path.resolve(option('--root', path.join(__dirname, '..'))), list('--only') || Object.keys(table), { modes: list('--modes'), maps: list('--maps'), seeds: Number(option('--seeds', 2)) })
     .then(() => console.log(`\n${((performance.now() - began) / 1000).toFixed(1)}s`))
 }

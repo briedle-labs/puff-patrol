@@ -820,3 +820,15 @@ test('games saved by the first release open on every map with everything they ha
     assert.equal(session.run.game.phase,'won')
   }
 })
+
+test('a plan saved when squads were cheaper keeps every purchase, and stays paid for after a reload and an undo', () => {
+  const storage = memory({ 'xeno-watch:siege-standard:1':'{"start":{"rank":2,"merit":35,"skills":["marksman"],"hero":[47.49999999999993,175],"salvage":0,"tech":[],"towers":[["gunner"],["science"],null,null,null,["infantry"],null,null,null,null],"wave":3,"gold":133,"lives":20,"pops":49,"charge":5,"strikes":3,"totalDamage":0,"waveDamage":0,"bestShot":1,"waveBest":0,"retries":0,"contracts":0,"spent":235,"nuked":false,"seed":113},"plan":[{"kind":"upgrade","pad":5,"id":"marksman"},{"kind":"build","pad":8}]}' })
+  const save = SiegeSave.open('standard',storage)
+  assert.deepEqual([5,8].map(pad => save.run.game.towers[pad]?.unit),['marksman','infantry'])
+  assert.ok(save.run.game.gold >= 0)
+  const { gold } = save.run.game
+  assert.ok(save.undo())
+  assert.ok(save.order({ kind:'build', pad:8 }))
+  assert.equal(save.run.game.gold,gold)
+  assert.deepEqual(view(SiegeSave.open('standard',storage).run),view(save.run))
+})

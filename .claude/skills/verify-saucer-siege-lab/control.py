@@ -417,7 +417,7 @@ def main() -> None:
     pages = [f for f in args.features if f not in cli]
     if args.command in ("doctor", "launch") or pages:
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(channel="chrome")
+            browser = pw.chromium.launch(channel="chrome" if args.engine == "chrome" else None)
             pids = [p["id"] for p in browser.new_browser_cdp_session().send("SystemInfo.getProcessInfo")["processInfo"]]
             log("launch", browser=browser.version, pids=pids)
             try:
@@ -452,6 +452,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["doctor", "launch", "drive"])
     parser.add_argument("features", nargs="*", metavar="feature", help=", ".join(["tesla", "strikes", *journeys]))
+    parser.add_argument("--engine", choices=["chrome", "chromium"], default="chrome")
     parser.add_argument("--root", type=Path, default=ROOT, help="Checkout whose CLI runs and whose files lab.test serves (default: this one)")
     parser.add_argument("--live", action="store_true", help=f"Open {LIVE} instead of lab.test; the CLI still runs from --root")
     args = parser.parse_args()

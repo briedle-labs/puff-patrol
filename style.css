@@ -1031,6 +1031,9 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .siege-beacon[data-kind=strike] i { background: #ff7350c0; box-shadow: 0 0 0 3px #3a0d10, 0 0 14px 5px #ff735090 }
 .siege-beacon[data-kind=strike] i::before { border-color: #ffb08a }
 .siege-beacon[data-kind=strike] b { color: #ffe3d6; background: #3a0d10e8 }
+.siege-beacon[data-kind=guard] i { background: #ffab3d }
+.siege-strip[data-alarm] { background: linear-gradient(90deg,#8a3c10,#4a1f1c); box-shadow: inset 0 0 0 2px #ffab3d }
+.siege-strip[data-alarm] .siege-line { color: #ffe3b0 }
 .siege-reach { position: absolute; aspect-ratio: 1; translate: -50% -50%; border: 2px dashed var(--hero); border-radius: 50%; background: #ffd35c1f; pointer-events: none }
 .siege-note {
   position: absolute; left: 0; right: 0; top: 5px; margin-inline: auto; width: fit-content;
@@ -1043,6 +1046,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   inset: 50% 0 auto; translate: 0 -50%; padding: .3em .9em; border-radius: .7em; color: var(--lime);
   white-space: pre-line; font-size: clamp(20px, 4cqmax, 46px); font-weight: 800; box-shadow: inset 0 0 0 2px var(--lime);
 }
+[data-layout=sheet]:is([data-moment=won], [data-moment=lost]) .siege-note[data-big] { top: 60px; translate: 0 0 }
 #siege[data-moment=lost] .siege-note[data-big] { color: #ff8fae; box-shadow: inset 0 0 0 2px #ff6b93 }
 #siege[data-moment=paused] .siege-board { outline: 3px solid var(--hero); outline-offset: -3px }
 
@@ -1416,7 +1420,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .siege-squad .siege-minor { display: none }
 }
 
-/* In the sheet the coming wave leads. A dock leads with the squads, so nothing moves when a wave starts. */
+/* The coming wave leads. Docks keep it there during the fight, so nothing moves when a wave starts. */
 [data-layout] .siege-panel>.siege-top { order: -2 }
 :is([data-layout=sheet], [data-layout=drawer]) .siege-panel>:is(.siege-brief, .siege-contract, .siege-forecast, .siege-rebuild, .siege-prompt) { order: -1 }
 @container dock (min-width: 224px) {
@@ -1429,12 +1433,16 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .siege-chip>small { grid-area: deeds; font: 500 12px/1.2 var(--prose); color: #a9bbdd }
   .siege-chip[data-pinned]>small { color: #ffb0bf }
   [data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-panel>.siege-hero { order: 1 }
-  [data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-panel>:not(.siege-rail, .siege-shop, .siege-army, .siege-hero) { order: 2 }
+  [data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-panel>:not(.siege-rail, .siege-brief, .siege-chapter, .siege-decision, .siege-shop, .siege-army, .siege-hero) { order: 2 }
+  [data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-panel>.siege-brief { order: -1 }
+  [data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-panel>:is(.siege-rail, .siege-chapter) { order: -2 }
   :is([data-layout=sheet], [data-layout=drawer], [data-room=snug], [data-room=tall]) .siege-hero { padding: 8px 10px; border-radius: 12px; background: #1a2645 }
 }
-/* From the fourth squad the cards slim down, so the coming threat still fits below them while planning. */
-[data-room=snug] .siege-rail:has(+[data-crowded]) { display: none }
-[data-room=snug] .siege-army[data-crowded]>.siege-chip { height: 46px }
+/* From the fifth defender a dock shows faces and kills alone, so the whole army and the coming wave fit together. */
+[data-layout=dock]:is([data-room=snug], [data-room=tall]) .siege-army[data-crowded] { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px }
+#siege[data-layout=dock]:is([data-room=snug], [data-room=tall]) [data-crowded]>.siege-chip { grid-template: "icon" auto "deeds" auto / minmax(0, 1fr); justify-items: center; height: 52px; gap: 0; padding: 0 0 5px }
+#siege[data-layout=dock]:is([data-room=snug], [data-room=tall]) [data-crowded]>.siege-chip>b, [data-layout=dock]:is([data-room=snug], [data-room=tall]) [data-crowded] .siege-chip>small>:last-child { display: none }
+[data-layout=dock]:is([data-room=snug], [data-room=tall]) [data-crowded]>.siege-chip>small { font-size: 11px; line-height: 1 }
 
 @container dock (max-width: 294px) {
   #siege .siege-wares .siege-card.siege-card { grid-column: 1/-1; grid-template: "icon name price" auto "icon text text" auto / auto minmax(0, 1fr) auto; min-height: 50px }
@@ -1583,11 +1591,15 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 @media (min-width: 720px), (min-aspect-ratio: 23/20) {
   .siege-places { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr) }
   .siege-place { grid-template: "about" 1fr "medals" auto "standing" auto / minmax(0, 1fr) }
+  .siege-places:has(.siege-second) .siege-spot:not(:has(.siege-second)) { padding-bottom: 44px }
   .siege-standing { justify-self: stretch; justify-content: space-between }
   .siege-standing :is(b, small) { text-align: left }
 }
 @media (min-width: 720px) and (min-height: 600px) {
-  .siege-places { flex: 0 1 520px }
+  .siege-places { flex: none }
+  .siege-place { grid-template: "picture" auto "about" 1fr "medals" auto "standing" auto / minmax(0, 1fr); padding-top: 0; background: #131f3d }
+  .siege-place>canvas { grid-area: picture; position: static; width: calc(100% + 24px); max-width: none; height: auto; aspect-ratio: 900/576; margin: 0 -12px }
+  .siege-place::before { display: none }
   .siege-about b { font-size: 26px }
   .siege-lore { font-size: 15px }
   .siege-levels { align-self: center; width: 420px }

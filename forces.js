@@ -21,7 +21,7 @@ const Forces = (() => {
       text: 'Rapid fire struggles against armor.',
       cost: 70, type: 'dart', level: 2,
       next: ['nest', 'minigun'],
-      damage: 6, range: 155, interval: 0.4
+      damage: 7, range: 155, interval: 0.4
     },
     demolition: {
       name: 'Demolition',
@@ -49,20 +49,20 @@ const Forces = (() => {
       text: 'Slows two ships with one shot.',
       cost: 80, type: 'frost', level: 2,
       next: ['cryo', 'tesla'],
-      damage: 7, range: 155, interval: 0.7, chain: 2, reach: 100, slow: 0.35, duration: 1.5
+      damage: 6, range: 155, interval: 0.7, chain: 2, reach: 100, slow: 0.35, duration: 1.5
     },
 
     nest: {
       name: 'MG Nest',
       text: 'Fires at three ships at once.',
       cost: 165, type: 'dart', level: 3, next: [],
-      damage: 10, range: 180, interval: 0.35, targets: 3
+      damage: 11, range: 180, interval: 0.35, targets: 3
     },
     minigun: {
       name: 'Minigun',
       text: 'Pours fire into a single hull or barrier.',
       cost: 170, type: 'dart', level: 3, next: [],
-      damage: 7, range: 150, interval: 0.16
+      damage: 8, range: 150, interval: 0.16
     },
     mortar: {
       name: 'Mortar',
@@ -138,8 +138,8 @@ const Forces = (() => {
 
   // Advanced weapons past level 3. Cost is a share of the weapon's own price, damage multiplies its level 3 hits.
   const elite = freeze({
-    4: { cost: 1.4, damage: 1.9 },
-    5: { cost: 2.4, damage: 3.7 }
+    4: { cost: 1.4, damage: 1.8 },
+    5: { cost: 2.4, damage: 3.5 }
   })
 
   // What each level past 3 adds besides damage.
@@ -175,7 +175,7 @@ const Forces = (() => {
   })
 
   // How much more the ring speeds up fire while it holds a tower and a squad together.
-  const combined = 0.6
+  const combined = 0.75
 
   // One pool for the drafts, the flyovers and the contracts. Each works on towers and squads alike.
   const salvage = freeze({
@@ -259,7 +259,7 @@ const Forces = (() => {
   const medals = freeze({
     flawless: { name: 'Flawless', text: 'Win without losing a shield.' },
     first: { name: 'First try', text: 'Win without retrying a wave.' },
-    lean: { name: 'Lean', text: 'Win after spending no more than 5,000 credits.', spend: 5000 },
+    lean: { name: 'Lean', text: 'Win after spending no more than 7,000 credits.', spend: 7000 },
     book: { name: 'By the book', text: 'Win without an emergency nuke.' },
     volunteer: { name: 'Volunteer', text: 'Win after completing four contracts.', contracts: 4 }
   })
@@ -277,7 +277,7 @@ const Forces = (() => {
   // What a typical army on Vega Rift is worth, credits in hand included, after this many waves. Older saves are topped up to it.
   const typical = freeze({
     standard: [150, 195, 265, 360, 455, 800, 930, 1105, 1345, 1545, 1845],
-    veteran: [135, 170, 220, 300, 375, 655, 760, 895, 1090, 1285, 1560]
+    veteran: [135, 170, 220, 300, 375, 655, 755, 890, 1085, 1280, 1540]
   })
 
   // Credits and repairs a boss wave leaves behind. The Mothership's grant for the first evolution is in the upgrade rules.
@@ -334,62 +334,65 @@ const Forces = (() => {
     { waves: [22, 23], count: 1, pool: 'deep' }, { waves: [26, 28, 29], count: 1, pool: 'deep' }
   ])
 
+  // Contract ships carry this much more hull than the wave they join.
+  const heavy = 1.5
+
   const offers = {
     vega: {
       early: [
-        ['Smuggler run', 'Sixteen Speeders join the wave.', '16 yellow 0.4'],
-        ['Armored escort', 'Four Bulwarks join the wave.', '4 bulwark 0.8'],
-        ['Stray brood', 'Seven Carriers join the wave.', '7 carrier 0.5']
+        ['Smuggler run', 'Sixteen heavy Speeders join the wave.', '16 yellow 0.4'],
+        ['Armored escort', 'Four heavy Bulwarks join the wave.', '4 bulwark 0.8'],
+        ['Stray brood', 'Seven heavy Carriers join the wave.', '7 carrier 0.5']
       ],
       late: [
-        ['Reaver hunt', 'Six Reavers join the wave, two of them through the rift.', '4 reaver 0.6, 2 reaver 0.6 rift'],
-        ['Blink cell', 'Fourteen Blinks join the wave, four of them through the rift.', '10 blink 0.4, 4 blink 0.4 rift'],
-        ['Siege column', 'Four Menders and eight Bulwarks join the wave, three Bulwarks through the rift.', '5 bulwark 0.6, 4 mender 0.6, 3 bulwark 0.6 rift'],
-        ['Gunship wing', 'Twelve Gunships join the wave, four of them through the rift.', '8 green 0.5, 4 green 0.5 rift']
+        ['Reaver hunt', 'Eight heavy Reavers join the wave, two of them through the rift.', '6 reaver 0.6, 2 reaver 0.6 rift'],
+        ['Blink cell', 'Eighteen heavy Blinks join the wave, four of them through the rift.', '14 blink 0.4, 4 blink 0.4 rift'],
+        ['Siege column', 'Four heavy Menders and ten heavy Bulwarks join the wave, three Bulwarks through the rift.', '7 bulwark 0.6, 4 mender 0.6, 3 bulwark 0.6 rift'],
+        ['Gunship wing', 'Sixteen heavy Gunships join the wave, four of them through the rift.', '12 green 0.5, 4 green 0.5 rift']
       ],
       deep: [
-        ['Reaver warband', 'Ten Reavers join the wave, four of them through the rift.', '6 reaver 0.5, 4 reaver 0.5 rift'],
-        ['Rogue Captain', 'A Shield Captain and six Menders join the wave.', '1 boss 0.5 x0.6 t6, 6 mender 0.5'],
-        ['Ghost squadron', 'Eighteen Blinks join the wave, six of them through the rift.', '12 blink 0.4, 6 blink 0.4 rift'],
-        ['Rear guard', 'Nine Bulwarks join the wave, all nine through the rift.', '9 bulwark 0.5 rift']
+        ['Reaver warband', 'Thirteen heavy Reavers join the wave, four of them through the rift.', '9 reaver 0.5, 4 reaver 0.5 rift'],
+        ['Rogue Captain', 'A Shield Captain and nine heavy Menders join the wave.', '1 boss 0.5 x0.6 t6, 9 mender 0.5'],
+        ['Ghost squadron', 'Twenty-four heavy Blinks join the wave, six of them through the rift.', '18 blink 0.4, 6 blink 0.4 rift'],
+        ['Rear guard', 'Twelve heavy Bulwarks join the wave, all twelve through the rift.', '12 bulwark 0.5 rift']
       ]
     },
     bloom: {
       early: [
-        ['Seed thieves', 'Sixteen Speeders join the wave.', '16 yellow 0.4'],
-        ['Lost brood', 'Eight Carriers join the wave.', '8 carrier 0.5'],
-        ['Bark hide', 'Four Bulwarks join the wave.', '4 bulwark 0.8']
+        ['Seed thieves', 'Sixteen heavy Speeders join the wave.', '16 yellow 0.4'],
+        ['Lost brood', 'Eight heavy Carriers join the wave.', '8 carrier 0.5'],
+        ['Bark hide', 'Four heavy Bulwarks join the wave.', '4 bulwark 0.8']
       ],
       late: [
-        ['Brood convoy', 'Fourteen Carriers join the wave, four of them through the rift.', '10 carrier 0.4, 4 carrier 0.4 rift'],
-        ['Marsh runners', 'Six Reavers join the wave, two of them through the rift.', '4 reaver 0.6, 2 reaver 0.6 rift'],
-        ['Spore surgeons', 'Six Menders and eight Carriers join the wave, two Carriers through the rift.', '6 mender 0.5, 6 carrier 0.5, 2 carrier 0.5 rift'],
-        ['Gunship wing', 'Twelve Gunships join the wave, four of them through the rift.', '8 green 0.5, 4 green 0.5 rift']
+        ['Brood convoy', 'Eighteen heavy Carriers join the wave, four of them through the rift.', '14 carrier 0.4, 4 carrier 0.4 rift'],
+        ['Marsh runners', 'Eight heavy Reavers join the wave, two of them through the rift.', '6 reaver 0.6, 2 reaver 0.6 rift'],
+        ['Spore surgeons', 'Six heavy Menders and eleven heavy Carriers join the wave, two Carriers through the rift.', '6 mender 0.5, 9 carrier 0.5, 2 carrier 0.5 rift'],
+        ['Gunship wing', 'Sixteen heavy Gunships join the wave, four of them through the rift.', '12 green 0.5, 4 green 0.5 rift']
       ],
       deep: [
-        ['Queen’s escort', 'Twenty Carriers join the wave, six of them through the rift.', '14 carrier 0.4, 6 carrier 0.4 rift'],
-        ['Rogue Captain', 'A Shield Captain and six Menders join the wave.', '1 boss 0.5 x0.6 t6, 6 mender 0.5'],
-        ['Reaver warband', 'Ten Reavers join the wave, four of them through the rift.', '6 reaver 0.5, 4 reaver 0.5 rift'],
-        ['Hopping mad', 'Eighteen Blinks join the wave, six of them through the rift.', '12 blink 0.4, 6 blink 0.4 rift']
+        ['Queen’s escort', 'Twenty-six heavy Carriers join the wave, six of them through the rift.', '20 carrier 0.4, 6 carrier 0.4 rift'],
+        ['Rogue Captain', 'A Shield Captain and nine heavy Menders join the wave.', '1 boss 0.5 x0.6 t6, 9 mender 0.5'],
+        ['Reaver warband', 'Thirteen heavy Reavers join the wave, four of them through the rift.', '9 reaver 0.5, 4 reaver 0.5 rift'],
+        ['Hopping mad', 'Twenty-four heavy Blinks join the wave, six of them through the rift.', '18 blink 0.4, 6 blink 0.4 rift']
       ]
     },
     ember: {
       early: [
-        ['Upper smugglers', 'Sixteen Speeders join the wave on the upper road.', '16 yellow 0.4 high'],
-        ['Lower escort', 'Four Bulwarks join the wave on the lower road.', '4 bulwark 0.8 low'],
-        ['Stray brood', 'Seven Carriers join the wave.', '7 carrier 0.5']
+        ['Upper smugglers', 'Sixteen heavy Speeders join the wave on the upper road.', '16 yellow 0.4 high'],
+        ['Lower escort', 'Four heavy Bulwarks join the wave on the lower road.', '4 bulwark 0.8 low'],
+        ['Stray brood', 'Seven heavy Carriers join the wave.', '7 carrier 0.5']
       ],
       late: [
-        ['Reaver hunt', 'Six Reavers join the wave on the upper road.', '6 reaver 0.6 high'],
-        ['Blink cell', 'Fourteen Blinks join the wave, four of them through the rift.', '10 blink 0.4, 4 blink 0.4 rift'],
-        ['Slag column', 'Four Menders and eight Bulwarks join the wave on the lower road.', '8 bulwark 0.6 low, 4 mender 0.6 low'],
-        ['Gunship wing', 'Twelve Gunships join the wave, four of them through the rift.', '8 green 0.5 high, 4 green 0.5 rift']
+        ['Reaver hunt', 'Eight heavy Reavers join the wave on the upper road.', '8 reaver 0.6 high'],
+        ['Blink cell', 'Eighteen heavy Blinks join the wave, four of them through the rift.', '14 blink 0.4, 4 blink 0.4 rift'],
+        ['Slag column', 'Four heavy Menders and ten heavy Bulwarks join the wave on the lower road.', '10 bulwark 0.6 low, 4 mender 0.6 low'],
+        ['Gunship wing', 'Sixteen heavy Gunships join the wave, four of them through the rift.', '12 green 0.5 high, 4 green 0.5 rift']
       ],
       deep: [
-        ['Twin warbands', 'Ten Reavers join the wave, four of them through the rift.', '6 reaver 0.5 high, 4 reaver 0.5 rift'],
-        ['Rogue Captain', 'A Shield Captain and six Menders join the wave on the upper road.', '1 boss 0.5 x0.6 t6 high, 6 mender 0.5 high'],
-        ['Ghost squadron', 'Eighteen Blinks join the wave, six of them through the rift.', '12 blink 0.4, 6 blink 0.4 rift'],
-        ['Rear guard', 'Nine Bulwarks join the wave, all nine through the rift.', '9 bulwark 0.5 rift']
+        ['Twin warbands', 'Thirteen heavy Reavers join the wave, four of them through the rift.', '9 reaver 0.5 high, 4 reaver 0.5 rift'],
+        ['Rogue Captain', 'A Shield Captain and nine heavy Menders join the wave on the upper road.', '1 boss 0.5 x0.6 t6 high, 9 mender 0.5 high'],
+        ['Ghost squadron', 'Twenty-four heavy Blinks join the wave, six of them through the rift.', '18 blink 0.4, 6 blink 0.4 rift'],
+        ['Rear guard', 'Twelve heavy Bulwarks join the wave, all twelve through the rift.', '12 bulwark 0.5 rift']
       ]
     }
   }
@@ -551,16 +554,16 @@ const Forces = (() => {
   // Extra health for every ship of a wave, on top of the difficulty's hull.
   const reinforcements = {
     vega: {
-      standard: [0.89, 0.95, 1.06, 0.78, 0.77, 1.77, 1.87, 1.86, 2.46, 5.3, 3.4, 1.77, 5.5, 2.16, 5.5, 4.2, 4, 5.1, 6.6, 3.8, 4.9, 8.4, 7.8, 5.4, 9.1, 3.6, 9.2, 13.6, 6.8, 4],
-      veteran: [0.89, 0.89, 1.07, 1.69, 0.91, 1.65, 2.76, 2.02, 3.2, 4.9, 4, 2.93, 6.9, 3.4, 8.7, 5.7, 4.4, 6.4, 5.8, 5.1, 5.3, 8.7, 10, 6.2, 8.8, 5.7, 9.1, 13.7, 9.1, 6]
+      standard: [0.92, 0.99, 1.09, 0.81, 0.83, 1.9, 2.01, 1.99, 2.64, 5.7, 3.6, 1.87, 5.8, 2.44, 5.9, 4.3, 4.3, 5.5, 7.1, 4, 5.1, 7.3, 8.7, 6, 10.6, 3.7, 10.3, 14.8, 7.6, 4.4],
+      veteran: [0.96, 0.96, 1.15, 1.82, 1.01, 1.84, 3.1, 2.23, 3.6, 5.5, 4.5, 3.2, 6.8, 3.7, 9.7, 6.2, 4.9, 7, 6.4, 5.7, 5.7, 9.6, 9.6, 6.8, 9.6, 6.2, 10.2, 15, 9.9, 6.7]
     },
     bloom: {
-      standard: [1.04, 0.6, 1.24, 0.84, 1.54, 2.23, 4, 5.3, 3, 15, 13.7, 6.3, 15.7, 11, 20.8, 13.2, 17.9, 17, 23.3, 10.8, 11.4, 23.5, 21.5, 24.4, 23.5, 6.6, 22.9, 26.4, 14.3, 10.6],
-      veteran: [0.86, 0.6, 0.95, 0.88, 1.62, 1.36, 2.28, 2.44, 2.83, 14.4, 18, 6.8, 15.7, 11.2, 16.6, 11.9, 17, 15.6, 22.4, 11, 9.5, 18.6, 17.8, 23.1, 18.8, 7, 21.9, 24.9, 13, 11.3]
+      standard: [0.95, 0.6, 1.13, 0.77, 1.5, 1.69, 3, 4.4, 2.63, 10.8, 10.4, 4.2, 10.5, 7.3, 14.4, 12.1, 15.4, 15.2, 22.4, 10.6, 10.4, 24.5, 22, 25.3, 24.3, 6.1, 23.3, 28.4, 14.4, 10.9],
+      veteran: [0.7, 0.6, 0.77, 0.72, 1.39, 0.91, 1.73, 1.83, 2.14, 9.4, 12.2, 3.3, 8.6, 5.9, 10.4, 9.6, 13.5, 12.9, 19.1, 9.6, 7.7, 16.4, 15.1, 19.7, 16.2, 5.6, 19.1, 21.3, 10.9, 9.8]
     },
     ember: {
-      standard: [0.72, 0.6, 0.6, 0.68, 0.68, 1.66, 1.11, 4, 2.9, 5.8, 5.3, 1.44, 7.5, 3.9, 5.6, 4.3, 5.1, 7.5, 10.9, 4, 4.3, 8.8, 9.4, 12.3, 11.2, 5.3, 7.3, 13.6, 11.6, 4.5],
-      veteran: [0.6, 0.6, 0.6, 0.79, 0.64, 1.23, 1.51, 1.85, 2.32, 5.6, 3.9, 2.1, 6.8, 4.2, 7.8, 4.3, 6.1, 6.7, 10.3, 4.9, 3.6, 6.9, 9.4, 11, 9.7, 4.6, 7.4, 11.9, 9.9, 4.7]
+      standard: [0.8, 0.6, 0.6, 0.76, 0.8, 1.97, 1.32, 4.8, 3.4, 6.9, 4.7, 1.66, 8.3, 4.4, 6.5, 4.8, 5.7, 8.8, 12.6, 4.4, 4.8, 9.6, 10.4, 13.5, 12.6, 6, 8.8, 16.2, 14, 5.2],
+      veteran: [0.6, 0.6, 0.6, 0.84, 0.7, 1.35, 1.66, 2.02, 2.56, 6.1, 4.2, 1.79, 7.2, 4.4, 7.9, 4.5, 6.6, 7.4, 11.4, 5.1, 3.9, 7.5, 10.2, 11.7, 10.1, 4.9, 8.2, 12.9, 10.8, 5.1]
     }
   }
 
@@ -651,7 +654,7 @@ const Forces = (() => {
     const cfg = modeConfig[mode]
     const enemies = {}
     for (const [id, spec] of Object.entries(baseRules.enemies)) {
-      enemies[id] = freeze({ ...spec, ...cfg.enemies[id] })
+      enemies[id] = freeze({ ...spec, ...(id === 'drone' && { gold: 0 }), ...cfg.enemies[id] })
     }
     return freeze({
       gold: cfg.gold,
@@ -698,7 +701,7 @@ const Forces = (() => {
     })
   }
 
-  return freeze({ units, stats, advanced, combined, elite, price, modes, maps, waves, salvage, drafts, career, typical, skills, ranks, medals, draws, contracts, platoon, nuke, flyover, rules })
+  return freeze({ units, stats, advanced, combined, elite, price, modes, maps, waves, salvage, drafts, career, typical, skills, ranks, medals, draws, contracts, heavy, platoon, nuke, flyover, rules })
 })()
 
 if (typeof module !== 'undefined') module.exports = Forces
