@@ -13,6 +13,11 @@ const Game = (function withRules(rules) {
     }))
   }
 
+  // A mini-boss borrows a ship's picture and has numbers of its own.
+  function specOf({ chief, type }) {
+    return chief ? rules.chiefs[chief] : rules.enemies[type]
+  }
+
   function sector(s) {
     return rules.sectors[s.sector]
   }
@@ -231,33 +236,36 @@ const Game = (function withRules(rules) {
     return true
   }
 
-  // A group may carry its own strength (might) and the shields it costs (toll).
-  function spawn(s, type, lane, distanceAlongPath = 0, { might = 1, toll } = {}) {
+  // A group may carry its own strength (might), the shields it costs (toll) and a mini-boss (chief).
+  function spawn(s, type, lane, distanceAlongPath = 0, { might = 1, toll, chief } = {}) {
     const endless = Math.max(0, s.wave - rules.waves.length) * rules.endless.extraHealth
     const strength = sector(s).reinforcements?.[campaignWave(s.wave)] ?? 1
     const hull = s.blitz ? (type === 'boss' ? s.blitz.bossHull : s.blitz.hull) :
       s.wave === 1 ? 1 : sector(s).hull
-    const hp = Math.round(rules.enemies[type].hp * hull * strength * (1 + endless) * might)
+    const spec = specOf({ type, chief })
+    const hp = Math.round(spec.hp * hull * strength * (1 + endless) * might)
     const ship = { type, lane, hp, maxHp: hp, distanceAlongPath, chill: 0 }
-    const spec = rules.enemies[type]
+    if (chief) ship.chief = chief
     if (spec.heal) ship.nextPulse = spec.interval
     if (spec.jump) {
       const route = routes.get(sector(s))[lane]
       const point = Math.max(route.length * .42, distanceAlongPath + spec.speed * 1.2)
       if (point + spec.jump < route.length - 100) ship.jumpAt = point
     }
-    if (spec.barrier) ship.phases = spec.barriers || 1
+    if (spec.jumps) Object.assign(ship, { jumpAt: spec.first, jumps: spec.jumps - 1 })
+    if (spec.crossings) ship.crossings = 0
+    if (spec.barrier || spec.barriers) ship.phases = spec.barriers || 1
     if (might !== 1) ship.might = might
-    if (toll) ship.toll = toll
+    if (toll || chief) ship.toll = toll || spec.lives
     s.enemies.push(ship)
     return ship
   }
 
   function move(enemy, dt, route, events) {
-    const spec = rules.enemies[enemy.type]
-    const speed = spec.rush && enemy.hp <= enemy.maxHp / 2 ? spec.speed * spec.rush : spec.speed
+    const spec = specOf(enemy)
+    const speed = spec.rush && (enemy.fury || enemy.hp <= enemy.maxHp * (spec.rushAt ?? .5)) ? spec.speed * spec.rush : spec.speed
     enemy.distanceAlongPath += speed * dt * (enemy.chill > 0 ? 1 - enemy.slow : 1)
-    if (enemy.jumpAt) {
+    if (enemy.jumpAt && !(spec.jumps && enemy.chill > 0)) {
       const distance = enemy.jumpAt - enemy.distanceAlongPath
       enemy.warp = Math.max(0, 1 - distance / spec.speed)
       if (distance <= 0) {
@@ -265,7 +273,21 @@ const Game = (function withRules(rules) {
         enemy.jumpAt = 0
         enemy.warp = 0
         enemy.distanceAlongPath += spec.jump
+        const next = enemy.distanceAlongPath + spec.every
+        if (enemy.jumps && next + spec.jump < route.length - 100) {
+          enemy.jumps--
+          enemy.jumpAt = next
+        }
       }
+    }
+    if (spec.crossings?.[enemy.crossings] <= enemy.distanceAlongPath) {
+      events.push({ kind:'warp', x:enemy.x, y:enemy.y })
+      enemy.crossings++
+      enemy.lane = 1 - enemy.lane
+    }
+    if (spec.regrow) {
+      enemy.calm = (enemy.calm || 0) + dt
+      if (enemy.calm > spec.regrow.after && enemy.hp < enemy.maxHp) enemy.hp = Math.min(enemy.maxHp, enemy.hp + enemy.maxHp * spec.regrow.rate * dt)
     }
     enemy.chill = Math.max(0, enemy.chill - dt)
     if (enemy.brittle) {
@@ -333,11 +355,11 @@ const Game = (function withRules(rules) {
   }
 
   function repairFleet(s, healer, events) {
-    const spec = rules.enemies[healer.type]
+    const spec = specOf(healer)
     healer.nextPulse += spec.interval
     let repaired = 0
     for (const ally of s.enemies) {
-      if (ally.type === healer.type || ally.hp === ally.maxHp || rules.enemies[ally.type].barrier ||
+      if (ally.type === healer.type || ally.hp === ally.maxHp || ally.chief || rules.enemies[ally.type].barrier ||
           !within(ally,healer.x,healer.y,spec.radius)) continue
       ally.hp = Math.min(ally.maxHp, ally.hp + spec.heal)
       repaired++
@@ -372,12 +394,12 @@ const Game = (function withRules(rules) {
   }
 
   function hit(s, enemy, shot, events, pad) {
-    const spec = rules.enemies[enemy.type]
+    const spec = specOf(enemy)
     let damage = shot === s.weapon ? strikePower(s) : shot.damage
     if (enemy.chill > 0 && s.tech.includes('shatter')) damage *= 1 + tech.shatter.extraDamage
     if (enemy.brittle) damage *= 1 + enemy.brittle
     const breaker = s.tech.includes('pierce')
-    if (breaker && (enemy.type === 'green' || spec.barrier || spec.armor || spec.rush)) {
+    if (breaker && (enemy.type === 'green' || enemy.chief || spec.barrier || spec.armor || spec.rush)) {
       damage *= 1 + tech.pierce.extraDamage
     }
     if (spec.armor && !breaker && !shot.pierces && shot !== s.weapon) damage = Math.max(1,damage - spec.armor)
@@ -393,12 +415,15 @@ const Game = (function withRules(rules) {
       if (!enemy.barrier) events.push({ kind:'break', x:enemy.x, y:enemy.y })
     }
     enemy.hp -= damage
+    if (spec.regrow) enemy.calm = 0
     if (s.tally && pad !== undefined) score(s, pad, barrier - (enemy.barrier || 0) + Math.min(hp, damage), enemy.hp > 0 ? 0 : 1)
     if (enemy.phases && enemy.hp > 0 && enemy.hp <= enemy.maxHp * enemy.phases / ((spec.barriers || 1) + 1)) {
       enemy.phases--
-      enemy.barrier = Math.round(spec.barrier * (enemy.might || 1))
-      s.charge = s.weapon.charge
-      events.push({ kind:'barrier', x:enemy.x, y:enemy.y })
+      if (spec.barrier) {
+        enemy.barrier = Math.round(spec.barrier * (enemy.might || 1))
+        s.charge = s.weapon.charge
+        events.push({ kind:'barrier', x:enemy.x, y:enemy.y })
+      }
       if (spec.escort) launchEscorts(s,enemy,spec.escort,spec.count)
     }
     if (shot.slow || shot.brittle) chill(enemy, shot)
@@ -408,8 +433,9 @@ const Game = (function withRules(rules) {
     if (shot !== s.weapon) s.charge = Math.min(s.weapon.charge, s.charge + 1)
     s.pops++
     if (s.blitz) blitzRules.kill(s.blitz)
-    if (!enemy.unpaid) s.gold += rules.enemies[type].gold
-    events.push({ kind: 'pop', type, x, y, pad, ...(enemy.might && { might: enemy.might }) })
+    if (!enemy.unpaid) s.gold += spec.gold
+    events.push({ kind: 'pop', type, x, y, pad, ...(enemy.might && { might: enemy.might }), ...(enemy.chief && { chief: enemy.chief }) })
+    if (spec.pact) for (const other of s.enemies) if (other.chief === enemy.chief) other.fury = true
     if (spec.hatch) launchEscorts(s,enemy,'drone',spec.hatch)
   }
 
@@ -589,7 +615,7 @@ const Game = (function withRules(rules) {
       s.waveDamage += toll
       s.totalDamage += toll
       s.lives = Math.max(0, s.lives - toll)
-      events.push({ kind: 'leak', type, x, y, ...(enemy.toll && { toll }) })
+      events.push({ kind: 'leak', type, x, y, ...(enemy.toll && { toll }), ...(enemy.chief && { chief: enemy.chief }) })
     }
     enemies.length = keep
     if (s.lives === 0) {

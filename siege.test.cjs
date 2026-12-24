@@ -1229,3 +1229,161 @@ test('late contracts say how many ships use the rift, and those ships do', () =>
   accept(run, { kind: 'contract' }, { kind: 'start' })
   assert.ok(run.game.queue.some(ship => ship.unpaid && ship.at === rift.at))
 })
+
+const chiefs = Forces.chiefs
+const homes = Object.fromEntries(maps.flatMap(map => Forces.bosses(map).filter(({ chief }) => chief).map(({ chief }) => [chief, map])))
+
+// One mini-boss alone on its own map and wave, with nobody shooting unless the test adds guns.
+function lone(id, { mode = 'standard', guns = [], tough = true } = {}) {
+  const run = Siege.create(mode, 1, homes[id])
+  Object.assign(run.game, { wave: chiefs[id].wave - 1, gold: 1e5, lives: 1e5 })
+  accept(run, ...guns, far, { kind: 'start' })
+  run.hero.cooldown = Infinity
+  run.game.queue = run.game.queue.filter(ship => ship.chief)
+  const events = Siege.step(run)
+  const [ship] = run.game.enemies
+  if (tough) ship.hp = ship.maxHp = 1e6
+  return { run, ship, events }
+}
+
+test('waves 5, 10, 15 and 25 bring a mini-boss to every map, each with its own trick', () => {
+  const seen = new Set()
+  for (const map of maps) {
+    const bosses = Forces.bosses(map)
+    assert.deepEqual(bosses.map(({ wave }) => wave), [5, 10, 12, 15, 20, 25, 30])
+    for (const { wave, chief, type, name } of bosses) {
+      assert.ok(name && RULES.enemies[type])
+      assert.equal(!!chief, [10, 15, 25].includes(wave))
+      if (!chief) continue
+      assert.ok(!seen.has(chief))
+      seen.add(chief)
+      assert.equal(name, chiefs[chief].name)
+      for (const mode of modes) {
+        const { chiefs: specs, enemies, sectors } = Forces.rules(mode)
+        const [great, at] = wave < 12 ? ['boss', 12] : wave < 20 ? ['regent', 20] : ['titan', 30]
+        const { reinforcements } = sectors[map]
+        assert.ok(specs[chief].hp * reinforcements[wave] < enemies[great].hp * reinforcements[at] * .9, chief + ' is smaller than the great boss after it')
+        assert.ok(specs[chief].lives < enemies[great].lives)
+        assert.ok(sectors[map].waves[wave].some(group => group.chief === chief))
+      }
+    }
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(chiefs).sort())
+})
+
+test('the Rift Skipper jumps three times, and never while chilled', () => {
+  const free = lone('skipper')
+  assert.equal(until(free.run, r => !r.game.enemies.length).filter(e => e.kind === 'warp').length, 3)
+  const cold = lone('skipper')
+  const warps = []
+  while (cold.run.game.enemies.length) {
+    Object.assign(cold.ship, { chill: 1, slow: .3 })
+    warps.push(...Siege.step(cold.run).filter(e => e.kind === 'warp'))
+  }
+  assert.deepEqual(warps, [])
+})
+
+test('the Storm Warden pins past the usual limit and holds longer', () => {
+  const { run } = lone('warden', { guns: everywhere.map(build) })
+  let most = 0
+  while (run.game.enemies.length) {
+    Siege.step(run)
+    most = Math.max(most, run.game.towers.filter(tower => tower.pin > 0).length)
+  }
+  assert.ok(most > 1)
+})
+
+test('the Reaver Warlord sprints from the first real hit', () => {
+  const { run, ship } = lone('warlord')
+  const pace = () => { const from = ship.distanceAlongPath; Siege.step(run); return ship.distanceAlongPath - from }
+  const calm = pace()
+  ship.hp = ship.maxHp * .95
+  assert.ok(Math.abs(pace() / calm - Forces.rules('standard').chiefs.warlord.rush) < 1e-6)
+})
+
+test('the Brood Queen drops drones on the way down and more at the end', () => {
+  const { run, ship } = lone('queen', { tough: false })
+  until(run, () => ship.distanceAlongPath > 200)
+  const drones = []
+  run.hero.cooldown = 0
+  while (run.game.enemies.includes(ship)) {
+    Object.assign(run.hero, { x: ship.x, y: ship.y })
+    ship.hp = Math.min(ship.hp, ship.maxHp * (.76 - drones.length * .25))
+    run.hero.cooldown = 0
+    if (drones.length === 3) ship.hp = 1
+    const before = run.game.waveTotal
+    assert.ok(!Siege.step(run).some(e => e.kind === 'barrier'), 'she has no barrier to break')
+    if (run.game.waveTotal > before) drones.push(run.game.waveTotal - before)
+  }
+  assert.deepEqual(drones, [5, 5, 5, 6])
+})
+
+test('the Moss Surgeon heals others, and a mini-boss cannot be healed', () => {
+  const { run, ship } = lone('surgeon')
+  until(run, () => ship.distanceAlongPath > 200)
+  const hurt = { ...ship, type: 'bulwark', chief: undefined, nextPulse: undefined, hp: 100, maxHp: 1000 }
+  run.game.enemies.push(hurt)
+  ship.hp = 5e5
+  until(run, () => hurt.hp > 100)
+  assert.equal(hurt.hp, 210)
+  assert.equal(ship.hp, 5e5)
+})
+
+test('The Evergreen regrows only after the shooting stops', () => {
+  const { run, ship } = lone('evergreen')
+  ship.hp = 5e5
+  for (let i = 0; i < 60; i++) Siege.step(run)
+  assert.equal(ship.hp, 5e5)
+  for (let i = 0; i < 90; i++) Siege.step(run)
+  assert.ok(ship.hp > 5e5)
+  until(run, () => ship.distanceAlongPath > 300)
+  Object.assign(run.hero, { x: ship.x, y: ship.y, cooldown: 0 })
+  Siege.step(run)
+  run.hero.cooldown = Infinity
+  const { hp } = ship
+  for (let i = 0; i < 60; i++) Siege.step(run)
+  assert.equal(ship.hp, hp)
+})
+
+test('the Cinder Twins take a road each, and the survivor sprints', () => {
+  const { run } = lone('twins', { tough: false })
+  until(run, r => r.game.enemies.length === 2 && r.game.enemies.every(e => e.distanceAlongPath > 200))
+  const [a, b] = run.game.enemies
+  assert.deepEqual([a.lane, b.lane].sort(), [0, 1])
+  const pace = ship => { const from = ship.distanceAlongPath; Siege.step(run); return ship.distanceAlongPath - from }
+  const calm = pace(b)
+  a.hp = 1
+  Object.assign(run.hero, { x: a.x, y: a.y, cooldown: 0 })
+  Siege.step(run)
+  assert.ok(!run.game.enemies.includes(a))
+  assert.ok(pace(b) > calm * 1.7)
+})
+
+test('the Slag Golem shrugs off small hits but not piercing ones', () => {
+  const engine = Siege.engine('standard')
+  const { run, ship } = lone('golem')
+  until(run, () => ship.distanceAlongPath > 200)
+  const lost = shot => { const { hp } = ship; engine.attack(run.game, ship.x, ship.y, 50, shot); return hp - ship.hp }
+  assert.deepEqual([lost({ damage: 10 }), lost({ damage: 40 }), lost({ damage: 40, pierces: true })], [1, 16, 40])
+})
+
+test('the Road Thief swaps roads twice', () => {
+  const { run, ship } = lone('thief')
+  const lanes = [ship.lane]
+  while (run.game.enemies.length) {
+    Siege.step(run)
+    if (ship.lane !== lanes.at(-1)) lanes.push(ship.lane)
+  }
+  assert.deepEqual(lanes, [0, 1, 0])
+})
+
+test('a mini-boss costs its own shields, pays its own bounty and survives a nuke', () => {
+  const { run, ship } = lone('warlord')
+  run.nukes = 1
+  accept(run, { kind: 'nuke' })
+  Siege.step(run)
+  assert.ok(run.game.enemies.includes(ship) && ship.hp < ship.maxHp)
+  const { lives } = run.game
+  const [leak] = until(run, r => !r.game.enemies.length).filter(e => e.kind === 'leak')
+  assert.deepEqual([leak.chief, leak.toll, lives - run.game.lives], ['warlord', 6, 6])
+})

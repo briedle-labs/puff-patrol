@@ -422,7 +422,7 @@ const Siege = (() => {
     game.gold += refund(run)
     for (const pad of pads) game.towers[pad] = null
     game.enemies = game.enemies.filter(ship => {
-      if (enemies[ship.type].barrier) {
+      if (ship.chief || enemies[ship.type].barrier) {
         ship.barrier = 0
         ship.hp = Math.max(1, ship.hp - Math.round(ship.maxHp * forces.nuke.bossDamage))
         return true
@@ -437,11 +437,11 @@ const Siege = (() => {
     for (const ship of enemies) if (ship.jumpAt && ship.chill > 0) ship.jumpAt = ship.warp = 0
   }
 
-  function pinDown(run, pad, events) {
+  function pinDown(run, pad, events, hold = campaign(run.mode).rules.pin.hold) {
     const { mode, game } = run
     const { engine: { sector }, rules } = campaign(mode)
     const [x, y] = sector(game).pads[pad]
-    game.towers[pad].pin = game.tech.includes('ward') ? rules.tech.ward.hold : rules.pin.hold
+    game.towers[pad].pin = game.tech.includes('ward') ? rules.tech.ward.hold : hold
     events.push({ kind: 'pin', pad, x, y })
   }
 
@@ -467,31 +467,33 @@ const Siege = (() => {
     const open = pad => towers[pad] && !towers[pad].pin && !guarded(pad)
     const worth = pad => stats(towers[pad], game).sell
     const aimedAt = new Set(game.enemies.flatMap(({ aim }) => aim ? [aim.pad] : []))
-    const pick = ship => towers.reduce((best, _, pad) =>
-      open(pad) && !aimedAt.has(pad) && gap(pad, ship) <= pin.range && (best === null || worth(pad) > worth(best)) ? pad : best, null)
+    const pick = (ship, range = pin.range) => towers.reduce((best, _, pad) =>
+      open(pad) && !aimedAt.has(pad) && gap(pad, ship) <= range && (best === null || worth(pad) > worth(best)) ? pad : best, null)
 
     // A large wing takes turns, so it never silences the whole base.
     const most = pin.most[Math.min(pin.most.length, Math.ceil(wave / 10)) - 1]
     const held = () => aimedAt.size + towers.filter(tower => tower?.pin > 0).length
 
     for (const ship of game.enemies) {
+      const own = ship.chief && rules.chiefs[ship.chief].pin
       if (ship.type !== pin.type || ship.distanceAlongPath < rules.safeEntryPixels) continue
       if (ship.aim) {
         const { aim } = ship
         aim.left = Math.max(0, aim.left - dt)
         if (aim.left && open(aim.pad)) continue
-        if (open(aim.pad)) pinDown(run, aim.pad, events)
+        if (open(aim.pad)) pinDown(run, aim.pad, events, own?.hold)
         delete ship.aim
-        ship.rest = pin.rest
+        ship.rest = own?.rest ?? pin.rest
         continue
       }
       if (ship.rest > 0) {
         ship.rest -= dt
         continue
       }
-      const pad = held() < most ? pick(ship) : null
+      const pad = own || held() < most ? pick(ship, own?.range) : null
       if (pad === null) continue
-      ship.aim = { pad, left: pin.aim, total: pin.aim }
+      const left = own?.aim ?? pin.aim
+      ship.aim = { pad, left, total: left }
       aimedAt.add(pad)
       events.push({ kind: 'aiming', pad, x: ship.x, y: ship.y })
     }

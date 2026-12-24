@@ -186,6 +186,26 @@ const SiegeAdvice = (() => {
     }
   }
 
+  // What answers each mini-boss.
+  const answersTo = {
+    skipper: 'Chill it, or cover the road from end to end.',
+    warden: 'Stand your hero beside your best site until it falls.',
+    warlord: 'Slow him first, then save your heaviest hits.',
+    queen: 'Hurt her early on the road, with a blast close by.',
+    surgeon: 'Drop your strike on it before the ships around it.',
+    evergreen: 'Keep it in someone’s range all the way round.',
+    twins: 'Wear both down together. Your hero can’t hold both roads.',
+    golem: 'Pierce it, or hit it with something that does far more than 24.',
+    thief: 'Arm both roads. It never stays on one.'
+  }
+
+  function chiefThreat(run, groups) {
+    const { chief } = groups.find(group => group.chief) || {}
+    if (!chief) return null
+    const { type, name, fact, lives } = forces.rules(run.mode).chiefs[chief]
+    return { kind: 'chief', type, chief, units: [], weight: lives * 2, title: name + ': ' + fact, text: answersTo[chief] }
+  }
+
   function bossThreat(run, groups, name) {
     const { enemies } = forces.rules(run.mode)
     const boss = groups.find(group => enemies[group.type].barrier)
@@ -206,10 +226,10 @@ const SiegeAdvice = (() => {
     const offer = run.contract && campaign.contract(run)
     const groups = [...incoming(run), ...(offer ? offer.ships : [])]
     const counts = new Map()
-    for (const { type, count } of groups) counts.set(type, (counts.get(type) || 0) + count)
+    for (const { type, count, chief } of groups) if (!chief) counts.set(type, (counts.get(type) || 0) + count)
     const found = [
       ...[...counts].map(([type, count]) => judge(run, type, count, names[type] + 's')),
-      riftThreat(run, groups), laneThreat(run, groups), pinThreat(run, groups), bossThreat(run, groups, campaign.briefing(run).name)
+      riftThreat(run, groups), laneThreat(run, groups), pinThreat(run, groups), chiefThreat(run, groups), bossThreat(run, groups, campaign.briefing(run).name)
     ].filter(Boolean)
     const worst = found.reduce((a, b) => b.weight > (a?.weight ?? 3) ? b : a, null)
     if (!worst) return null
@@ -319,7 +339,10 @@ const SiegeAdvice = (() => {
     return { id: next.id, text: 'Next, try ' + next.name + '. ' + how[next.id] }
   }
 
-  return { threat, counter, footprint, along, site, rear, wayBack, lineage, goal }
+  // The mini-boss of the coming wave, whatever the biggest threat is.
+  const chief = run => run.game.phase === 'ready' ? chiefThreat(run, incoming(run)) : null
+
+  return { threat, chief, counter, footprint, along, site, rear, wayBack, lineage, goal }
 })()
 
 if (typeof module !== 'undefined') module.exports = SiegeAdvice

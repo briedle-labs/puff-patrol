@@ -150,3 +150,14 @@ test('The way back undoes the costly wave and leads only when carrying on is the
   assert.deepEqual(Advice.wayBack({ shields: 20, falls: 2, waves: waves.slice(0, 2) }, 20), { wave: 6, shields: 18, lead: true })
   assert.equal(Advice.wayBack({ shields: 3, falls: 3, waves: [] }, 20), null)
 })
+
+test('Every mini-boss comes with its trick and what answers it', () => {
+  for (const mode of modes) for (const map of maps) for (const { wave, chief, name } of Forces.bosses(map)) {
+    if (!chief) continue
+    const seen = Advice.chief(planning(wave, { 2: 'gunner' }, { mode, map }))
+    assert.equal(seen.chief, chief)
+    assert.ok(seen.title.startsWith(name + ': ') && seen.title.length < 60, seen.title)
+    assert.ok(seen.text.length > 20 && seen.text.length < 80, seen.text)
+  }
+  assert.equal(Advice.chief(planning(11)), null)
+})

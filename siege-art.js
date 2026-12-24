@@ -1195,7 +1195,7 @@ const SiegeArt = (() => {
     function addDeath(event, cause, { game }, strike) {
       const { type, x, y, nuke } = event
       const size = sizeOf(event)
-      if (rules.enemies[type].barrier && !nuke) {
+      if ((rules.enemies[type].barrier || event.chief) && !nuke) {
         addSpark({ kind: 'bossFall', type, x, y, size, duration: 1.8, real: true })
         shake(7, 520)
       } else {
@@ -1222,7 +1222,21 @@ const SiegeArt = (() => {
     }
 
     const isMothership = ({ type, might }) => type === 'boss' && !(might < 1)
-    const sizeOf = enemy => (shipSizes[enemy.type] ?? 49) * (isMothership(enemy) ? 1.35 : 1)
+    const sizeOf = enemy => (shipSizes[enemy.type] ?? 49) * (isMothership(enemy) ? 1.35 : enemy.chief ? 1.6 : 1)
+
+    // A mini-boss is its ship drawn large over the small picture, with a crown and a halo in its own color.
+    function drawChief(c, enemy, now, stamp) {
+      const { x, y, chief, type, hp, maxHp } = enemy
+      const { color } = Forces.chiefs[chief], size = sizeOf(enemy)
+      const top = y - size * .5
+      softGlow(c, x, y, size * .72, color + '90')
+      stamp(Art[type], x, y - 5 + Math.sin(now * 3 + x * .04) * 2, size)
+      c.drawImage(crown(0), x - 15, top - 22, 30, 22)
+      c.fillStyle = ink
+      c.fillRect(x - 28, top - 32, 56, 8)
+      c.fillStyle = color
+      c.fillRect(x - 26, top - 30, 52 * Math.max(0, hp) / maxHp, 4)
+    }
 
     // It shares its type, and so its small picture, with the captains. This covers that picture and stays under the bars.
     function drawMothership(c, enemy, now, stamp) {
@@ -1882,7 +1896,10 @@ const SiegeArt = (() => {
 
     function drawFront(c, { state, focus, time: now, stamp, sx, sy }) {
       const { run, kit, uplinks } = view
-      for (const enemy of state.enemies) if (isMothership(enemy)) drawMothership(c, enemy, now, stamp)
+      for (const enemy of state.enemies) {
+        if (isMothership(enemy)) drawMothership(c, enemy, now, stamp)
+        else if (enemy.chief) drawChief(c, enemy, now, stamp)
+      }
       drawWounds(c, state.enemies, now)
       for (const enemy of state.enemies) signatureOf(enemy)?.over(c, enemy)
       for (const enemy of state.enemies) {
@@ -2688,7 +2705,7 @@ const SiegeArt = (() => {
           const killer = event.pad === undefined ? null : run.game.towers[event.pad]
           addDeath(event, event.nuke ? 'blast' : killer?.unit ? ending(killer.unit) : source, run, event.pad === undefined && strike)
         } else if (kind === 'leak') {
-          addSpark({ kind, x, y, lives: rules.enemies[event.type].lives, duration: .9 })
+          addSpark({ kind, x, y, lives: event.toll ?? rules.enemies[event.type].lives, duration: .9 })
           shake(4, 260)
         } else if (kind === 'boss') {
           const { type, name } = event

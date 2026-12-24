@@ -65,7 +65,7 @@ The balance check compares gameplay changes against the pull request base. If yo
 
 ## Scout the fleet
 
-Open the briefing to see what's coming, how to fight each ship and which bosses lie ahead. Every time a boss raises a barrier, time slows and your strikes charge. One of them breaks it.
+Open the briefing to see what's coming, how to fight each ship and which bosses lie ahead. A mini-boss arrives on waves 5, 10, 15 and 25, and each one asks for something different. Every time a boss raises a barrier, time slows and your strikes charge. One of them breaks it.
 
 - **Wave 12 · Mothership.** Earn 240 bonus credits. Spend them to evolve a level 3 tower. Your base strike damage jumps from 48 to 120.
 - **Wave 20 · Regent.** Watch for Blinks jumping past your defenses. Win to unlock level 5 and raise base strike damage to 288.

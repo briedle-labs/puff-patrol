@@ -243,7 +243,7 @@ const SiegeScreen = (() => {
     const upcoming = game => game.wave + (game.phase === 'ready' ? 1 : 0)
     const advanced = () => engine.unlocked(session.run.game, Forces.advanced)
     const airborne = ({ ufo }) => ufo?.status === 'incoming' || ufo?.status === 'flying'
-    const isBoss = type => !!rules.enemies[type].barrier
+    const isBoss = ({ type, chief }) => !!chief || !!rules.enemies[type].barrier
     const settling = () => performance.now() < settledAt
     const bind = update => updates.push(update)
 
@@ -289,10 +289,10 @@ const SiegeScreen = (() => {
     const counted = number => number > lastWave ? 'Wave ' + number : 'Wave ' + number + '/' + lastWave
 
     // The Mothership is a Captain grown up, and the two share a type. Each map's Captain has a name of its own.
-    const bossName = (type, wave) => type === 'boss' && wave < evolveAfter ? waveOf(wave).name : shipNames[type]
+    const bossName = ({ type, chief }, wave) => chief ? Forces.chiefs[chief].name : type === 'boss' && wave < evolveAfter ? waveOf(wave).name : shipNames[type]
 
-    function shipName(type) {
-      return bossName(type, upcoming(session.run.game))
+    function shipName(type, chief) {
+      return bossName({ type, chief }, upcoming(session.run.game))
     }
 
     function quirk(type) {
@@ -631,10 +631,10 @@ const SiegeScreen = (() => {
       choosing = warned = false
       chapter = shownTen = null
       quietSince = 0
-      const boss = engine.fleet(game, game.wave).some(group => isBoss(group.type))
+      const boss = engine.fleet(game, game.wave).find(group => isBoss(group))
       const { name } = waveOf(game.wave)
       if (session.run.ufo) say('Bonus UFO on its way. Shoot it down for alien tech, or let it pass', { seconds: 4 })
-      else say(boss ? shipName(engine.fleet(game, game.wave).find(group => isBoss(group.type)).type) + ' incoming' : 'Wave ' + game.wave + '. ' + onScreen(name))
+      else say(boss ? bossName(boss, game.wave) + ' incoming' : 'Wave ' + game.wave + '. ' + onScreen(name))
       chime(...(boss ? [196, 147, 98] : [392, 523]))
     }
 
@@ -958,10 +958,10 @@ const SiegeScreen = (() => {
         write(after, perSecond(then, boost))
       })
       const gains = [now.damage !== then.damage && change('Damage', now.damage, then.damage), now.range !== then.range && change('Range', now.range, then.range)].filter(Boolean)
-      const boss = engine.fleet(game, wave).find(group => isBoss(group.type))
+      const boss = engine.fleet(game, wave).find(group => isBoss(group))
       const node = card({
         icon: SiegeArt.icon(tower.unit, { level }), name: 'Level ' + level, cost, locked: !open, act: () => master(pad, elite),
-        text: open ? '' : 'Destroy the ' + (boss ? bossName(boss.type, wave) : 'boss') + ' on wave ' + wave + ' to open this.',
+        text: open ? '' : 'Destroy the ' + (boss ? bossName(boss, wave) : 'boss') + ' on wave ' + wave + ' to open this.',
         detail: facts(...gains, el('span', '', before, after, '/s'))
       })
       node.classList.add('siege-elite')
@@ -1026,7 +1026,7 @@ const SiegeScreen = (() => {
       const stops = el('ol', '', ...Array.from({ length: 10 }, (_, i) => {
         const number = ten * 10 + i + 1
         const { name } = waveOf(number)
-        const boss = engine.fleet(game, number).find(group => isBoss(group.type))
+        const boss = engine.fleet(game, number).find(group => isBoss(group))
         const stop = el('li', '', boss ? picture(Art[boss.type]) : flyover(number) ? SiegeArt.icon('ufo') : String(number))
         stop.title = 'Wave ' + number + '. ' + name
         stop.toggleAttribute('data-done', number < now)
@@ -1076,14 +1076,14 @@ const SiegeScreen = (() => {
 
     // The moment after a great boss falls: what opened, and what comes next.
     function reward({ game }) {
-      const boss = engine.fleet(game, chapter).find(group => isBoss(group.type))
+      const boss = engine.fleet(game, chapter).find(group => isBoss(group))
       const level = { [evolveAfter]: 4, [masterAfter]: 5 }[chapter]
       const { gold, repair } = rules.spoils[chapter]
       const [title, text] = {
         4: ['Level 4 is open', 'Tap a level 3 tower to evolve it, or an advanced squad to strengthen it.'],
         5: ['Level 5 is open', 'The last level, for towers and advanced squads.']
       }[level] || ['Advanced squads are open', 'Tap a trained squad to give it one of ten weapons. You also earned a nuke.']
-      return el('section', 'siege-chapter', picture(Art[boss.type]), el('h2', '', bossName(boss.type, chapter) + ' destroyed'),
+      return el('section', 'siege-chapter', picture(Art[boss.type]), el('h2', '', bossName(boss, chapter) + ' destroyed'),
         el('p', '', place.name + ' has held for ' + chapter + ' waves.'),
         el('ul', '',
           el('li', '', SiegeArt.icon('minigun', { level }), el('span', '', el('b', '', title), text)),
@@ -1121,11 +1121,11 @@ const SiegeScreen = (() => {
 
     // Every boss on the way and what beating it opens.
     function route({ game }) {
-      const rewards = { 5: 'Advanced squads and a nuke', [evolveAfter]: 'Evolutions and level 4', [masterAfter]: 'Level 5', [lastWave]: 'Victory' }
+      const rewards = { 5: 'Advanced squads and a nuke', 10: 'Mini-boss', 15: 'Mini-boss. A nuke', 25: 'Mini-boss. A nuke', [evolveAfter]: 'Evolutions and level 4', [masterAfter]: 'Level 5', [lastWave]: 'Victory' }
       return el('section', 'siege-route', el('h3', '', 'Bosses ahead'), el('ol', '', ...Object.entries(rewards).flatMap(([number, text]) => {
-        const boss = engine.fleet(game, Number(number)).find(group => isBoss(group.type))
+        const boss = engine.fleet(game, Number(number)).find(group => isBoss(group))
         if (!boss) return []
-        const stop = el('li', '', picture(Art[boss.type]), el('span', '', el('b', '', bossName(boss.type, Number(number))), 'Wave ' + number + '. ' + text))
+        const stop = el('li', '', picture(Art[boss.type]), el('span', '', el('b', '', bossName(boss, Number(number))), 'Wave ' + number + '. ' + text))
         stop.toggleAttribute('data-done', game.wave >= Number(number))
         return stop
       })))
@@ -1505,13 +1505,13 @@ const SiegeScreen = (() => {
 
     function findThreat(run) {
       const { game, ufo } = run
-      const boss = game.enemies.find(enemy => isBoss(enemy.type))
+      const boss = game.enemies.find(enemy => isBoss(enemy))
       if (boss) {
-        const { barrier, barriers = 1 } = rules.enemies[boss.type]
+        const { barrier = 1, barriers = 1 } = boss.chief ? rules.chiefs[boss.chief] : rules.enemies[boss.type]
         return {
-          key: boss.type + boss.phases, art: Art[boss.type], name: shipName(boss.type), hp: boss.hp, maxHp: boss.maxHp,
+          key: boss.type + boss.chief + boss.phases, art: Art[boss.type], name: shipName(boss.type, boss.chief), hp: boss.hp, maxHp: boss.maxHp,
           barrier: boss.barrier || 0, barrierMax: barrier,
-          stops: Array.from({ length: boss.phases }, (_, i) => (i + 1) / (barriers + 1))
+          stops: Array.from({ length: boss.phases || 0 }, (_, i) => (i + 1) / (barriers + 1))
         }
       }
       return airborne(run) ? { key: 'ufo', name: 'Bonus UFO', hp: ufo.hp, maxHp: ufo.maxHp, barrier: 0, barrierMax: 1, stops: [] } : null
@@ -1651,7 +1651,7 @@ const SiegeScreen = (() => {
     function showNuke(run) {
       const { game } = run
       const held = game.phase === 'running' && run.nukes > 0
-      const boss = game.enemies.find(enemy => isBoss(enemy.type))
+      const boss = game.enemies.find(enemy => isBoss(enemy))
       const urgent = game.lives <= rules.lives * .4 || boss && boss.distanceAlongPath > boss.remaining
       bomb.hidden = !held
       const state = !held ? 'none' : arming ? 'armed' : urgent ? 'urgent' : 'held'
@@ -1905,9 +1905,9 @@ const SiegeScreen = (() => {
         dilate(.9)
         sound.nuke()
       },
-      leak({ type, toll = rules.enemies[type].lives }) {
+      leak({ type, chief, toll = rules.enemies[type].lives }) {
         leaks.set(type, (leaks.get(type) || 0) + 1)
-        say(shipName(type) + ' got through. −' + plural(toll, 'shield'))
+        say(shipName(type, chief) + ' got through. −' + plural(toll, 'shield'))
         flash(shields, '#d4315f')
         tone(230, .25, .25)
       },
@@ -1958,9 +1958,9 @@ const SiegeScreen = (() => {
         say('Base overrun', { seconds: 3, big: true })
         chime(294, 247, 196, 147)
       },
-      pop({ type, nuke }) {
+      pop({ type, chief, nuke }) {
         if (nuke) return
-        if (isBoss(type)) sound.bossDown()
+        if (isBoss({ type, chief })) sound.bossDown()
         else sound.kill(session.run.game.pops)
       }
     }
@@ -1972,9 +1972,9 @@ const SiegeScreen = (() => {
     }
 
     function arrivals({ game }) {
-      return game.enemies.filter(enemy => isBoss(enemy.type) && !bosses.has(enemy)).map(enemy => {
+      return game.enemies.filter(enemy => isBoss(enemy) && !bosses.has(enemy)).map(enemy => {
         bosses.add(enemy)
-        return { kind: 'boss', type: enemy.type, name: shipName(enemy.type), x: enemy.x, y: enemy.y }
+        return { kind: 'boss', type: enemy.type, name: shipName(enemy.type, enemy.chief), x: enemy.x, y: enemy.y }
       })
     }
 

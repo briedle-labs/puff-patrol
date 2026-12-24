@@ -1960,7 +1960,7 @@ def first_five(page: Page) -> None:
         brief(page)
         expect(page.locator(".siege-brief")).to_be_visible()
         if wave == 1:
-            expect(page.locator(".siege-route li")).to_have_count(4)
+            expect(page.locator(".siege-route li")).to_have_count(7)
             expect(page.locator(".siege-goals li")).to_have_count(3)
         if wave == 5:
             expect(page.locator(".siege-forecast")).to_contain_text("the rift opens")

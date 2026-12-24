@@ -307,7 +307,7 @@ test('Forces.rules returns frozen rules for both modes without mutating stock RU
       assert.deepEqual(bosses, { 5: ['boss'], 12: ['boss'], 20: ['regent'], 30: ['titan'] }[wave] || [], name)
       if (wave === 5) assert.deepEqual(groups.filter(g => g.type === 'boss').map(g => g.toll), [6], 'the Captain never ends a game alone')
       if (label === 'veteran') continue
-      const count = list => list.filter(g => !(wave === 5 && g.type === 'boss')).reduce((all, g) => ({ ...all, [g.type]: (all[g.type] || 0) + g.count }), {})
+      const count = list => list.filter(g => !g.chief && !(wave === 5 && g.type === 'boss')).reduce((all, g) => ({ ...all, [g.type]: (all[g.type] || 0) + g.count }), {})
       assert.deepEqual(count(groups), count(RULES.sectors[map].waves?.[wave] ?? RULES.waves[wave - 1]), name + ' is the original fleet')
     }
   }

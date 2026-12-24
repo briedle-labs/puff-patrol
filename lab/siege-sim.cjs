@@ -186,7 +186,7 @@ function commander({ Siege, Forces }, options) {
     const { game } = run
     if (!Siege.canStrike(run)) return null
     const seen = game.enemies.filter(e => e.distanceAlongPath > 90)
-    const boss = seen.find(e => e.barrier > 0)
+    const boss = seen.find(e => e.barrier > 0) || seen.find(e => e.chief)
     if (boss) return { x: boss.x, y: boss.y }
     if (game.enemies.some(e => e.phases && e.hp < e.maxHp * .8)) return null
     let best = 4, spot = null
@@ -224,6 +224,7 @@ function commander({ Siege, Forces }, options) {
   function fight() {
     const { game } = run
     if (Siege.contract(run) && !run.contract && (Array.isArray(contracts) ? contracts.includes(game.wave + 1) : contracts)) Siege.order(run, { kind: 'contract' })
+    if (Array.isArray(hero)) Siege.order(run, { kind: 'move', x: hero[0], y: hero[1] })
     due = []
     const { lives } = game, { gold } = game
     const full = !shopping.some(wanted)
@@ -245,6 +246,7 @@ function commander({ Siege, Forces }, options) {
     const row = fight()
     if (run.game.phase !== 'lost') {
       report.push(row)
+      if (options.clean && row.lost > 0) break
       stuck = 0
       continue
     }
@@ -295,6 +297,13 @@ const lines = {
   ...Object.fromEntries([...Object.values(weapons), ...Object.values(paths)].flat().map(end => ['three ' + end, lead(end)])),
   ...Object.fromEntries([...Object.entries(weapons), ...Object.entries(paths)].map(([kind, ends]) => ['only ' + kind, ['even', Array.from({ length: 10 }, (_, i) => ends[i % 2])]])),
   ...Object.fromEntries(['wide', 'tall', 'even'].map(policy => ['buys ' + policy, [policy, armies['Mixed arms'][1]]]))
+}
+
+const solo = (id, path) => pad => [{ kind: 'build', pad, id }, { kind: 'upgrade', pad, level: 2 }, { kind: 'upgrade', pad, level: 3 }, { kind: 'evolve', pad, path, level: 4 }]
+const soloists = {
+  Pulse: solo('dart', 'rail'), Cannon: solo('cannon', 'siege'), Cryo: solo('frost', 'prism'), Tesla: solo('storm', 'surge'),
+  ...Object.fromEntries([['Minigun', 'gunner', 'minigun'], ['Mortar', 'demolition', 'mortar'], ['Railgun', 'marksman', 'railgun'], ['Flame', 'chemical', 'flame'], ['Shock Team', 'science', 'tesla']]
+    .map(([name, ...ids]) => [name, pad => squad(pad, ...ids)]))
 }
 
 const table = {
@@ -374,6 +383,16 @@ const table = {
       return [['choice', 'won with', 'won without', 'times taken'], ...[...shape.upgrades.map(id => [id, r => r.tech.includes(id)]), ...shape.skills.map(id => [id, r => r.skills.includes(id)])]
         .map(([id, has]) => [id, score(rows.filter(has)), score(rows.filter(r => !has(r))), rows.filter(has).length])]
     }
+  },
+  alone: {
+    title: 'Standard waves one defender clears before a shield is lost, upgraded as fast as it can pay and built on its best site. The hero stays away, or follows and calls barrages',
+    jobs: shape => cross(shape.maps, Object.keys(soloists), ['away', 'follows']).map(([map, line, hero]) => ({ map, line, hero })),
+    row: (play, { map, line, hero }) => Math.max(...sites[map].map(pad => {
+      const { report } = play({ map, plan: soloists[line](pad), ...(hero === 'away' ? { hero: [880, 560] } : tiers.follows), strike: false, ufo: false, nuke: false, clean: true, tries: 0, waves: 14 })
+      return report.filter(({ lost }) => !lost).length
+    })),
+    finish: (results, { maps }) => [['defender', ...maps.flatMap(map => [map + ' away', 'follows'])], ...Object.keys(soloists).map(line =>
+      [line, ...cross(maps, ['away', 'follows']).map(([map, hero]) => results.find(({ job }) => job.map === map && job.line === line && job.hero === hero).row)])]
   },
   contracts: {
     title: 'Campaigns won when every contract is declined, or signed',
