@@ -1,0 +1,128 @@
+load("@aspect_rules_js//js:defs.bzl", "js_library")
+load("//bazel:js.bzl", "node_test")
+load("//bazel:pytest.bzl", "pytest_test")
+
+# One package for the whole game. Every file is plain JavaScript, which Gazelle skips by default.
+# gazelle:js enabled
+# gazelle:generation_mode update_only
+# gazelle:js_files **/*.{js,cjs}
+# gazelle:js_test_files **/*.test.cjs
+
+# One target per test file. A new file joins on its own, without Gazelle.
+[
+    node_test(
+        name = file.removesuffix(".cjs"),
+        src = file,
+        data = [":saucer-siege_tests"],
+        # This one edits copies of the rules.
+        writable = [
+            "game.js",
+            "rules.js",
+        ] if file == "lab/balance.test.cjs" else [],
+    )
+    for file in glob(["**/*.test.cjs"])
+]
+
+# The skills' Python tests share a module name, so one target each. A new file joins on its own.
+[
+    pytest_test(
+        name = file.removesuffix(".py"),
+        srcs = [file],
+        data = [file.rpartition("/")[0] + "/control.py"],
+    )
+    for file in glob([".agents/skills/*/test_*.py"])
+]
+
+js_library(
+    name = "saucer-siege",
+    srcs = [
+        "armada.js",
+        "blitz.js",
+        "blitz-ui.js",
+        "build.js",
+        "campaign.js",
+        "command.js",
+        "command-ui.js",
+        "controls.js",
+        "display.js",
+        "download.js",
+        "ember.js",
+        "forces.js",
+        "game.js",
+        "guide.js",
+        "hero.js",
+        "hero-ui.js",
+        "invite.js",
+        "lab/arsenal.js",
+        "lab/balance.cjs",
+        "lab/cli.cjs",
+        "lab/runner.js",
+        "lab/search.js",
+        "lab/siege-sim.cjs",
+        "lab/strikes.js",
+        "lab/ui.js",
+        "landscape.js",
+        "missions.js",
+        "mothership.js",
+        "mothership-ui.js",
+        "opening.js",
+        "play.js",
+        "presets.js",
+        "progress.js",
+        "remix.js",
+        "rules.js",
+        "sectors.js",
+        "siege.js",
+        "siege-advice.js",
+        "siege-art.js",
+        "siege-maps.js",
+        "siege-save.js",
+        "siege-share.js",
+        "siege-sound.js",
+        "siege-ui.js",
+        "siege-view.js",
+        "spore.js",
+        "sprites.js",
+        "starter.js",
+        "tech.js",
+        "voice-note.js",
+        "workshop.js",
+    ],
+)
+
+js_library(
+    name = "saucer-siege_tests",
+    testonly = True,
+    srcs = [
+        "blitz.test.cjs",
+        "campaign.test.cjs",
+        "classic-aim.test.cjs",
+        "combat.test.cjs",
+        "command.test.cjs",
+        "forces.test.cjs",
+        "game.test.cjs",
+        "hero.test.cjs",
+        "invite.test.cjs",
+        "lab/arsenal.test.cjs",
+        "lab/balance.test.cjs",
+        "lab/missions.test.cjs",
+        "lab/runner.test.cjs",
+        "lab/search.test.cjs",
+        "lab/targeting.test.cjs",
+        "mothership.test.cjs",
+        "opening.test.cjs",
+        "progress.test.cjs",
+        "remix.test.cjs",
+        "sectors.test.cjs",
+        "siege.test.cjs",
+        "siege-advice.test.cjs",
+        "siege-save.fixtures.json",
+        "siege-save.test.cjs",
+        "siege-share.test.cjs",
+        "siege-sound.test.cjs",
+        "siege-tactics.test.cjs",
+        "siege-view.test.cjs",
+        "voice-note.test.cjs",
+    ],
+    deps = [":saucer-siege"],
+)
