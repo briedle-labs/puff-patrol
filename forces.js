@@ -335,70 +335,76 @@ const Forces = (() => {
     { waves: [22, 23], count: 1, pool: 'deep' }, { waves: [26, 28, 29], count: 1, pool: 'deep' }
   ])
 
-  // Contract ships carry this many times the hull of the wave they join.
-  const heavy = 2.7
+  // Contract ships carry this many times the hull of the wave they join, more for the better pay.
+  const heavy = freeze({ upgrade: 2.7, gold: 1.3, shields: 1.1 })
+
+  // What clearing one pays: a choice of upgrade, or an amount of credits or shields.
+  const paid = text => {
+    const [kind, amount = 1] = text.split(' ')
+    return { kind, amount: Number(amount) }
+  }
 
   const offers = {
     vega: {
       early: [
-        ['Smuggler run', 'Sixteen heavy Speeders join the wave.', '16 yellow 0.4'],
-        ['Armored escort', 'Four heavy Bulwarks join the wave.', '4 bulwark 0.8'],
-        ['Stray brood', 'Seven heavy Carriers join the wave.', '7 carrier 0.5']
+        ['Smuggler run', 'Sixteen Speeders join the wave.', '16 yellow 0.4', 'gold 180'],
+        ['Armored escort', 'Four heavy Bulwarks join the wave.', '4 bulwark 0.8', 'upgrade'],
+        ['Stray brood', 'Seven Carriers join the wave.', '7 carrier 0.5', 'shields 5']
       ],
       late: [
-        ['Reaver hunt', 'Eight heavy Reavers join the wave, two of them through the rift.', '6 reaver 0.6, 2 reaver 0.6 rift'],
-        ['Blink cell', 'Eighteen heavy Blinks join the wave, four of them through the rift.', '14 blink 0.4, 4 blink 0.4 rift'],
-        ['Siege column', 'Four heavy Menders and ten heavy Bulwarks join the wave, three Bulwarks through the rift.', '7 bulwark 0.6, 4 mender 0.6, 3 bulwark 0.6 rift'],
-        ['Gunship wing', 'Sixteen heavy Gunships join the wave, four of them through the rift.', '12 green 0.5, 4 green 0.5 rift']
+        ['Reaver hunt', 'Eight Reavers join the wave, two of them through the rift.', '6 reaver 0.6, 2 reaver 0.6 rift', 'gold 450'],
+        ['Blink cell', 'Eighteen heavy Blinks join the wave, four of them through the rift.', '14 blink 0.4, 4 blink 0.4 rift', 'upgrade'],
+        ['Siege column', 'Four Menders and ten Bulwarks join the wave, three Bulwarks through the rift.', '7 bulwark 0.6, 4 mender 0.6, 3 bulwark 0.6 rift', 'gold 600'],
+        ['Gunship wing', 'Sixteen Gunships join the wave, four of them through the rift.', '12 green 0.5, 4 green 0.5 rift', 'shields 8']
       ],
       deep: [
-        ['Reaver warband', 'Thirteen heavy Reavers join the wave, four of them through the rift.', '9 reaver 0.5, 4 reaver 0.5 rift'],
-        ['Rogue Captain', 'A Shield Captain and nine heavy Menders join the wave.', '1 boss 0.5 x0.35 t6, 9 mender 0.5'],
-        ['Ghost squadron', 'Twenty-four heavy Blinks join the wave, six of them through the rift.', '18 blink 0.4, 6 blink 0.4 rift'],
-        ['Rear guard', 'Twelve heavy Bulwarks join the wave, all twelve through the rift.', '12 bulwark 0.5 rift']
+        ['Reaver warband', 'Thirteen Reavers join the wave, four of them through the rift.', '9 reaver 0.5, 4 reaver 0.5 rift', 'gold 900'],
+        ['Rogue Captain', 'A Shield Captain and nine heavy Menders join the wave.', '1 boss 0.5 x0.35 t6, 9 mender 0.5', 'upgrade'],
+        ['Ghost squadron', 'Twenty-four Blinks join the wave, six of them through the rift.', '18 blink 0.4, 6 blink 0.4 rift', 'shields 10'],
+        ['Rear guard', 'Twelve Bulwarks join the wave, all twelve through the rift.', '12 bulwark 0.5 rift', 'gold 1100']
       ]
     },
     bloom: {
       early: [
-        ['Seed thieves', 'Sixteen heavy Speeders join the wave.', '16 yellow 0.4'],
-        ['Lost brood', 'Eight heavy Carriers join the wave.', '8 carrier 0.5'],
-        ['Bark hide', 'Four heavy Bulwarks join the wave.', '4 bulwark 0.8']
+        ['Seed thieves', 'Sixteen Speeders join the wave.', '16 yellow 0.4', 'gold 180'],
+        ['Lost brood', 'Eight Carriers join the wave.', '8 carrier 0.5', 'shields 5'],
+        ['Bark hide', 'Four heavy Bulwarks join the wave.', '4 bulwark 0.8', 'upgrade']
       ],
       late: [
-        ['Brood convoy', 'Eighteen heavy Carriers join the wave, four of them through the rift.', '14 carrier 0.4, 4 carrier 0.4 rift'],
-        ['Marsh runners', 'Eight heavy Reavers join the wave, two of them through the rift.', '6 reaver 0.6, 2 reaver 0.6 rift'],
-        ['Spore surgeons', 'Six heavy Menders and eleven heavy Carriers join the wave, two Carriers through the rift.', '6 mender 0.5, 9 carrier 0.5, 2 carrier 0.5 rift'],
-        ['Gunship wing', 'Sixteen heavy Gunships join the wave, four of them through the rift.', '12 green 0.5, 4 green 0.5 rift']
+        ['Brood convoy', 'Eighteen Carriers join the wave, four of them through the rift.', '14 carrier 0.4, 4 carrier 0.4 rift', 'gold 600'],
+        ['Marsh runners', 'Eight Reavers join the wave, two of them through the rift.', '6 reaver 0.6, 2 reaver 0.6 rift', 'gold 450'],
+        ['Spore surgeons', 'Six heavy Menders and eleven heavy Carriers join the wave, two Carriers through the rift.', '6 mender 0.5, 9 carrier 0.5, 2 carrier 0.5 rift', 'upgrade'],
+        ['Gunship wing', 'Sixteen Gunships join the wave, four of them through the rift.', '12 green 0.5, 4 green 0.5 rift', 'shields 8']
       ],
       deep: [
-        ['Queen’s escort', 'Twenty-six heavy Carriers join the wave, six of them through the rift.', '20 carrier 0.4, 6 carrier 0.4 rift'],
-        ['Rogue Captain', 'A Shield Captain and nine heavy Menders join the wave.', '1 boss 0.5 x0.35 t6, 9 mender 0.5'],
-        ['Reaver warband', 'Thirteen heavy Reavers join the wave, four of them through the rift.', '9 reaver 0.5, 4 reaver 0.5 rift'],
-        ['Hopping mad', 'Twenty-four heavy Blinks join the wave, six of them through the rift.', '18 blink 0.4, 6 blink 0.4 rift']
+        ['Queen’s escort', 'Twenty-six Carriers join the wave, six of them through the rift.', '20 carrier 0.4, 6 carrier 0.4 rift', 'shields 10'],
+        ['Rogue Captain', 'A Shield Captain and nine heavy Menders join the wave.', '1 boss 0.5 x0.35 t6, 9 mender 0.5', 'upgrade'],
+        ['Reaver warband', 'Thirteen Reavers join the wave, four of them through the rift.', '9 reaver 0.5, 4 reaver 0.5 rift', 'gold 900'],
+        ['Hopping mad', 'Twenty-four Blinks join the wave, six of them through the rift.', '18 blink 0.4, 6 blink 0.4 rift', 'gold 1100']
       ]
     },
     ember: {
       early: [
-        ['Upper smugglers', 'Sixteen heavy Speeders join the wave on the upper road.', '16 yellow 0.4 high'],
-        ['Lower escort', 'Four heavy Bulwarks join the wave on the lower road.', '4 bulwark 0.8 low'],
-        ['Stray brood', 'Seven heavy Carriers join the wave.', '7 carrier 0.5']
+        ['Upper smugglers', 'Sixteen Speeders join the wave on the upper road.', '16 yellow 0.4 high', 'gold 180'],
+        ['Lower escort', 'Four heavy Bulwarks join the wave on the lower road.', '4 bulwark 0.8 low', 'upgrade'],
+        ['Stray brood', 'Seven Carriers join the wave.', '7 carrier 0.5', 'shields 5']
       ],
       late: [
-        ['Reaver hunt', 'Eight heavy Reavers join the wave on the upper road.', '8 reaver 0.6 high'],
-        ['Blink cell', 'Eighteen heavy Blinks join the wave, four of them through the rift.', '14 blink 0.4, 4 blink 0.4 rift'],
-        ['Slag column', 'Four heavy Menders and ten heavy Bulwarks join the wave on the lower road.', '10 bulwark 0.6 low, 4 mender 0.6 low'],
-        ['Gunship wing', 'Sixteen heavy Gunships join the wave, four of them through the rift.', '12 green 0.5 high, 4 green 0.5 rift']
+        ['Reaver hunt', 'Eight Reavers join the wave on the upper road.', '8 reaver 0.6 high', 'gold 450'],
+        ['Blink cell', 'Eighteen heavy Blinks join the wave, four of them through the rift.', '14 blink 0.4, 4 blink 0.4 rift', 'upgrade'],
+        ['Slag column', 'Four Menders and ten Bulwarks join the wave on the lower road.', '10 bulwark 0.6 low, 4 mender 0.6 low', 'gold 600'],
+        ['Gunship wing', 'Sixteen Gunships join the wave, four of them through the rift.', '12 green 0.5 high, 4 green 0.5 rift', 'shields 8']
       ],
       deep: [
-        ['Twin warbands', 'Thirteen heavy Reavers join the wave, four of them through the rift.', '9 reaver 0.5 high, 4 reaver 0.5 rift'],
-        ['Rogue Captain', 'A Shield Captain and nine heavy Menders join the wave on the upper road.', '1 boss 0.5 x0.35 t6 high, 9 mender 0.5 high'],
-        ['Ghost squadron', 'Twenty-four heavy Blinks join the wave, six of them through the rift.', '18 blink 0.4, 6 blink 0.4 rift'],
-        ['Rear guard', 'Twelve heavy Bulwarks join the wave, all twelve through the rift.', '12 bulwark 0.5 rift']
+        ['Twin warbands', 'Thirteen Reavers join the wave, four of them through the rift.', '9 reaver 0.5 high, 4 reaver 0.5 rift', 'gold 900'],
+        ['Rogue Captain', 'A Shield Captain and nine heavy Menders join the wave on the upper road.', '1 boss 0.5 x0.35 t6 high, 9 mender 0.5 high', 'upgrade'],
+        ['Ghost squadron', 'Twenty-four Blinks join the wave, six of them through the rift.', '18 blink 0.4, 6 blink 0.4 rift', 'shields 10'],
+        ['Rear guard', 'Twelve Bulwarks join the wave, all twelve through the rift.', '12 bulwark 0.5 rift', 'gold 1100']
       ]
     }
   }
   const contracts = freeze(Object.fromEntries(Object.entries(offers).map(([map, pools]) => [map,
-    Object.fromEntries(Object.entries(pools).map(([pool, list]) => [pool, list.map(([name, text, ships]) => ({ name, text, ships: fleet(ships, map) }))]))])))
+    Object.fromEntries(Object.entries(pools).map(([pool, list]) => [pool, list.map(([name, text, ships, pay]) => ({ name, text, ships: fleet(ships, map), pay: paid(pay) }))]))])))
 
   // One row per wave of the original campaign: its name, its lesson and what the rift, the roads and the Captain add.
   const campaigns = {

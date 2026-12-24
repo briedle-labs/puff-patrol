@@ -414,7 +414,8 @@ test('platoons, contracts and their undo survive a reload', () => {
 
     disk.data.clear()
     while (!Siege.contract(session.run)) clear(session)
-    const { salvage } = session.run
+    const { salvage, game:{ gold, wave } } = session.run
+    const { kind, amount } = Siege.contract(session.run).pay
     assert.ok(Siege.contract(session.run))
     accept(session,{ kind:'contract' })
     const reopened = again()
@@ -422,7 +423,9 @@ test('platoons, contracts and their undo survive a reload', () => {
     assert.equal(reopened.run.contract,true)
     assert.deepEqual(reopened.run.game.towers[2],{ unit:'marksman', type:'dart', level:2, cooldown:0, ...(target && { target }), platoon:true })
     clear(session)
-    assert.ok(again().run.salvage > salvage)
+    const { run } = again()
+    if (kind === 'upgrade') assert.ok(run.salvage > salvage)
+    if (kind === 'gold') assert.ok(run.game.gold >= gold + amount,wave + '')
     assert.equal(again().run.contracts,1)
     assert.equal(again().run.contract,false)
   }

@@ -906,8 +906,37 @@ function contracted(seed = 1) {
   return run
 }
 
-test('an accepted contract adds its ships and pays one upgrade when the wave is cleared', () => {
-  const run = contracted(), plain = contracted()
+function offering(kind) {
+  for (let seed = 1; ; seed++) if (Siege.contract(contracted(seed)).pay.kind === kind) return contracted(seed)
+}
+
+test('a contract pays what it offers, and never more shields than were lost', () => {
+  for (const [kind, lives] of [['gold', 20], ['shields', 9], ['shields', 19], ['upgrade', 20]]) {
+    const run = offering(kind), plain = offering(kind)
+    const { pay: { amount }, load, ships } = Siege.contract(run)
+    assert.ok(load > 0 && ships.length)
+    for (const each of [run, plain]) each.game.lives = lives
+    accept(run, { kind: 'contract' })
+    for (const each of [run, plain]) {
+      accept(each, { kind: 'start' })
+      each.game.queue.length = 0
+      play(each)
+    }
+    const gained = [run.game.gold - plain.game.gold, run.game.lives - plain.game.lives, run.salvage - plain.salvage]
+    assert.deepEqual(gained, { gold: [amount, 0, 0], shields: [0, Math.min(amount, 20 - lives), 0], upgrade: [0, 0, 1] }[kind])
+    assert.equal(run.contracts, 1)
+  }
+})
+
+test('every map mixes the three kinds of pay, and only upgrades bring heavy ships', () => {
+  for (const pools of Object.values(Forces.contracts)) for (const offers of Object.values(pools)) {
+    assert.deepEqual(new Set(offers.map(({ pay }) => pay.kind)), new Set(['upgrade', 'gold', 'shields']))
+    for (const { text, pay } of offers) assert.equal(/heavy/.test(text), pay.kind === 'upgrade', text)
+  }
+})
+
+test('an accepted contract adds its ships and pays when the wave is cleared', () => {
+  const run = offering('upgrade'), plain = offering('upgrade')
   refuse(before(1), { kind: 'contract' })
   const { ships } = Siege.contract(run)
   const extra = ships.reduce((sum, { count }) => sum + count, 0)

@@ -223,7 +223,7 @@ function commander({ Siege, Forces }, options) {
 
   function fight() {
     const { game } = run
-    if (Siege.contract(run) && !run.contract && (Array.isArray(contracts) ? contracts.includes(game.wave + 1) : contracts)) Siege.order(run, { kind: 'contract' })
+    if (Siege.contract(run) && !run.contract && (Array.isArray(contracts) ? contracts.includes(game.wave + 1) : contracts === 'read' ? reads({ Forces }, run, Siege.contract(run)) : contracts)) Siege.order(run, { kind: 'contract' })
     if (Array.isArray(hero)) Siege.order(run, { kind: 'move', x: hero[0], y: hero[1] })
     due = []
     const { lives } = game, { gold } = game
@@ -258,6 +258,13 @@ function commander({ Siege, Forces }, options) {
   const { game } = run
   const won = game.phase === 'won'
   return { run, report, falls, won, lives: game.phase === 'lost' ? 0 : game.lives, wave: game.phase === 'lost' ? game.wave - 1 : game.wave }
+}
+
+// A player who reads the offer: declines one that would swell the wave too much for what it pays, or pays what the base has no use for.
+function reads({ Forces }, run, { pay: { kind, amount }, load }) {
+  const { lives, gold } = run.game
+  if (kind === 'upgrade') return load < 1.6
+  return load < .65 && (kind === 'gold' ? gold < amount : Forces.rules(run.mode).lives - lives >= amount / 2)
 }
 
 const tiers = {
@@ -395,10 +402,10 @@ const table = {
       [line, ...cross(maps, ['away', 'follows']).map(([map, hero]) => results.find(({ job }) => job.map === map && job.line === line && job.hero === hero).row)])]
   },
   contracts: {
-    title: 'Campaigns won when every contract is declined, or signed',
-    jobs: shape => cross(shape.modes, shape.maps, names, seeds(shape, .5), [false, true]).map(([mode, map, name, seed, sign]) => ({ mode, map, name, seed, sign })),
+    title: 'Campaigns won when every contract is declined, every one signed, or only those worth their pay',
+    jobs: shape => cross(shape.modes, shape.maps, names, seeds(shape, .5), [false, true, 'read']).map(([mode, map, name, seed, sign]) => ({ mode, map, name, seed, sign })),
     row: (play, { mode, map, name, seed, sign }) => brief(play({ mode, map, seed, army: armies[name], ...tiers[mode === 'standard' ? 'follows' : 'sharp'], contracts: sign })),
-    finish: (results, shape) => [['mode', 'map', 'declines', '', 'signs', ''], ...cross(shape.modes, shape.maps).map(([mode, map]) => [mode, map, ...[false, true].flatMap(sign => {
+    finish: (results, shape) => [['mode', 'map', 'declines', '', 'signs', '', 'reads', ''], ...cross(shape.modes, shape.maps).map(([mode, map]) => [mode, map, ...[false, true, 'read'].flatMap(sign => {
       const rows = results.filter(({ job }) => job.mode === mode && job.map === map && job.sign === sign).map(({ row }) => row)
       return [percent(rows.map(r => r.won)), mean(rows.map(r => r.wave)).toFixed(1)]
     })])]

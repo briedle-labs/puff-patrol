@@ -76,7 +76,7 @@ Two identical trained squads merged into one stronger squad on a single site. It
 
 **Upgrade**
 
-A lasting choice of one in three, for towers and squads alike. Waves 3, 6 and 9, research ships and contracts each bring one.
+A lasting choice of one in three, for towers and squads alike. Waves 3, 6 and 9, research ships and some contracts each bring one.
 
 **Orbital strike**
 
@@ -92,7 +92,7 @@ A tower and a squad in the hero's ring together, which makes everything in the r
 
 **Contract**
 
-An offer to face extra ships in one wave for an upgrade.
+An offer to face extra ships in one wave for an upgrade, credits or lost shields. The better the pay, the heavier the ships.
 
 **Threat**
 

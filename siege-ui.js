@@ -215,6 +215,7 @@ const SiegeScreen = (() => {
     let aiming = null
     let choosing = false
     let banked = 0
+    let signed = null
     let rescue = null
     let warned = false
     // The boss wave just cleared, until its reward has been read, and the ten waves the list shows.
@@ -619,7 +620,9 @@ const SiegeScreen = (() => {
         if (game.gold >= cheapest) return refuse('Build on a + first')
         if (session.canUndo()) return refuse('Undo a sale to keep a defender')
       }
+      const offer = session.run.contract && Siege.contract(session.run)
       if (!command(swarm ? { kind: 'start', swarm: true } : { kind: 'start' })) return
+      signed = offer ? offer.pay : null
       banked = game.gold
       holding = null
       select(null)
@@ -1054,16 +1057,18 @@ const SiegeScreen = (() => {
       })))]
     }
 
+    const payment = ({ kind, amount }) => ({ upgrade: 'an upgrade', gold: amount + ' credits', shields: 'up to ' + amount + ' lost shields' })[kind]
+
     function contractCard(run) {
       const deal = Siege.contract(run)
       if (!deal) return []
-      const { name, text, ships } = deal
+      const { name, text, ships, pay, load } = deal
       const node = button('siege-tool', signContract, run.contract ? 'Drop it' : 'Accept')
       mark(node, 'aria-pressed', run.contract)
       bind(() => { node.disabled = settling() })
       const section = el('section', 'siege-contract',
         el('div', '', el('h2', '', 'Contract. ' + onScreen(name)),
-          el('p', '', ...[...new Set(ships.map(({ type }) => type))].map(type => picture(Art[type])), onScreen(text) + ' No credits, but clearing it earns ', el('b', '', 'an alien upgrade'), '.')), node)
+          el('p', '', ...[...new Set(ships.map(({ type }) => type))].map(type => picture(Art[type])), onScreen(text) + ' The wave gets ' + faster(1 + load) + ' times as tough. Clearing it earns ', el('b', '', payment(pay)), '.')), node)
       section.toggleAttribute('data-accepted', run.contract)
       return [section]
     }
@@ -1939,7 +1944,7 @@ const SiegeScreen = (() => {
         settle(600)
         const { waveDamage } = session.run.game
         if (rules.spoils[wave] && wave < lastWave) chapter = wave
-        say('Wave ' + wave + ' cleared\n' + (waveDamage ? plural(waveDamage, 'shield') + ' lost' : 'No shields lost'), { big: true })
+        say('Wave ' + wave + ' cleared\n' + (signed ? 'Contract paid ' + payment(signed) : waveDamage ? plural(waveDamage, 'shield') + ' lost' : 'No shields lost'), { big: true })
         if (session.run.game.phase !== 'won') chime(523, 659, 784)
       },
       won() {
@@ -2207,7 +2212,7 @@ const SiegeScreen = (() => {
           [glyph('aim'), 'Aim your strike', 'Kills charge the orbital strike. Drag its button onto the map to aim, or tap it to hit the lead ship.'],
           [glyph('barrage'), 'Call a barrage', firstStrike.name + ' unlocks a barrage around your hero, with a charge of its own. Either breaks a barrier in one hit.'],
           [picture(Art[pin.type]), 'Free pinned defenders', 'From wave ' + pin.from + ' Gunships pin towers and squads for ' + pin.hold + 's. Stand beside one to free or guard it.'],
-          [SiegeArt.icon('ufo'), 'Earn upgrades', 'You choose one after waves ' + Forces.drafts.slice(0, -1).join(', ') + ' and ' + Forces.drafts.at(-1) + '. Shoot down a bonus UFO or clear a contract for more.'],
+          [SiegeArt.icon('ufo'), 'Earn upgrades', 'You choose one after waves ' + Forces.drafts.slice(0, -1).join(', ') + ' and ' + Forces.drafts.at(-1) + '. Shoot down a bonus UFO or clear a contract that pays one for more.'],
           [glyph('nuke'), 'Save the nuke', 'You earn one on waves 5, 15 and 25 and can hold two. It clears the road and costs you ' + Forces.nuke.squads + ' defenders.'],
           [SiegeArt.icon('railgun', { level: 5 }), 'Reach level 5', 'The Mothership opens level 4 and tower evolutions. The Regent opens level 5.']
         ]

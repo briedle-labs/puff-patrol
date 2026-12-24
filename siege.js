@@ -158,9 +158,13 @@ const Siege = (() => {
     return { ...locate(game, at, lane), open: game.phase === 'running' && fleet(game, game.wave).some(group => group.at) }
   }
 
+  // `load` is the hull the contract adds, as a share of what the wave already brings.
   function contract(run) {
     const offer = run.game.phase === 'ready' && contractsOf(run).get(upcoming(run))
-    return offer ? structuredClone(offer) : null
+    if (!offer) return null
+    const { engine: { fleet }, rules: { enemies } } = campaign(run.mode)
+    const hull = ships => ships.reduce((sum, { type, count, might = 1 }) => sum + count * enemies[type].hp * might, 0)
+    return { ...structuredClone(offer), load: hull(offer.ships) * forces.heavy[offer.pay.kind] / hull(fleet(run.game, upcoming(run))) }
   }
 
   function salvageChoices({ seed, salvage, game: { tech } }) {
@@ -346,7 +350,7 @@ const Siege = (() => {
       const extra = run.contract && contract(run)
       if (typeof swarm !== 'boolean' || !engine(mode).start(game, swarm)) return false
       const hp = forces.flyover.waves[game.wave]
-      if (extra) reinforce(game, extra.ships)
+      if (extra) reinforce(game, extra)
       run.tally = game.tally = game.towers.map(() => null)
       run.frame = 0
       run.ufo = hp ? { ...Raid.position(0), hp, maxHp: hp, status: 'incoming' } : null
@@ -387,8 +391,8 @@ const Siege = (() => {
     }
   }
 
-  function reinforce(game, ships) {
-    const late = ships.flatMap(({ count, ...ship }) => Array(count).fill({ ...ship, might: (ship.might || 1) * forces.heavy, unpaid: true }))
+  function reinforce(game, { ships, pay: { kind } }) {
+    const late = ships.flatMap(({ count, ...ship }) => Array(count).fill({ ...ship, might: (ship.might || 1) * forces.heavy[kind], unpaid: true }))
     game.queue.splice(Math.ceil(game.queue.length / 2), 0, ...late)
     game.waveTotal = game.queue.length
   }
@@ -554,8 +558,11 @@ const Siege = (() => {
     const events = airborne(run) ? [depart(run, 'escaped', 'escape')] : []
     if (phase === 'lost') return [...events, { kind: 'lost', wave }]
     if (run.contract) {
+      const { kind, amount } = contractsOf(run).get(wave).pay
       run.contracts++
-      run.salvage++
+      if (kind === 'upgrade') run.salvage += amount
+      else if (kind === 'gold') run.game.gold += amount
+      else run.game.lives = Math.min(campaign(run.mode).rules.lives, run.game.lives + amount)
     }
     run.contract = false
     supply(run)

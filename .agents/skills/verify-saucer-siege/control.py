@@ -2010,7 +2010,7 @@ def rift_and_flyover(page: Page) -> None:
     """Merge a platoon, down the research ship, free a pinned defender, use the nuke, rebuild and sign a contract."""
     merge(page, 5, 6)
     put_away(page)
-    call, upgrades = page.locator(".siege-call"), page.locator(".siege-decision .siege-card")
+    call = page.locator(".siege-call")
 
     def divert() -> None:
         tap(page, ".siege-call")
@@ -2033,12 +2033,15 @@ def rift_and_flyover(page: Page) -> None:
     while rebuild.count():
         rebuild.first.tap()
         page.wait_for_timeout(300)
-    page.locator(".siege-contract button").tap()
-    expect(page.locator(".siege-contract")).to_have_attribute("data-accepted", "")
+    offer = page.locator(".siege-contract")
+    expect(offer).to_contain_text("times as tough")
+    pay = offer.locator("p b").inner_text()
+    offer.locator("button").tap()
+    expect(offer).to_have_attribute("data-accepted", "")
     capture(page, "contract")
     put_away(page)
     fight(page, 8, trips=((560, 220), (200, 270)))
-    expect(upgrades).to_have_count(3)
+    expect(page.locator(".siege-note")).to_contain_text("Contract paid " + pay)
     capture(page, "contract-reward")
 
 
