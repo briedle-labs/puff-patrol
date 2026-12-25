@@ -1,6 +1,6 @@
 ---
 name: verify-saucer-siege
-description: Use before reporting a change to Saucer Siege as done, or to check its layout, controls, combat and offline downloads in Chrome, Chromium or WebKit.
+description: Use before reporting a change to Saucer Siege as done, or to drive Saucer Siege in Chrome, Chromium or WebKit and check its layout, controls, combat and offline downloads.
 ---
 
 # Verify Saucer Siege
@@ -13,16 +13,14 @@ Run from the project root with [uv](https://docs.astral.sh/uv/getting-started/in
 uv run --script .agents/skills/verify-saucer-siege/control.py launch
 ```
 
-For another engine, install it once and append `--engine chromium` or `--engine webkit` to each command. If Linux lacks system libraries, add `--with-deps` (may need administrator access).
+For another engine, install it once and append `--engine chromium` (honors `E2E_CHROMIUM` when set) or `--engine webkit` to each command. On Linux, add `--with-deps` if system libraries are missing (may need administrator access).
 
 ```sh
 uv run --no-project --with playwright==1.61.0 playwright install chromium --only-shell
 uv run --no-project --with playwright==1.61.0 playwright install webkit
 ```
 
-Every command opens a fresh headless profile, checks readiness, saves `start.png` and closes the browser. Expect a painted map, four towers, ten sites, 150 credits, 20 shields and Start wave enabled on wave 1/30. These checks open the tower game behind Blitz and remixes at `?campaign=classic`. The campaign's own drives go on from there to the bare address.
-
-If an engine reports missing system libraries on Linux, add `--with-deps` to its install command.
+Every command snapshots `--root`, opens a fresh headless profile, checks readiness, saves `start.png` and closes the browser. Expect a painted map, four towers, ten sites, 150 credits, 20 shields and Start wave enabled on wave 1/30. `launch`, `doctor` and the tower-game drives open `?campaign=classic`; the campaign's own drives continue from there to the bare address.
 
 ## Doctor
 
@@ -42,11 +40,12 @@ Not covered:
 
 - **Phones.** Touch and viewports are simulated. Record physical phone tests separately.
 - **Sound.** Drives check only the mute control. Listen to audio changes.
-- **Hosting.** Local drives use `index.html` directly or a test origin, which can't prove hosting, cache freshness or server headers. Repeat affected checks with `--live` after publishing.
+- **Hosting.** Local drives use a startup snapshot of `index.html` over `file://` or `https://game.test/`, which can't prove hosting, cache freshness or server headers. Repeat affected checks with `--live` after publishing.
+- **Standalone drills and missions.** `hero.html` has no automated drive here; `lab.html` and `missions.html` belong to `verify-saucer-siege-lab`.
 
 ## Evidence
 
-Each run prints its folder, under `%LOCALAPPDATA%/SaucerSiege-verify/` on Windows or the temporary directory elsewhere. Check the exit code, the final `pass` entry in `actions.jsonl`, the screenshots and the effect of each changed action. Keep the folder.
+Each run prints its folder: `%LOCALAPPDATA%\saucer-siege-verify\<run-id>\` on Windows or `~/.cache/saucer-siege-verify/<run-id>/` on Linux (`$XDG_CACHE_HOME/saucer-siege-verify/<run-id>/` when set). Check the exit code, the final `pass` entry in `actions.jsonl`, the screenshots and the effect of each changed action. Keep the folder.
 
 - Use player controls for proof. Leave the simulation, timers and game handlers intact.
 - Verify what an offline or dry run did from its files and network activity.
@@ -56,7 +55,10 @@ Each run prints its folder, under `%LOCALAPPDATA%/SaucerSiege-verify/` on Window
 
 ## Cleanup
 
-Cleanup is automatic on success and failure. Confirm the `cleanup` log entry and that the evidence remains. After an interrupted run, check the logged PID's current identity and stop only that run's process.
+Cleanup is automatic on success and failure. Confirm the `cleanup` log entry and that the evidence remains. After an interrupted run, check each PID from the `launch` entry's `pids` list and stop only that run's browser process—never kill processes by name (`--engine webkit` logs no PIDs):
+
+- **Windows PowerShell (not run on Windows):** `Get-Process -Id <pid>` then `Stop-Process -Id <pid>`
+- **Linux:** `ps -p <pid> -o pid,comm,args` then `kill <pid>`
 
 ## Helpers
 

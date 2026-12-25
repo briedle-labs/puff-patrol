@@ -44,6 +44,22 @@ def chromium_launch_options(engine: str, env=None) -> dict[str, str]:
     return {"executable_path": executable} if executable else {}
 
 
+def evidence_root(env=None) -> Path:
+    """Keep evidence under %LOCALAPPDATA% on Windows and ~/.cache on Linux/macOS."""
+    source = os.environ if env is None else env
+    if local := source.get("LOCALAPPDATA"):
+        base = Path(local)
+    elif xdg := source.get("XDG_CACHE_HOME"):
+        base = Path(xdg)
+    else:
+        base = Path.home() / ".cache"
+    return base / "saucer-siege-verify"
+
+
+site_root: Path | None = None
+errors: list[str] = []
+
+
 def capture(page: Page, name: str) -> None:
     """Keep the action log, visible counters and matching screenshot together."""
     page.screenshot(path=out / f"{name}.png")
@@ -283,7 +299,7 @@ def snapshot_site(source: Path, destination: Path) -> Path:
 
 
 def local_files(page: Page, site: Path | None = None) -> str:
-    root = (args.root if site is None else site).resolve()
+    root = (site or site_root or args.root).resolve()
 
     def serve(route):
         path = (root / urlsplit(route.request.url).path.lstrip("/")).resolve()
@@ -408,6 +424,8 @@ def workshop(page: Page) -> None:
     # A friend's browser has no towers from the creator's profile.
     with page.context.browser.new_context(viewport=dict(width=390,height=844),has_touch=True) as fresh:
         friend = fresh.new_page()
+        configure_timeouts(friend)
+        friend.on("pageerror", lambda e: errors.append(str(e)))
         friend.goto(url if args.live else local_files(friend) + "#" + urlsplit(url).fragment)
         expect_setup(friend,500,5,4)
         expect(friend.locator("#pad1")).to_have_accessible_name("Empty site 2")
@@ -491,7 +509,7 @@ def team(page: Page) -> None:
     tap(page,"#shareSetup")
     preset = page.locator("#shareUrl").input_value()
     tap(page,"#close")
-    url = LIVE+"build.html" if args.live else page.url.replace("index.html","build.html")
+    url = LIVE+"build.html" if args.live else page.url.split("?")[0].replace("index.html","build.html")
     page.goto(url)
     page.evaluate("document.fonts.ready")
     expect(page.locator(".tag")).to_have_text("Cannon Lab")
@@ -552,6 +570,7 @@ def team(page: Page) -> None:
     expect(page.locator("#editValue")).to_have_text(radius)
     expect(page.locator("#usingWeb a")).to_have_attribute("href","https://github.com/briedle-labs/saucer-siege/edit/main/presets.js")
     page.screenshot(path=out/"web-editor.png")
+    page.goto("about:blank")
     page.goto(url + "#splash=" + radius)
     expect(page.locator("#radius")).to_have_value(radius)
     assert f"to {radius}" in prompt.input_value()
@@ -1284,6 +1303,7 @@ def arrival(page: Page) -> None:
     with page.context.browser.new_context(viewport=dict(width=390, height=664), has_touch=True) as fresh:
         friend = fresh.new_page()
         configure_timeouts(friend)
+        friend.on("pageerror", lambda e: errors.append(str(e)))
         if not args.live:
             local_files(friend)
         opens(friend, home, "Standard")
@@ -1363,6 +1383,8 @@ def arrival(page: Page) -> None:
     saved.value.save_as(file)
     with page.context.browser.new_context(viewport=dict(width=390, height=664), has_touch=True) as offline_friend:
         copy = offline_friend.new_page()
+        configure_timeouts(copy)
+        copy.on("pageerror", lambda e: errors.append(str(e)))
         requests = disconnect(copy)
         opens(copy, file.as_uri(), "Standard")
         capture(copy, "plain-download")
@@ -1447,14 +1469,18 @@ SHARES = {(390, 844): .70, (390, 664): .66, (320, 568): .62, (430, 932): .70, (7
           (844, 390): .68, (667, 375): .66, (1366, 768): .70, (1920, 945): .74}
 
 
+def settle_layout(page: Page, facing: str) -> None:
+    """Wait for the resize observer and any closing panel slide to finish before measuring or shooting."""
+    expect(page.locator("#siege")).to_have_attribute("data-map", facing)
+    page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 260))))")
+
+
 def fills_screen(page: Page) -> None:
     """Every screen gives most of itself to the 900 by 576 map, not counting the ground painted around it."""
     shares = {}
     for (w, h), least in SHARES.items():
         page.set_viewport_size(dict(width=w, height=h))
-        expect(page.locator("#siege")).to_have_attribute("data-map", "upright" if h > w else "wide")
-        # The layout follows a resize on the next frame, and a panel may still be sliding away.
-        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 260))))")
+        settle_layout(page, "upright" if h > w else "wide")
         box = page.locator(".siege-map").bounding_box()
         shares[f"{w}x{h}"] = share = round(box["width"] * box["height"] / (w * h), 3)
         log("map-share", width=w, height=h, share=share, least=least)
@@ -1483,6 +1509,8 @@ def battlefield(page: Page) -> None:
     expect(panel).to_be_hidden()
     fills_screen(page)
     page.set_viewport_size(dict(width=390, height=664))
+    settle_layout(page, "upright")
+    expect(panel).to_be_hidden()
     capture(page, "upright-planning")
 
     for pad in (3, 7, 8, 9):
@@ -1552,7 +1580,7 @@ def battlefield(page: Page) -> None:
     capture(page, "upright-battle")
     for w, h, facing in [(844, 390, "wide"), (390, 844, "upright"), (667, 375, "wide"), (720, 720, "wide"), (390, 664, "upright")]:
         page.set_viewport_size(dict(width=w, height=h))
-        expect(root).to_have_attribute("data-map", facing)
+        settle_layout(page, facing)
         expect(go).to_have_attribute("data-step", "running")
         expect(page.locator(siege_site(9))).to_have_accessible_name(re.compile("Infantry"))
         capture(page, f"turned-{w}x{h}")
@@ -2014,12 +2042,6 @@ def evolve_and_master(page: Page) -> None:
     """Behind the Mothership a level 3 tower evolves and an advanced squad reaches level 4."""
     choose(page)
     put_away(page)
-    page.evaluate("""() => {
-        const key = 'xeno-watch:siege-standard:1', save = JSON.parse(localStorage.getItem(key))
-        save.start.gold = 900
-        localStorage.setItem(key, JSON.stringify(save))
-    }""")
-    page.reload()
     assert improve(page, 2, "Quake")
     expect(page.locator(siege_site(2))).to_have_accessible_name(re.compile("Quake level 4"))
     capture(page, "evolved-tower")
@@ -2169,7 +2191,9 @@ def defend(page: Page, team: list[tuple[int, str]]) -> None:
 
 
 def run() -> None:
-    errors = []
+    global site_root
+    errors.clear()
+    site_root = None
     with sync_playwright() as pw:
         if args.engine == "webkit":
             browser = pw.webkit.launch()
@@ -2191,8 +2215,9 @@ def run() -> None:
             page.on("download", lambda d: log("download", name=d.suggested_filename))
             try:
                 site = None if args.live else snapshot_site(args.root, out / "site")
+                site_root = site
                 url = LIVE if site is None else (site / "index.html").as_uri()
-                if args.feature in ("offline", "layout", "sectors", "checkpoint", "endurance", "research", "workshop", "blitz", "guide", "visibility", "team", "performance", "campaign", "arrival", "retreat", "battlefield") and site is not None:
+                if args.feature in ("offline", "layout", "sectors", "checkpoint", "endurance", "research", "workshop", "blitz", "guide", "visibility", "team", "performance", "campaign", "arrival", "retreat", "battlefield", "voice") and site is not None:
                     url = local_files(page, site)
                 page.goto(url + TOWERS)
                 doctor(page)
@@ -2205,6 +2230,7 @@ def run() -> None:
                 page.screenshot(path=out / "failure.png")
                 raise
             finally:
+                site_root = None
                 ctx.close()
         finally:
             browser.close()
@@ -2229,8 +2255,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if (args.command == "drive") != bool(args.feature):
         parser.error("Only drive takes a feature and requires one.")
-    evidence = Path(os.getenv("LOCALAPPDATA", tempfile.gettempdir())) / "SaucerSiege-verify"
-    evidence.mkdir(exist_ok=True)
+    evidence = evidence_root()
+    evidence.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix=datetime.datetime.now().strftime("%Y%m%d-%H%M%S-"), dir=evidence))
     print(out, flush=True)
     run()

@@ -15,13 +15,13 @@ The first download needs a web origin.
 
 `team`:
 
-- **Invite.** Share gives the game link. Build together gives the game first and the Cannon lab second. The lab shows Play full game. The email draft link and team guide work.
+- **Invite.** Share gives the game link. Build together gives the game first and the Cannon lab second, with all lines fitting inside the invitation box without vertical clipping. The lab shows Play full game, and the email draft link and team guide work.
 - **Previews.** Each page names a different 1200 × 630 image. Check both `link-preview` entries. A messenger may cache an older one.
-- **Cannon lab.** Compare `together-390.png` with `together-1366.png`. The lab and preset show the same Big bang radius. The standard Cannon hits five and a 240 px one hits twelve (241 px if Big bang is already 240 px). Online and downloaded versions both reach wave 2 with a 12-ship Swarm bonus.
+- **Cannon lab.** Compare `together-390.png` with `together-1366.png`. The lab and preset show the same Big bang radius. The standard Cannon hits five and a 240 px one hits twelve (241 px if Big bang is already 240 px). Online and downloaded versions both reach wave 2 with a 12-ship Swarm hit (check `Swarm bonus +20` in `blast-web.png` and `blast-file.png`).
 - **Prompt.** Inspect `own-idea.png`. The single prompt includes only the selected idea, stops for playtesting and waits for a **publish** reply. A blank idea or the preset's existing radius disables the action.
 
 No drive writes to the clipboard, sends an invitation or commits anything.
 
-A plain copy opens like the bare address. A remix always opens the tower game, where its settings apply. The downloaded file omits the main Download button. Save another copy from Make it yours. Shared URLs carry only the four settings and an optional Cannon blast radius.
+A plain copy opens like the bare address. A remix always opens the tower game, where its settings apply. The downloaded file omits the classic footer Download button (save another copy from Make it yours, or from More to play → Download in the campaign). Shared URLs carry only the four settings and an optional Cannon blast radius.
 
 Chrome and Chromium use browser offline mode. Playwright WebKit rejects even local files in that mode, so its drive aborts every HTTP and HTTPS request instead. All engines fail if the game attempts a web request.

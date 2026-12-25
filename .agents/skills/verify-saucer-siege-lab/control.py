@@ -24,7 +24,11 @@ LIVE = "https://briedle-labs.github.io/saucer-siege/lab.html"
 LOCAL = "https://lab.test/lab.html"
 BEND = (252, 350)
 BOARD = (900, 576)
-FILES = ["lab.html", "forces.js", "lab/arsenal.js", "lab/runner.js", "lab/search.js", "lab/ui.js", "lab/cli.cjs", "lab/strikes.js"]
+FILES = [
+    "lab.html", "forces.js", "hero.js", "hero-art.js", "missions.html", "missions.js",
+    "mothership.js", "command.js", "lab/lab.css", "lab/arsenal.js", "lab/runner.js",
+    "lab/search.js", "lab/ui.js", "lab/cli.cjs", "lab/strikes.js",
+]
 
 
 def chromium_launch_options(engine: str, env=None) -> dict[str, str]:
@@ -34,6 +38,18 @@ def chromium_launch_options(engine: str, env=None) -> dict[str, str]:
     source = os.environ if env is None else env
     executable = source.get("E2E_CHROMIUM")
     return {"executable_path": executable} if executable else {}
+
+
+def evidence_root(env=None) -> Path:
+    """Keep evidence under %LOCALAPPDATA% on Windows and ~/.cache on Linux/macOS."""
+    source = os.environ if env is None else env
+    if local := source.get("LOCALAPPDATA"):
+        base = Path(local)
+    elif xdg := source.get("XDG_CACHE_HOME"):
+        base = Path(xdg)
+    else:
+        base = Path.home() / ".cache"
+    return base / "saucer-siege-lab-verify"
 
 DIRECT_TESLA = """
 const rules = require('./rules.js'), Game = require('./game.js')
@@ -233,6 +249,10 @@ def arsenal(page: Page) -> None:
     press(page, "#arsenalExampleBtn", touch=True)
     expect(page.locator("#arsenalScope")).to_contain_text("Armor example")
     expect(result).to_be_visible()
+    expect(page.locator("#arsenalBest")).to_contain_text("Shock Team")
+    expect(page.locator("#arsenalBest")).to_contain_text("20/20")
+    expect(page.locator("#arsenalBest")).to_contain_text("Cannon Lv3")
+    expect(page.locator("#arsenalBest")).to_contain_text("8/20")
     assert page.url == original
     press(page, "#arsenalRunBtn", touch=True)
     expect(page.locator("#arsenalScope")).to_contain_text("Wave 5")
@@ -274,7 +294,7 @@ def share(page: Page) -> None:
     assert actions == [{"frame": 0, "kind": "move", "x": x, "y": y}], actions
     capture(friend, "friend-retaken")
 
-    frames = cross_check(friend)["result"]["frames"]
+    frames = cross_check(friend, "run-friend")["result"]["frames"]
     press(friend, "#speedBtn", touch=True)
     press(friend, "#speedBtn", touch=True)
     expect(friend.locator("#speedBtn")).to_have_text("4×")
@@ -296,7 +316,7 @@ def share(page: Page) -> None:
 
 def missions(page: Page) -> None:
     examples = node("missions", "missions")["missions"]
-    press(page, ".missionsLink")
+    press(page, ".missionsLink", touch=True)
     page.wait_for_url("**/missions.html")
     expect(page.locator("#tactics")).to_be_hidden()
     page.screenshot(path=out / "missions.png")
@@ -482,8 +502,8 @@ if __name__ == "__main__":
     external: list[str] = []
     contexts: list = []
     browser: Browser
-    evidence = Path(os.getenv("LOCALAPPDATA", tempfile.gettempdir())) / "SaucerSiegeLab-verify"
-    evidence.mkdir(exist_ok=True)
+    evidence = evidence_root()
+    evidence.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix=datetime.datetime.now().strftime("%Y%m%d-%H%M%S-"), dir=evidence))
     print(out, flush=True)
     main()

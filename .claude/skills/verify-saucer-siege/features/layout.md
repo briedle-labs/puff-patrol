@@ -1,11 +1,11 @@
 # Board layout
 
-`layout` resizes across short landscape, portrait, tablet, nearly square and wide windows. Every pad center must be clickable and the map must keep its proportions.
+`layout` checks the classic tower game (`?campaign=classic`) across 20 short landscape, portrait, tablet, nearly square and wide windows. Every pad center must be clickable and the map must keep its proportions. For the campaign layout, see [the battlefield](battlefield.md).
 
 Inspect the layout PNGs for:
 
-- A Maps button beside the wave counter, readable fleet counts, unobstructed actions and main play buttons of at least 32 CSS pixels.
-- In phone landscape, three icons below the board for Download game, Share and Make it yours.
+- A Campaign link and Maps button beside the wave counter, readable fleet counts, unobstructed quick-map previews and actions, and main play buttons of at least 32 CSS pixels.
+- Three icon-only buttons below the board for Download game, Share and Make it yours in phone landscape and medium (595–1080 px container) windows.
 - Towers below the board in nearly square windows, and the control panel on the right in wide ones.
 
 Browser zoom can change the layout.

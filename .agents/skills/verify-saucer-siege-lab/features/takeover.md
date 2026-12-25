@@ -7,4 +7,4 @@
 - The link holds exactly `[{frame: 0, kind: "move", x: 252, y: 350}]`.
 - `node lab/cli.cjs run <link>` matches the page's shields, kills and spend (`run-page.json`).
 
-In Build mode the pad buttons cover the map, and on a phone the Tesla's covers the bend. Move mode turns off pointer events on `#pads`. Chrome reports whole CSS pixels, so aim at a pixel. A fractional click at the ideal point records (252, 349).
+In Build mode the `#pads` overlay covers the whole map and intercepts map clicks; Move mode turns off pointer events on `#pads` so taps reach `#scene`. Chrome reports whole CSS pixels, so aim at a pixel. A fractional click at the ideal point records (252, 349).
