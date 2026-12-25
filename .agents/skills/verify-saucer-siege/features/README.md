@@ -1,6 +1,6 @@
 # Saucer Siege verification map
 
-Run each drive as `uv run --script .agents/skills/verify-saucer-siege/control.py drive <name>` from the project root. Each starts a fresh, unmodified game with the [launch resources](../SKILL.md#launch).
+Run each drive as `uv run --script .agents/skills/verify-saucer-siege/control.py drive <name>` from the project root. Each starts a fresh, unmodified game with the [launch resources](../SKILL.md#launch). Run multi-minute drives (`campaign`, `endurance`, `bloom`, `ember`) in separate commands rather than chaining them past a 10-minute command timeout.
 
 | Player journey | Drives |
 | --- | --- |

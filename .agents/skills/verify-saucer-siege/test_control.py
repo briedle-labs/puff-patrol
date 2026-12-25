@@ -203,6 +203,57 @@ class ControlStartupTests(unittest.TestCase):
                 control.run()
         self.assertEqual(seen_html, ["<!doctype html><title>v1</title>"])
 
+    def test_sigterm_handler_closes_browser_and_logs_cleanup(self) -> None:
+        import json
+        import signal
+
+        control = _load_control()
+        launches: list[tuple[str, dict]] = []
+        events: list[tuple] = []
+        installed: dict[int, object] = {}
+        previous = object()
+
+        def fake_signal(sig, handler):
+            installed[sig] = handler
+            return previous
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out = root / "out"
+            out.mkdir()
+            (root / "index.html").write_text("<!doctype html>", encoding="utf-8")
+            control.args = types.SimpleNamespace(
+                command="launch",
+                feature=None,
+                engine="chromium",
+                root=root,
+                live=False,
+            )
+            control.out = out
+
+            def trigger_term(_page) -> None:
+                handler = installed.get(signal.SIGTERM)
+                self.assertTrue(callable(handler), "run() must install a SIGTERM handler")
+                handler(signal.SIGTERM, None)
+
+            with (
+                mock.patch.object(signal, "signal", side_effect=fake_signal),
+                mock.patch.object(control, "sync_playwright", lambda: _FakePlaywrightCM(launches, events)),
+                mock.patch.object(control, "doctor", trigger_term),
+                self.assertRaises(SystemExit) as caught,
+            ):
+                control.run()
+
+            self.assertEqual(caught.exception.code, 128 + signal.SIGTERM)
+            self.assertIn(("ctx.close",), events)
+            self.assertIn(("browser.close",), events)
+            self.assertIs(installed.get(signal.SIGTERM), previous)
+            actions = [
+                json.loads(line)["action"]
+                for line in (out / "actions.jsonl").read_text(encoding="utf-8").splitlines()
+            ]
+            self.assertIn("cleanup", actions)
+
 
 if __name__ == "__main__":
     unittest.main()

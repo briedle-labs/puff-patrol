@@ -36,6 +36,8 @@ Run every journey in the [feature map](features/README.md) that covers the chang
 uv run --script .agents/skills/verify-saucer-siege/control.py drive layout
 ```
 
+Run long 30-wave and campaign drives (`campaign`, `endurance`, `bloom`, `ember` — each takes several minutes on cloud CPUs) in individual commands rather than chaining them together past a 10-minute per-command timeout.
+
 Not covered:
 
 - **Phones.** Touch and viewports are simulated. Record physical phone tests separately.

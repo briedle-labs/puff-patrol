@@ -7,11 +7,13 @@
 
 import argparse
 import base64
+import contextlib
 import datetime
 import json
 import math
 import os
 import re
+import signal
 import subprocess
 import tempfile
 from pathlib import Path
@@ -436,6 +438,28 @@ def doctor() -> str:
     return revision
 
 
+@contextlib.contextmanager
+def _terminate_cleanly():
+    """Turn SIGTERM/SIGHUP into SystemExit so finally closes the browser cleanly."""
+    signals = [signal.SIGTERM]
+    if hasattr(signal, "SIGHUP"):
+        signals.append(signal.SIGHUP)
+    previous = {}
+
+    def handle(signum, _frame):
+        raise SystemExit(128 + signum)
+
+    for sig in signals:
+        with contextlib.suppress(OSError, ValueError):
+            previous[sig] = signal.signal(sig, handle)
+    try:
+        yield
+    finally:
+        for sig, old in previous.items():
+            with contextlib.suppress(OSError, ValueError):
+                signal.signal(sig, old)
+
+
 def main() -> None:
     global browser
     revision = doctor() if args.command == "doctor" else None
@@ -445,7 +469,7 @@ def main() -> None:
             cli[feature]()
     pages = [f for f in args.features if f not in cli]
     if args.command in ("doctor", "launch") or pages:
-        with sync_playwright() as pw:
+        with _terminate_cleanly(), sync_playwright() as pw:
             browser = pw.chromium.launch(**chromium_launch_options(args.engine))
             pids = [p["id"] for p in browser.new_browser_cdp_session().send("SystemInfo.getProcessInfo")["processInfo"]]
             log("launch", engine=args.engine, browser=browser.version, pids=pids)

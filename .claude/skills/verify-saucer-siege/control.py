@@ -6,11 +6,13 @@
 """Exercise Saucer Siege through browser controls in a new disposable profile."""
 
 import argparse
+import contextlib
 import datetime
 import json
 import os
 import re
 import shutil
+import signal
 import tempfile
 import time
 from pathlib import Path
@@ -2265,11 +2267,33 @@ def defend(page: Page, team: list[tuple[int, str]]) -> None:
         expect(button).to_be_in_viewport(ratio=.99)
 
 
+@contextlib.contextmanager
+def _terminate_cleanly():
+    """Turn SIGTERM/SIGHUP into SystemExit so finally closes the browser cleanly."""
+    signals = [signal.SIGTERM]
+    if hasattr(signal, "SIGHUP"):
+        signals.append(signal.SIGHUP)
+    previous = {}
+
+    def handle(signum, _frame):
+        raise SystemExit(128 + signum)
+
+    for sig in signals:
+        with contextlib.suppress(OSError, ValueError):
+            previous[sig] = signal.signal(sig, handle)
+    try:
+        yield
+    finally:
+        for sig, old in previous.items():
+            with contextlib.suppress(OSError, ValueError):
+                signal.signal(sig, old)
+
+
 def run() -> None:
     global site_root
     errors.clear()
     site_root = None
-    with sync_playwright() as pw:
+    with _terminate_cleanly(), sync_playwright() as pw:
         if args.engine == "webkit":
             browser = pw.webkit.launch()
         else:
