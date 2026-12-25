@@ -282,14 +282,13 @@ const Mothership = (() => {
 
   function fireAtMothership(session, events) {
     const { game, ufo, stats } = session
-    const reload = dt
     stats.focusFrames++
     for (let pad = 0; pad < game.towers.length; pad++) {
       const tower = game.towers[pad]
       if (!tower) continue
-      if (tower.cooldown > reload || ufo.hp <= 0) continue
+      if (tower.cooldown > dt || ufo.hp <= 0) continue
       const shot = Engine.stats(tower, game)
-      tower.cooldown = (tower.cooldown <= 0 ? tower.cooldown + reload : tower.cooldown) + shot.interval
+      tower.cooldown = (tower.cooldown <= 0 ? tower.cooldown + dt : tower.cooldown) + shot.interval
       stats.divertedShots++
       const damage = Math.round(shot.damage)
       ufo.hp = Math.max(0, ufo.hp - damage)
@@ -452,7 +451,6 @@ const Mothership = (() => {
   }
 
   return {
-    version,
     config,
     techs,
     emptyPlan,

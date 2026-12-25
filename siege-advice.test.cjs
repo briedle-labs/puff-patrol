@@ -44,9 +44,10 @@ test('advice stays quiet without squads or real danger, and covers every wave tr
   }
   const seen = []
   for (const map of Object.keys(Forces.maps)) {
-    for (const { wave, chief } of Forces.bosses(map)) {
+    for (const [wave, groups] of Object.entries(Forces.rules().sectors[map].waves)) {
+      const { chief } = groups.find(group => group.chief) || {}
       if (!chief) continue
-      const note = Advice.chief(planning(wave, { 2: 'gunner' }, { map }))
+      const note = Advice.chief(planning(Number(wave), { 2: 'gunner' }, { map }))
       assert.equal(note.chief, chief)
       assert.ok(note.title && note.text && !/undefined|NaN|null/.test(note.title + note.text))
       seen.push(chief)

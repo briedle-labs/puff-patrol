@@ -516,15 +516,6 @@ const Forces = (() => {
     return [map, { standard, veteran, lessons: rows.map(([name, text]) => ({ name, text })) }]
   })))
 
-  // Every boss on a map in order, for the briefing and the route: its wave, its ship type, and its name.
-  function bosses(map = 'vega') {
-    const named = { 12: 'Mothership', 20: 'Regent', 30: 'Rift Titan' }
-    return tables[map].standard.flatMap((groups, i) => {
-      const lead = groups.find(({ type, chief }) => chief || baseRules.enemies[type].barrier)
-      return lead ? [{ wave: i + 1, type: lead.type, chief: lead.chief || null, name: named[i + 1] || waves(map)[i].name }] : []
-    })
-  }
-
   // The names and lessons of a map's waves.
   function waves(map = 'vega') {
     if (!Object.hasOwn(tables, map)) throw new Error('Unknown map: ' + map)
@@ -660,14 +651,6 @@ const Forces = (() => {
     return shot
   }
 
-  function cloneValue(value) {
-    if (Array.isArray(value)) return value.map(cloneValue)
-    if (value && typeof value === 'object') {
-      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, cloneValue(v)]))
-    }
-    return value
-  }
-
   // Numbered from 1, the way the engine looks waves up.
   const numbered = list => Object.fromEntries(list.map((item, i) => [i + 1, item]))
 
@@ -703,7 +686,7 @@ const Forces = (() => {
       safeEntryPixels: baseRules.safeEntryPixels,
       strike: { ...baseRules.strike },
       drafts: [],
-      tech: cloneValue({
+      tech: structuredClone({
         ...baseRules.tech,
         shatter: { ...baseRules.tech.shatter, extraDamage: 0.4 },
         pierce: { ...baseRules.tech.pierce, extraDamage: 0.3 },
@@ -717,20 +700,20 @@ const Forces = (() => {
         alloy: { discount: 0.2 }
       }),
       pin: { type: 'green', from: 5, most: [1, 2, 3], range: 170, aim: 1.5, rest: 3.5, guard: 70, hold: cfg.hold, barriers: !!cfg.barrierPins },
-      towers: cloneValue(baseRules.towers),
-      evolutions: cloneValue(baseRules.evolutions),
+      towers: structuredClone(baseRules.towers),
+      evolutions: structuredClone(baseRules.evolutions),
       upgrades: { ...baseRules.upgrades },
       enemies,
-      spoils: cloneValue(spoils[mode]),
-      waves: cloneValue(tables.vega[mode]),
+      spoils: structuredClone(spoils[mode]),
+      waves: structuredClone(tables.vega[mode]),
       sectors: Object.fromEntries(Object.keys(maps).map(map => {
         const { name, brief, goal, paths, pads } = baseRules.sectors[map]
         return [map, {
-          name, brief, goal: { ...goal }, paths: cloneValue(paths), pads: cloneValue(pads),
+          name, brief, goal: { ...goal }, paths: structuredClone(paths), pads: structuredClone(pads),
           rank: modes[mode].name,
           hull: cfg.hull,
           reinforcements: numbered(reinforcements[map][mode]),
-          waves: numbered(cloneValue(tables[map][mode]))
+          waves: numbered(structuredClone(tables[map][mode]))
         }]
       })),
       unitStats: stats,
@@ -738,7 +721,7 @@ const Forces = (() => {
     })
   }
 
-  return freeze({ units, stats, advanced, combined, elite, price, modes, maps, waves, bosses, chiefs, salvage, drafts, career, typical, skills, ranks, medals, draws, contracts, heavy, platoon, nuke, flyover, rules })
+  return freeze({ units, stats, advanced, combined, elite, price, modes, maps, waves, chiefs, salvage, drafts, career, typical, skills, ranks, medals, draws, contracts, heavy, platoon, nuke, flyover, rules })
 })()
 
 if (typeof module !== 'undefined') module.exports = Forces

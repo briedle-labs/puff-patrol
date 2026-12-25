@@ -29,7 +29,6 @@ const LabUI = (() => {
     regent: 'Regent',
     titan: 'Rift Titan'
   }
-  const HERO_BOUNDS = { left: 18, right: 882, top: 30, bottom: 556 }
   const BOARD_W = 900
   const BOARD_H = 576
 
@@ -40,9 +39,6 @@ const LabUI = (() => {
   function cloneScenario(sc) {
     return {
       ...sc,
-      v: sc.v ?? 1,
-      wave: sc.wave,
-      budget: sc.budget,
       hero: Boolean(sc.hero),
       groups: (sc.groups || []).map(g => ({ type: g.type, count: g.count, gap: g.gap })),
       towers: (sc.towers || []).map(({ pad, type, level, target }) => ({ pad, type, level, ...(target && target !== 'first' && { target }) })),
@@ -67,10 +63,8 @@ const LabUI = (() => {
   }
 
   function clampMove(x, y) {
-    return {
-      x: Math.round(clamp(Number(x) || 0, HERO_BOUNDS.left, HERO_BOUNDS.right)),
-      y: Math.round(clamp(Number(y) || 0, HERO_BOUNDS.top, HERO_BOUNDS.bottom))
-    }
+    const [left, top] = Drill.destination(x, y)
+    return { x: Math.round(left), y: Math.round(top) }
   }
 
   function clampStrike(x, y) {
@@ -242,62 +236,17 @@ const LabUI = (() => {
     return leakText + 'Jump to the leak to take over, tweak towers or what they aim at, or run Find defense.'
   }
 
-  function createSearchRunner(labApi, searchApi, baseScenario) {
-    const cleanBase = cloneScenario(baseScenario)
-    const plans = searchApi.plans(cleanBase) || []
-    let index = 0
-    let tested = 0
-    let skipped = 0
-    let bestScenario = null
-    let bestResult = null
-
-    function canBeatBest(towers) {
-      return !bestResult || searchApi.promising(towers, bestResult)
+  // The numbers the search panel shows, before a search has found any.
+  function newSearch(token, status, found) {
+    return {
+      token, status, covered: 0, tested: 0, total: 0, exhaustive: false,
+      bestScenario: null, bestResult: null, baseResult: null, error: null, ...found
     }
-
-    function stepChunk(budgetMs = 12, maxItems = Infinity) {
-      const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
-      const start = now()
-      let simulatedInChunk = 0
-      while (index < plans.length && simulatedInChunk < maxItems) {
-        const towers = plans[index++]
-        if (!canBeatBest(towers)) {
-          skipped++
-          continue
-        }
-        const candidate = { ...cloneScenario(cleanBase), towers: towers.map(t => ({ ...t })) }
-        const res = labApi.run(candidate)
-        tested++
-        if (!bestResult || searchApi.better(res, bestResult)) {
-          bestResult = res
-          bestScenario = candidate
-        }
-        simulatedInChunk++
-        if (budgetMs > 0 && now() - start >= budgetMs) break
-      }
-      while (index < plans.length && !canBeatBest(plans[index])) {
-        index++
-        skipped++
-      }
-      const done = index >= plans.length
-      return {
-        covered: index,
-        tested,
-        skipped,
-        total: plans.length,
-        done,
-        exhaustive: done,
-        bestScenario,
-        bestResult
-      }
-    }
-
-    return { total: plans.length, stepChunk }
   }
 
   function hasBlinkThreat(scenario, game) {
-    if (scenario?.groups?.some(g => g.type === 'blink' || g.type === 'regent')) return true
-    return Boolean(game?.enemies?.some(e => e.type === 'blink' || e.type === 'regent'))
+    const threat = ({ type }) => type === 'blink' || type === 'regent'
+    return scenario.groups.some(threat) || game.enemies.some(threat)
   }
 
   function buildPreviewGame(scenario, rules, gameApi) {
@@ -316,14 +265,11 @@ const LabUI = (() => {
     const byId = id => document.getElementById(id)
     const boardEl = byId('board')
     const canvas = byId('scene')
-    if (!boardEl || !canvas) return
 
     const pen = canvas.getContext('2d')
     const field = battlefield(canvas, { emptyPads: true })
     const gold = '#ffd35c'
-    const pink = '#f48cff'
     const lime = '#b6ff5c'
-    const smallestText = 12
     const shipTypes = Object.keys(SHIP_NAMES).filter(t => Object.hasOwn(RULES.enemies, t))
     const padCoords = RULES.sectors.vega.pads
 
@@ -346,28 +292,16 @@ const LabUI = (() => {
       towerChoice: null,
       hoverPad: null,
       aimPoint: null,
-      activeTab: 'defenses',
       pins: [],
       pinSeq: 0,
-      search: {
-        token: 0,
-        status: 'idle',
-        covered: 0,
-        tested: 0,
-        total: 0,
-        exhaustive: false,
-        bestScenario: null,
-        bestResult: null,
-        baseResult: null,
-        error: null
-      },
+      search: newSearch(0, 'idle'),
       arsenal: { trial: null, wave: null, site: null },
       lastHash: '',
       hashError: null,
       preserveBadHash: false
     }
 
-    const pose = { stride: 0, facing: -1, aim: 0, hold: 0, flash: 0 }
+    const { rest, textSize, label, animate, shoot, drawShot, drawWarp, drawSoldier } = heroArt(pen, () => ({ sway, zoom, unitsPerPixel }))
     const sparks = []
     let callout = { text: '', until: 0 }
     let toastTimer = null
@@ -379,14 +313,7 @@ const LabUI = (() => {
     let zoom = 1
     let resizing = true
 
-    function icon(type) {
-      const src = Art[type]
-      if (!src) return document.createElement('span')
-      const copy = src.cloneNode()
-      copy.getContext('2d').drawImage(src, 0, 0)
-      copy.setAttribute('aria-hidden', 'true')
-      return copy
-    }
+    const icon = type => copyArt(Art[type])
 
     function writeText(el, value) {
       const text = String(value)
@@ -409,7 +336,7 @@ const LabUI = (() => {
       if (hero?.target && Math.abs(hero.target[0] - hero.x) > 2) {
         facing = Math.sign(hero.target[0] - hero.x)
       }
-      Object.assign(pose, { stride: 0, facing, aim: 0, hold: 0, flash: 0 })
+      rest(facing)
     }
 
     function currentShareUrl() {
@@ -435,27 +362,12 @@ const LabUI = (() => {
       } catch {}
     }
 
-    function cancelSearch(resetResult = true) {
-      app.search.token++
-      if (app.search.status === 'running') {
-        app.search.status = app.search.bestResult && !resetResult ? 'stopped' : 'idle'
-      }
-      if (resetResult) {
-        app.search.status = 'idle'
-        app.search.covered = 0
-        app.search.tested = 0
-        app.search.total = 0
-        app.search.exhaustive = false
-        app.search.bestScenario = null
-        app.search.bestResult = null
-        app.search.baseResult = null
-        app.search.error = null
-      }
+    function cancelSearch() {
+      app.search = newSearch(app.search.token + 1, 'idle')
       renderSearchPanel()
     }
 
     function saveCheckpoint(session) {
-      if (!session || typeof Lab.snapshot !== 'function') return
       const frame = session.frame || 0
       if (frame % CHECKPOINT_STEP !== 0) return
       if (app.checkpoints.some(cp => cp.frame === frame)) return
@@ -469,14 +381,12 @@ const LabUI = (() => {
       const maxFrame = app.instant ? app.instant.frames : 0
       const goal = clamp(Math.floor(targetFrame || 0), 0, maxFrame)
       let session = null
-      if (app.checkpoints.length && typeof Lab.snapshot === 'function') {
-        for (let i = app.checkpoints.length - 1; i >= 0; i--) {
-          if (app.checkpoints[i].frame <= goal) {
-            try {
-              session = Lab.snapshot(app.checkpoints[i].snap)
-              break
-            } catch {}
-          }
+      for (let i = app.checkpoints.length - 1; i >= 0; i--) {
+        if (app.checkpoints[i].frame <= goal) {
+          try {
+            session = Lab.snapshot(app.checkpoints[i].snap)
+            break
+          } catch {}
         }
       }
       if (!session) {
@@ -497,17 +407,15 @@ const LabUI = (() => {
       }
     }
 
-    function applyScenario(nextScenario, opts = {}) {
-      const {
-        seekFrame = 0,
-        keepPlaying = false,
-        keepVisuals = false,
-        keepSearch = false,
-        preserveBadHash = false,
-        syncUrl = true
-      } = opts
-
-      if (!keepSearch) cancelSearch(true)
+    function applyScenario(nextScenario, {
+      seekFrame = 0,
+      keepPlaying = false,
+      keepVisuals = false,
+      keepSearch = false,
+      preserveBadHash = false,
+      syncUrl = true
+    } = {}) {
+      if (!keepSearch) cancelSearch()
       app.scenario = cloneScenario(nextScenario)
       app.checkpoints = []
       app.aimPoint = null
@@ -579,7 +487,6 @@ const LabUI = (() => {
     }
 
     function setActiveTab(tab) {
-      app.activeTab = tab
       const tabs = [
         ['defenses', 'tabDefenses', 'panelDefenses'],
         ['setup', 'tabSetup', 'panelSetup'],
@@ -596,7 +503,7 @@ const LabUI = (() => {
     function startPlayback() {
       if (app.validationError || !app.session) return
       if (app.session.done || app.session.game.phase !== 'running') {
-        buildSessionAtFrame(0, false)
+        buildSessionAtFrame(0)
       }
       app.playing = true
       if (app.scenario.hero || !app.scenario.towers.some(t => t.pad === app.selectedPad)) app.selectedPad = null
@@ -620,7 +527,7 @@ const LabUI = (() => {
     function rewindReplay() {
       if (app.validationError) return
       app.playing = false
-      buildSessionAtFrame(0, false)
+      buildSessionAtFrame(0)
       if (app.boardMode === 'strike') app.boardMode = 'build'
       renderAll()
     }
@@ -628,7 +535,7 @@ const LabUI = (() => {
     function seekToFrame(targetFrame) {
       if (app.validationError || !app.instant) return
       app.playing = false
-      buildSessionAtFrame(targetFrame, false)
+      buildSessionAtFrame(targetFrame)
       if (app.session.frame > 0 && app.scenario.hero && app.boardMode === 'build') {
         app.boardMode = 'move'
       }
@@ -657,7 +564,7 @@ const LabUI = (() => {
         }
       }
       const frame = app.session.frame || 0
-      const maxActions = Lab.limits?.actions ?? 100
+      const maxActions = Lab.limits.actions
       if (app.scenario.actions.filter(a => a.frame < frame).length >= maxActions) {
         showToast('Limit of ' + maxActions + ' timed inputs reached.')
         return
@@ -668,8 +575,7 @@ const LabUI = (() => {
       applyScenario(next, {
         seekFrame: frame,
         keepPlaying: wasPlaying,
-        keepVisuals: wasPlaying,
-        syncUrl: true
+        keepVisuals: wasPlaying
       })
       if (kind === 'strike') {
         app.boardMode = app.scenario.hero ? 'move' : 'build'
@@ -699,8 +605,7 @@ const LabUI = (() => {
       applyScenario(out.scenario, {
         seekFrame: app.session?.frame || 0,
         keepPlaying: wasPlaying,
-        keepVisuals: wasPlaying,
-        syncUrl: true
+        keepVisuals: wasPlaying
       })
       const tower = app.scenario.towers.find(t => t.pad === pad)
       const change = compareResults(app.instant, before).filter(d => d.tone !== 'neutral').map(d => d.text)
@@ -720,7 +625,7 @@ const LabUI = (() => {
       app.selectedPad = null
       app.towerChoice = null
       app.boardMode = 'build'
-      applyScenario(Lab.preset(), { seekFrame: 0, syncUrl: true })
+      applyScenario(Lab.preset())
       showToast('Hero Drill preset loaded')
     }
 
@@ -730,7 +635,7 @@ const LabUI = (() => {
       app.selectedPad = null
       app.towerChoice = null
       app.boardMode = 'build'
-      applyScenario(Lab.scenario(clamped), { seekFrame: 0, syncUrl: true })
+      applyScenario(Lab.scenario(clamped))
       showToast('Loaded stock Wave ' + clamped)
     }
 
@@ -760,38 +665,21 @@ const LabUI = (() => {
       const baseResult = app.instant ? { ...app.instant } : null
       let runner
       try {
-        runner = createSearchRunner(Lab, LabSearch, baseScenario)
+        runner = LabSearch.start(baseScenario)
       } catch (err) {
         app.search.status = 'error'
         app.search.error = err?.message || 'Search could not start.'
         renderSearchPanel()
         return
       }
-      if (runner.total === 0) {
-        app.search.status = 'error'
-        app.search.error = 'No tower plans fit this budget.'
-        renderSearchPanel()
-        return
-      }
-      app.search = {
-        token,
-        status: 'running',
-        covered: 0,
-        tested: 0,
-        total: runner.total,
-        exhaustive: false,
-        bestScenario: null,
-        bestResult: null,
-        baseResult,
-        error: null
-      }
+      app.search = newSearch(token, 'running', { total: runner.total, baseResult })
       renderSearchPanel()
 
       function tickSearch() {
         if (app.search.token !== token) return
         let step
         try {
-          step = runner.stepChunk(18)
+          step = runner.advance({ ms: 18 })
         } catch (err) {
           app.search.status = 'error'
           app.search.error = err.message || 'Simulation failed'
@@ -801,11 +689,10 @@ const LabUI = (() => {
         if (app.search.token !== token) return
         app.search.covered = step.covered
         app.search.tested = step.tested
-        app.search.total = step.total
-        app.search.bestScenario = step.bestScenario
-        app.search.bestResult = step.bestResult
+        app.search.bestScenario = step.scenario
+        app.search.bestResult = step.result
         app.search.exhaustive = step.exhaustive
-        if (step.done) {
+        if (step.exhaustive) {
           app.search.status = 'done'
           renderSearchPanel()
           return
@@ -834,7 +721,7 @@ const LabUI = (() => {
       const winner = cloneScenario(app.search.bestScenario)
       app.selectedPad = null
       app.towerChoice = null
-      applyScenario(winner, { seekFrame: 0, keepSearch: true, syncUrl: true })
+      applyScenario(winner, { keepSearch: true })
       if (watchImmediately) {
         startPlayback()
         showToast('Adopted winner · watching replay')
@@ -847,7 +734,7 @@ const LabUI = (() => {
       const clean = String(rawHash || '').trim()
       if (!clean || clean === '#') {
         app.hashError = null
-        applyScenario(Lab.preset(), { seekFrame: 0, syncUrl: true })
+        applyScenario(Lab.preset())
         return
       }
       try {
@@ -859,7 +746,7 @@ const LabUI = (() => {
         app.towerChoice = null
         app.boardMode = 'build'
         if (practice) setActiveTab('defenses')
-        applyScenario(decoded, { seekFrame: 0, syncUrl: true })
+        applyScenario(decoded)
         if (practice) {
           showToast('Try all three targets. Can you save 20 shields?')
           return
@@ -871,7 +758,7 @@ const LabUI = (() => {
         app.selectedPad = null
         app.towerChoice = null
         app.boardMode = 'build'
-        applyScenario(Lab.preset(), { seekFrame: 0, preserveBadHash: true, syncUrl: false })
+        applyScenario(Lab.preset(), { preserveBadHash: true, syncUrl: false })
       }
     }
 
@@ -1067,8 +954,7 @@ const LabUI = (() => {
         del.setAttribute('aria-label', 'Remove input at ' + formatSeconds(action.frame))
         del.onclick = () => {
           applyScenario(removeActionAt(app.scenario, index), {
-            seekFrame: Math.min(app.session?.frame || 0, action.frame),
-            syncUrl: true
+            seekFrame: Math.min(app.session?.frame || 0, action.frame)
           })
         }
         chip.append(jump, del)
@@ -1158,7 +1044,7 @@ const LabUI = (() => {
             upBtn.onclick = () => {
               const out = upgradeTower(app.scenario, pad, RULES)
               if (!out.ok) return showToast(out.reason)
-              applyScenario(out.scenario, { seekFrame: 0, syncUrl: true })
+              applyScenario(out.scenario)
               showToast(stats.name + ' upgraded to Lv ' + (tower.level + 1))
             }
           } else {
@@ -1174,7 +1060,7 @@ const LabUI = (() => {
             const out = downgradeTower(app.scenario, pad)
             if (!out.ok) return
             if (tower.level === 1) app.selectedPad = null
-            applyScenario(out.scenario, { seekFrame: 0, syncUrl: true })
+            applyScenario(out.scenario)
           }
 
           const delBtn = document.createElement('button')
@@ -1186,7 +1072,7 @@ const LabUI = (() => {
             const out = removeTower(app.scenario, pad)
             if (!out.ok) return
             app.selectedPad = null
-            applyScenario(out.scenario, { seekFrame: 0, syncUrl: true })
+            applyScenario(out.scenario)
           }
 
           btns.append(upBtn, downBtn, delBtn)
@@ -1262,11 +1148,10 @@ const LabUI = (() => {
       byId('wavePlusBtn').disabled = sc.wave >= RULES.waves.length
 
       const totalShips = sc.groups.reduce((sum, g) => sum + g.count, 0)
-      const maxGroups = Lab.limits?.groups ?? 10
-      const maxShips = Lab.limits?.ships ?? 200
-      const maxCount = Lab.limits?.count ?? 99
-      const minGap = Lab.limits?.gap?.[0] ?? 0.1
-      const maxGap = Lab.limits?.gap?.[1] ?? 5
+      const maxGroups = Lab.limits.groups
+      const maxShips = Lab.limits.ships
+      const maxCount = Lab.limits.count
+      const [minGap, maxGap] = Lab.limits.gap
       writeText(byId('fleetSummary'), totalShips + (totalShips === 1 ? ' ship' : ' ships') + ' · ' + sc.groups.length + (sc.groups.length === 1 ? ' group' : ' groups'))
       byId('addGroupBtn').disabled = sc.groups.length >= maxGroups || totalShips >= maxShips
       byId('addBlinkBtn').disabled = sc.groups.length >= maxGroups || totalShips >= maxShips
@@ -1290,7 +1175,7 @@ const LabUI = (() => {
         select.onchange = () => {
           const next = cloneScenario(app.scenario)
           next.groups[idx].type = select.value
-          applyScenario(next, { seekFrame: 0, syncUrl: true })
+          applyScenario(next)
         }
 
         const countInput = document.createElement('input')
@@ -1307,7 +1192,7 @@ const LabUI = (() => {
           const val = clamp(Math.round(Number(countInput.value) || 1), 1, cap)
           const next = cloneScenario(app.scenario)
           next.groups[idx].count = val
-          applyScenario(next, { seekFrame: 0, syncUrl: true })
+          applyScenario(next)
         }
 
         const gapInput = document.createElement('input')
@@ -1322,7 +1207,7 @@ const LabUI = (() => {
           const val = Math.round(clamp(Number(gapInput.value) || 0.5, minGap, maxGap) * 100) / 100
           const next = cloneScenario(app.scenario)
           next.groups[idx].gap = val
-          applyScenario(next, { seekFrame: 0, syncUrl: true })
+          applyScenario(next)
         }
 
         const delBtn = document.createElement('button')
@@ -1335,7 +1220,7 @@ const LabUI = (() => {
           if (app.scenario.groups.length <= 1) return
           const next = cloneScenario(app.scenario)
           next.groups.splice(idx, 1)
-          applyScenario(next, { seekFrame: 0, syncUrl: true })
+          applyScenario(next)
         }
 
         row.append(select, countInput, gapInput, delBtn)
@@ -1453,7 +1338,7 @@ const LabUI = (() => {
         loadBtn.onclick = () => {
           app.selectedPad = null
           app.towerChoice = null
-          applyScenario(pin.scenario, { seekFrame: 0, syncUrl: true })
+          applyScenario(pin.scenario)
           showToast('Loaded ' + pin.label)
         }
         const watchBtn = document.createElement('button')
@@ -1463,7 +1348,7 @@ const LabUI = (() => {
         watchBtn.onclick = () => {
           app.selectedPad = null
           app.towerChoice = null
-          applyScenario(pin.scenario, { seekFrame: 0, syncUrl: true })
+          applyScenario(pin.scenario)
           startPlayback()
         }
         const delBtn = document.createElement('button')
@@ -1567,44 +1452,6 @@ const LabUI = (() => {
       renderArsenal()
     }
 
-
-    function textSize(size) {
-      return Math.max(size, smallestText * unitsPerPixel)
-    }
-
-    function drawLabel(text, x, y, color, size = 16) {
-      const c = pen
-      c.font = '800 ' + textSize(size) + 'px Oxanium, sans-serif'
-      c.textAlign = 'center'
-      c.lineWidth = 4 * zoom
-      c.strokeStyle = ink
-      c.strokeText(text, x, y)
-      c.fillStyle = color
-      c.fillText(text, x, y)
-    }
-
-    function drawWarp() {
-      const c = pen
-      const [x1, y1] = Drill.warp.from
-      const [x2, y2] = Drill.warp.to
-      const mid = (y1 + y2) / 2
-      c.save()
-      c.globalAlpha = .72 + .18 * Math.sin(sway * 3)
-      const arc = new Path2D()
-      arc.moveTo(x1, y1)
-      arc.quadraticCurveTo(x1 + 74, mid, x2, y2 + 10)
-      c.setLineDash([8, 7])
-      c.lineDashOffset = -sway * 26
-      shape(c, arc, null, pink, 3 * zoom)
-      c.setLineDash([])
-      shape(c, 'M' + (x2 - 9) + ' ' + (y2 + 20) + 'L' + x2 + ' ' + (y2 + 8) + 'L' + (x2 + 10) + ' ' + (y2 + 18), null, pink, 3 * zoom)
-      oval(c, x1, y1, 11, 6, '#f48cff30', pink, 2)
-      oval(c, x2, y2, 15, 8, '#f48cff30', pink, 2)
-      const size = textSize(14)
-      drawLabel('BLINK WARP', x1 + 44 + 3 * size, mid + 6, '#ffc9ff', 14)
-      c.restore()
-    }
-
     function drawRallyCue() {
       const s = app.session
       if (!s?.hero || s.frame > 0 || app.playing) return
@@ -1620,7 +1467,7 @@ const LabUI = (() => {
       c.lineDashOffset = -sway * 12
       oval(c, x, y - 4, 62, 62, null, gold, 2 * zoom)
       c.setLineDash([])
-      drawLabel('RALLY HERE', x, y - 44 - textSize(13), '#ffe9a8', 13)
+      label('RALLY HERE', x, y - 44 - textSize(13), '#ffe9a8', 13)
       c.restore()
     }
 
@@ -1641,7 +1488,7 @@ const LabUI = (() => {
         c.lineDashOffset = -sway * 30
         shape(c, 'M' + hero.x + ' ' + (hero.y - 30 * zoom) + 'L' + x + ' ' + (y - 24), null, '#ffd35caa', 2.2 * zoom)
         c.setLineDash([])
-        drawLabel('RALLY ×' + Drill.ranks[hero.rank].rally, x, y - 44 - textSize(14), gold, 14)
+        label('RALLY ×' + Drill.ranks[hero.rank].rally, x, y - 44 - textSize(14), gold, 14)
       }
 
       const pendingMove = !hero.target && app.scenario.actions.find(
@@ -1666,7 +1513,7 @@ const LabUI = (() => {
       c.setLineDash([8, 6])
       oval(c, pending.x, pending.y, r, r, '#ff57ee20', '#ffa4ff', 2.4 * zoom)
       c.setLineDash([])
-      drawLabel('STRIKE QUEUED', pending.x, Math.max(26, pending.y - r - 8), '#ffd0ff', 13)
+      label('STRIKE QUEUED', pending.x, Math.max(26, pending.y - r - 8), '#ffd0ff', 13)
       c.restore()
     }
 
@@ -1683,57 +1530,8 @@ const LabUI = (() => {
         shape(c, 'M' + x + ' ' + (y - 12) + 'L' + ship.x + ' ' + ship.y, null, '#b6ff5c99', 2 * zoom)
         c.setLineDash([])
         oval(c, ship.x, ship.y, 27, 27, '#b6ff5c1c', lime, 2.5 * zoom)
-        if (!i) drawLabel(TARGETS[tower.target || 'first'].name.toUpperCase(), ship.x, ship.y - 42, lime, 13)
+        if (!i) label(TARGETS[tower.target || 'first'].name.toUpperCase(), ship.x, ship.y - 42, lime, 13)
       })
-    }
-
-    function drawSoldier(hero) {
-      const c = pen
-      const walking = Boolean(hero.target)
-      const swing = walking ? Math.sin(pose.stride) : 0
-      const bob = walking ? Math.abs(Math.cos(pose.stride)) * 2.4 : Math.sin(sway * 2.2) * .7
-      const sergeant = hero.rank > 0
-      const trim = sergeant ? gold : '#b6ff5c'
-      c.save()
-      c.translate(hero.x, hero.y)
-      c.scale(zoom, zoom)
-      softGlow(c, 0, -28, 38, '#ffd35c38')
-      oval(c, 0, 0, 20, 7, '#060a1ca8', gold, 2)
-      c.scale(pose.facing, 1)
-      drawLeg(-4, -swing * 6)
-      drawLeg(5, swing * 6)
-      c.translate(0, -bob)
-      shape(c, 'M-18 -39H-7V-21H-18Z', gradient(c, -39, -21, '#41598a', '#1b2747'), ink, 2.5)
-      shape(c, 'M-14 -39L-17 -52', null, ink, 2.5)
-      oval(c, -17, -53, 2.6, 2.6, Math.sin(sway * 5) >= 0 ? '#ff6b8b' : '#5a2440')
-      shape(c, 'M-11 -41Q0 -45 11 -41L13 -22Q0 -16 -13 -22Z', gradient(c, -45, -16, '#f2faff', '#91aacf', '#334973'), ink, 2.6)
-      shape(c, 'M-8 -32H9', null, trim, 3)
-      shape(c, 'M-12 -22Q0 -17 12 -22', null, ink, 3)
-      if (sergeant) for (const y of [-38, -34]) shape(c, 'M-11 ' + y + 'l4 3l4 -3', null, gold, 2.2)
-      oval(c, 1, -51, 10.5, 10, gradient(c, -61, -41, '#e9f4ff', '#7790bd', '#26365e'), ink, 2.6)
-      shape(c, 'M1 -54H11Q13 -50 10 -47H1Z', gradient(c, -54, -47, '#effeff', '#4cefff'), ink, 1.8)
-      if (sergeant) shape(c, 'M-7 -61L1 -65L9 -61', null, gold, 3)
-      c.save()
-      c.translate(3, -33)
-      c.rotate(pose.aim)
-      const rifle = new Path2D()
-      rifle.roundRect(-5, -3.5, 30, 7, 2.5)
-      shape(c, rifle, gradient(c, -4, 4, '#e8f4ff', '#5d7299', '#1d2a4a'), ink, 2.2)
-      shape(c, 'M1 0H19', null, trim, 2)
-      shape(c, 'M5 3L3 9', null, ink, 3.5)
-      if (pose.flash > 0) {
-        softGlow(c, 30, 0, 14, '#fff3a8')
-        shape(c, 'M26 0L37 -5L34 0L37 5Z', '#fff8c8')
-      }
-      c.restore()
-      c.restore()
-
-      function drawLeg(hip, stride) {
-        const path = 'M' + hip + ' -22L' + (hip + stride) + ' -3'
-        shape(c, path, null, ink, 7.5)
-        shape(c, path, null, '#4b6490', 4)
-        oval(c, hip + stride + 2, -2.5, 5, 3, '#1a2440', ink, 2)
-      }
     }
 
     function drawPromotion(spark, t) {
@@ -1752,7 +1550,7 @@ const LabUI = (() => {
         for (let i = 0; i < 10; i++) {
           const angle = i * Math.PI / 5 + t
           const d = 30 + 120 * Math.sqrt(t)
-          drawLabel('★', spark.x + Math.cos(angle) * d, y + Math.sin(angle) * d + 6, i % 2 ? '#fff6c8' : gold, 16)
+          label('★', spark.x + Math.cos(angle) * d, y + Math.sin(angle) * d + 6, i % 2 ? '#fff6c8' : gold, 16)
         }
       } else {
         softGlow(c, spark.x, y, 90, '#ffd35c80')
@@ -1760,7 +1558,7 @@ const LabUI = (() => {
       const size = textSize(26)
       const rise = still ? 0 : 30 * t
       const above = spark.y - 96 * zoom - rise
-      drawLabel(Drill.ranks[1].name.toUpperCase() + '!', spark.x, above > 100 + size ? above : spark.y + 14 * zoom + size + rise, gold, 26)
+      label(Drill.ranks[1].name.toUpperCase() + '!', spark.x, above > 100 + size ? above : spark.y + 14 * zoom + size + rise, gold, 26)
     }
 
     function drawSparks(dt) {
@@ -1773,10 +1571,7 @@ const LabUI = (() => {
         const t = spark.age / spark.duration
         c.globalAlpha = 1 - t
         if (spark.kind === 'bolt') {
-          const path = 'M' + spark.from.x + ' ' + spark.from.y + 'L' + spark.x + ' ' + spark.y
-          shape(c, path, null, '#ffd35c99', (6 * (1 - t) + 1) * zoom)
-          shape(c, path, null, '#fff', 1.6 * zoom)
-          softGlow(c, spark.x, spark.y, 14, '#ffe58ccc')
+          drawShot(spark, t)
         } else {
           drawPromotion(spark, t)
         }
@@ -1791,22 +1586,7 @@ const LabUI = (() => {
       const hero = app.session?.hero
       for (const ev of events) {
         if (ev.kind === 'bolt' && hero) {
-          pose.facing = ev.x < hero.x ? -1 : 1
-          pose.aim = clamp(Math.atan2(ev.y - (hero.y - 33 * zoom), Math.abs(ev.x - hero.x)), -1.1, 1.1)
-          pose.hold = .5
-          pose.flash = .08
-          const reach = 30
-          sparks.push({
-            kind: 'bolt',
-            x: ev.x,
-            y: ev.y,
-            age: 0,
-            duration: .16,
-            from: {
-              x: hero.x + pose.facing * (3 + Math.cos(pose.aim) * reach) * zoom,
-              y: hero.y + (Math.sin(pose.aim) * reach - 33) * zoom
-            }
-          })
+          sparks.push(shoot(hero, ev))
         } else if (ev.kind === 'promote') {
           sparks.push({ kind: 'promote', x: ev.x, y: ev.y, age: 0, duration: 1.8 })
           byId('liveRank').classList.add('promoted')
@@ -1819,20 +1599,6 @@ const LabUI = (() => {
         }
       }
       if (engine.length) field.animate(engine, app.session.game)
-    }
-
-    function animatePose(dt) {
-      const hero = app.session?.hero
-      if (!hero) return
-      pose.hold = Math.max(0, pose.hold - dt)
-      pose.flash = Math.max(0, pose.flash - dt)
-      if (hero.target) {
-        pose.stride += dt * 13
-        if (!pose.hold && Math.abs(hero.target[0] - hero.x) > 2) pose.facing = Math.sign(hero.target[0] - hero.x)
-      } else {
-        pose.stride = 0
-      }
-      if (!pose.hold) pose.aim *= Math.max(0, 1 - dt * 6)
     }
 
     function frame(now) {
@@ -1879,7 +1645,7 @@ const LabUI = (() => {
       const liveDt = app.playing ? dt : 0
       animTime += dt
       sway = reducedMotion.matches ? 0 : animTime
-      animatePose(liveDt * app.speed)
+      if (app.session?.hero) animate(app.session.hero, liveDt * app.speed)
 
       if (app.session?.game) {
         const buildFocus = app.boardMode === 'build' ? (app.selectedPad ?? app.hoverPad) : null
@@ -1932,7 +1698,7 @@ const LabUI = (() => {
             if (!out.ok) return showToast(out.reason)
             app.selectedPad = i
             app.towerChoice = null
-            applyScenario(out.scenario, { seekFrame: 0, syncUrl: true })
+            applyScenario(out.scenario)
             showToast(RULES.towers[out.scenario.towers.find(t => t.pad === i).type].name + ' built on Pad ' + (i + 1))
             return
           }
@@ -1951,11 +1717,11 @@ const LabUI = (() => {
         const option = document.createElement('button')
         option.type = 'button'
         option.id = 'aim_' + id
-        const label = document.createElement('b')
-        label.textContent = name
+        const title = document.createElement('b')
+        title.textContent = name
         const hint = document.createElement('small')
         hint.textContent = desc
-        option.append(label, hint)
+        option.append(title, hint)
         option.onclick = () => aimTower(app.selectedPad, id)
         byId('aimPicker').append(option)
       }
@@ -2006,7 +1772,7 @@ const LabUI = (() => {
           return
         }
         app.towerChoice = null
-        applyScenario(out.scenario, { seekFrame: 0, syncUrl: true })
+        applyScenario(out.scenario)
         showToast(RULES.towers[type].name + ' placed on Pad ' + (app.selectedPad + 1))
         return
       }
@@ -2089,7 +1855,7 @@ const LabUI = (() => {
     byId('clearActionsBtn').onclick = () => {
       const next = cloneScenario(app.scenario)
       next.actions = []
-      applyScenario(next, { seekFrame: 0, syncUrl: true })
+      applyScenario(next)
       showToast('Cleared timed inputs')
     }
 
@@ -2103,22 +1869,22 @@ const LabUI = (() => {
       next.towers = []
       app.selectedPad = null
       app.towerChoice = null
-      applyScenario(next, { seekFrame: 0, syncUrl: true })
+      applyScenario(next)
       showToast('Cleared all towers')
     }
     byId('trimTowersBtn').onclick = () => {
       app.selectedPad = null
-      applyScenario(trimTowersToBudget(app.scenario, RULES), { seekFrame: 0, syncUrl: true })
+      applyScenario(trimTowersToBudget(app.scenario, RULES))
       showToast('Trimmed towers to fit budget')
     }
 
     function updateBudget(value) {
       const parsed = Number(value)
-      const maxBudget = Lab.limits?.budget ?? 5000
+      const maxBudget = Lab.limits.budget
       const clean = clamp(Number.isFinite(parsed) ? Math.round(parsed) : 0, 0, maxBudget)
       const next = cloneScenario(app.scenario)
       next.budget = clean
-      applyScenario(next, { seekFrame: 0, syncUrl: true })
+      applyScenario(next)
     }
     byId('budgetInput').onchange = e => updateBudget(e.target.value)
     byId('budgetMinusBtn').onclick = () => updateBudget(app.scenario.budget - 50)
@@ -2128,37 +1894,37 @@ const LabUI = (() => {
     }
     byId('heroOnBtn').onclick = () => {
       const { scenario: next } = setHeroEnabled(app.scenario, true)
-      applyScenario(next, { seekFrame: 0, syncUrl: true })
+      applyScenario(next)
     }
     byId('heroOffBtn').onclick = () => {
       const { scenario: next, clearedMoves } = setHeroEnabled(app.scenario, false)
-      applyScenario(next, { seekFrame: 0, syncUrl: true })
+      applyScenario(next)
       if (clearedMoves) showToast('Soldier off · cleared ' + clearedMoves + ' soldier ' + (clearedMoves === 1 ? 'move' : 'moves'))
     }
     byId('addGroupBtn').onclick = () => {
-      const maxGroups = Lab.limits?.groups ?? 10
-      const maxShips = Lab.limits?.ships ?? 200
+      const maxGroups = Lab.limits.groups
+      const maxShips = Lab.limits.ships
       const totalShips = app.scenario.groups.reduce((s, g) => s + g.count, 0)
       if (app.scenario.groups.length >= maxGroups || totalShips >= maxShips) return
       const next = cloneScenario(app.scenario)
       next.groups.push({ type: 'red', count: Math.min(6, maxShips - totalShips), gap: 0.6 })
-      applyScenario(next, { seekFrame: 0, syncUrl: true })
+      applyScenario(next)
     }
     byId('addBlinkBtn').onclick = () => {
-      const maxGroups = Lab.limits?.groups ?? 10
-      const maxShips = Lab.limits?.ships ?? 200
+      const maxGroups = Lab.limits.groups
+      const maxShips = Lab.limits.ships
       const totalShips = app.scenario.groups.reduce((s, g) => s + g.count, 0)
       if (app.scenario.groups.length >= maxGroups || totalShips >= maxShips) return
       const next = cloneScenario(app.scenario)
       next.groups.push({ type: 'blink', count: 1, gap: 1 })
-      applyScenario(next, { seekFrame: 0, syncUrl: true })
+      applyScenario(next)
       showToast('Added +1 Blink to wave')
     }
     byId('resetWaveGroupsBtn').onclick = () => {
       const stock = Lab.scenario(app.scenario.wave)
       const next = cloneScenario(app.scenario)
       next.groups = stock.groups.map(g => ({ ...g }))
-      applyScenario(next, { seekFrame: 0, syncUrl: true })
+      applyScenario(next)
       showToast('Restored stock Wave ' + next.wave + ' fleet')
     }
 
@@ -2266,33 +2032,7 @@ const LabUI = (() => {
     initBrowser()
   }
 
-  return {
-    FPS,
-    TOWER_TYPES,
-    TARGETS,
-    SHIP_NAMES,
-    cloneScenario,
-    towerCost,
-    totalSpent,
-    formatSeconds,
-    clampMove,
-    clampStrike,
-    placeTower,
-    upgradeTower,
-    downgradeTower,
-    removeTower,
-    setTowerTarget,
-    trimTowersToBudget,
-    recordTakeoverAction,
-    removeActionAt,
-    setHeroEnabled,
-    summarizeTowers,
-    compareResults,
-    describeNextStep,
-    createSearchRunner,
-    hasBlinkThreat,
-    buildPreviewGame
-  }
+  return { placeTower, upgradeTower, downgradeTower, setTowerTarget, summarizeTowers }
 })()
 
 if (typeof module !== 'undefined') module.exports = LabUI

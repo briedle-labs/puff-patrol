@@ -10,6 +10,14 @@ function surface(width, height, paint, scale = 2, alpha = true) {
   return canvas
 }
 
+// A canvas can sit in only one place on a page, so each icon there is a copy.
+function copyArt(source) {
+  const copy = source.cloneNode()
+  copy.getContext('2d').drawImage(source, 0, 0)
+  copy.setAttribute('aria-hidden', 'true')
+  return copy
+}
+
 function gradient(c, y, end, ...colors) {
   const g = c.createLinearGradient(0, y, 0, end)
   colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color))

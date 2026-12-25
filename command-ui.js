@@ -8,7 +8,6 @@
   const pink = '#f48cff'
   const cyan = '#8fe3ff'
   const tick = 1 / 60
-  const smallestText = 12
   const general = Command.ranks.length - 1
   const ownKinds = new Set(['bolt', 'promote', 'barrage', 'wave', 'cleared', 'won', 'lost'])
   const hints = [
@@ -19,7 +18,7 @@
     'Shadow the Mothership. Call fire when its barrier rises.'
   ]
   const labels = { damage: 'Rifle damage', interval: 'Shot every', ring: 'Ring', local: 'Rally in ring', global: 'Towers outside ring' }
-  const pose = { stride: 0, facing: -1, aim: 0, hold: 0, flash: 0 }
+  const { pose, rest, textSize, label, animate, shoot, drawShot, drawLeg } = heroArt(pen, () => ({ sway, zoom, unitsPerPixel }))
   const sparks = []
   const shared = { plan: null, broken: false, result: null }
   let run = Command.create({})
@@ -48,13 +47,6 @@
     callout = { text, until: time + seconds }
   }
 
-  function badge(rank) {
-    const copy = badges[rank].cloneNode()
-    copy.getContext('2d').drawImage(badges[rank], 0, 0)
-    copy.setAttribute('aria-hidden', 'true')
-    return copy
-  }
-
   function link(plan) {
     const base = location.protocol.startsWith('http') ? location.href : Invite.home
     return new URL('command.html', base).href.replace(/#.*$/, '') + Command.encode(plan)
@@ -71,7 +63,7 @@
     callout.until = 0
     shake = 0
     board.style.translate = ''
-    Object.assign(pose, { stride: 0, facing: -1, aim: 0, hold: 0, flash: 0 })
+    rest()
     field.reset()
     byId('shareLink').hidden = true
     byId('feedback').textContent = ''
@@ -151,7 +143,7 @@
     return run.history.map(h => 'W' + h.wave + ' ' + h.shields).join('  ')
   }
 
-  function cardFor(run, started, paused, shared) {
+  function cardFor() {
     if (!started) {
       if (shared.plan) {
         const r = shared.result
@@ -207,7 +199,7 @@
   }
 
   function showCard() {
-    const spec = cardFor(run, started, paused, shared)
+    const spec = cardFor()
     const key = spec && spec.key
     if (key === shownCard) return
     shownCard = key
@@ -263,14 +255,14 @@
       const perk = tier === undefined ? rank.perk
         : picks[tier] ? Command.skills[picks[tier]].name : Command.tiers[tier].map(id => Command.skills[id].name).join(' or ')
       row.innerHTML = '<i></i><span><b></b><small></small></span><em></em>'
-      row.firstChild.append(badge(i))
+      row.firstChild.append(copyArt(badges[i]))
       row.querySelector('b').textContent = rank.name
       row.querySelector('small').textContent = perk
       row.querySelector('em').textContent = rank.merit ? rank.merit + '★' : ''
       if (tier !== undefined) row.classList.add('fork')
       return row
     }))
-    byId('badge').replaceChildren(badge(run.rank))
+    byId('badge').replaceChildren(copyArt(badges[run.rank]))
   }
 
   function ability() {
@@ -335,7 +327,7 @@
     const engine = []
     for (const event of events) {
       const { kind } = event
-      if (kind === 'bolt') bolt(event)
+      if (kind === 'bolt') sparks.push(shoot(run.hero, event, rifleLength()))
       else if (kind === 'promote') {
         sparks.push({ kind, x: event.x, y: event.y, rank: event.rank, age: 0, duration: event.rank === general ? 2.6 : 1.8 })
         byId('rank').classList.remove('promoted')
@@ -362,43 +354,7 @@
     if (engine.length) field.animate(engine, run.game)
   }
 
-  function bolt({ x, y }) {
-    const { hero } = run
-    pose.facing = x < hero.x ? -1 : 1
-    pose.aim = Math.max(-1.1, Math.min(1.1, Math.atan2(y - (hero.y - 33 * zoom), Math.abs(x - hero.x))))
-    pose.hold = .5
-    pose.flash = .08
-    const reach = Command.chosen(run)[0] === 'marksman' ? 40 : 30
-    sparks.push({
-      kind: 'bolt', x, y, age: 0, duration: .16,
-      from: { x: hero.x + pose.facing * (3 + Math.cos(pose.aim) * reach) * zoom, y: hero.y + (Math.sin(pose.aim) * reach - 33) * zoom }
-    })
-  }
-
-  function animate(dt) {
-    const { hero } = run
-    pose.hold = Math.max(0, pose.hold - dt)
-    pose.flash = Math.max(0, pose.flash - dt)
-    if (hero.target) {
-      pose.stride += dt * 13
-      if (!pose.hold && Math.abs(hero.target[0] - hero.x) > 2) pose.facing = Math.sign(hero.target[0] - hero.x)
-    } else pose.stride = 0
-    if (!pose.hold) pose.aim *= Math.max(0, 1 - dt * 6)
-  }
-
-  function textSize(size) {
-    return Math.max(size, smallestText * unitsPerPixel)
-  }
-
-  function label(text, x, y, color, size = 17) {
-    pen.font = '800 ' + textSize(size) + 'px Oxanium, sans-serif'
-    pen.textAlign = 'center'
-    pen.lineWidth = 4 * zoom
-    pen.strokeStyle = ink
-    pen.strokeText(text, x, y)
-    pen.fillStyle = color
-    pen.fillText(text, x, y)
-  }
+  const rifleLength = () => Command.chosen(run)[0] === 'marksman' ? 40 : 30
 
   function star(c, r) {
     c.beginPath()
@@ -515,8 +471,8 @@
       const flutter = Math.sin(sway * 4 + pose.stride) * 3
       shape(c, 'M-9 -42Q-24 -30 -' + (25 + flutter) + ' -8L-12 -12Q-14 -26 -6 -40Z', gradient(c, -42, -8, '#ff5a6e', '#9b1d3a'), ink, 2.4)
     }
-    leg(-4, -swing * 6)
-    leg(5, swing * 6)
+    drawLeg(-4, -swing * 6)
+    drawLeg(5, swing * 6)
     c.translate(0, -bob)
     if (doctrine === 'signals') {
       shape(c, 'M-20 -41H-6V-19H-20Z', gradient(c, -41, -19, '#4a6a9c', '#1b2747'), ink, 2.5)
@@ -544,7 +500,7 @@
     c.save()
     c.translate(3, -33)
     c.rotate(pose.aim)
-    const length = doctrine === 'marksman' ? 40 : 30
+    const length = rifleLength()
     const rifle = new Path2D()
     rifle.roundRect(-5, -3.5, length, 7, 2.5)
     shape(c, rifle, gradient(c, -4, 4, '#e8f4ff', '#5d7299', '#1d2a4a'), ink, 2.2)
@@ -562,13 +518,6 @@
     }
     c.restore()
     c.restore()
-
-    function leg(hip, stride) {
-      const path = 'M' + hip + ' -22L' + (hip + stride) + ' -3'
-      shape(c, path, null, ink, 7.5)
-      shape(c, path, null, '#4b6490', 4)
-      oval(c, hip + stride + 2, -2.5, 5, 3, '#1a2440', ink, 2)
-    }
   }
 
   function drawPromotion(spark, t) {
@@ -653,12 +602,8 @@
       sparks[keep++] = spark
       const t = spark.age / spark.duration
       c.globalAlpha = 1 - t
-      if (spark.kind === 'bolt') {
-        const path = 'M' + spark.from.x + ' ' + spark.from.y + 'L' + spark.x + ' ' + spark.y
-        shape(c, path, null, '#ffd35c99', (6 * (1 - t) + 1) * zoom)
-        shape(c, path, null, '#fff', 1.6 * zoom)
-        softGlow(c, spark.x, spark.y, 14, '#ffe58ccc')
-      } else if (spark.kind === 'merit') label('★', spark.x + 14, spark.y - 22 - 26 * t, gold, 14)
+      if (spark.kind === 'bolt') drawShot(spark, t)
+      else if (spark.kind === 'merit') label('★', spark.x + 14, spark.y - 22 - 26 * t, gold, 14)
       else if (spark.kind === 'barrage') drawBarrage(spark, t)
       else drawPromotion(spark, t)
     }
@@ -690,7 +635,7 @@
     const live = started && !paused && Command.pending(run) === null ? dt : 0
     time += live
     sway = reducedMotion.matches ? 0 : time
-    animate(live * speed)
+    animate(run.hero, live * speed)
     shake = Math.max(0, shake - live)
     board.style.translate = shake ? (Math.sin(time * 90) * 5 * shake).toFixed(1) + 'px ' + (Math.cos(time * 70) * 4 * shake).toFixed(1) + 'px' : ''
     const k = Command.kit(run)
@@ -743,12 +688,7 @@
   window.addEventListener('hashchange', load)
   window.addEventListener('resize', () => paintSky(byId('sky')))
   new ResizeObserver(() => { resizing = true }).observe(board)
-  for (const element of document.querySelectorAll('[data-art]')) {
-    const copy = Art[element.dataset.art].cloneNode()
-    copy.getContext('2d').drawImage(Art[element.dataset.art], 0, 0)
-    copy.setAttribute('aria-hidden', 'true')
-    element.append(copy)
-  }
+  for (const element of document.querySelectorAll('[data-art]')) element.append(copyArt(Art[element.dataset.art]))
   byId('logo').append(Art.blue)
   document.querySelector('link[rel=icon]').href = Art.red.toDataURL()
   field.setMap('vega')

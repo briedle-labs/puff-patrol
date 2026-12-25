@@ -181,18 +181,7 @@ const Command = (() => {
   }
 
   function walk(hero, speed) {
-    if (!hero.target) return
-    const [x, y] = hero.target
-    const dx = x - hero.x, dy = y - hero.y
-    const gap = Math.hypot(dx, dy), stride = speed * dt
-    if (gap <= stride) {
-      hero.x = x
-      hero.y = y
-      hero.target = null
-    } else {
-      hero.x += dx / gap * stride
-      hero.y += dy / gap * stride
-    }
+    Hero.walk(hero, speed * dt)
   }
 
   function shoot(run, k, engine) {
@@ -368,7 +357,7 @@ const Command = (() => {
   return {
     board, deploy, limits, towers, waves, ranks, skills, tiers,
     create, step, order, canRecord, choose, retry, pending, chosen, outfit, kit, inRing, rallied, boost, ready, reach, over, result,
-    unlocked, arm, walk, barrage, battle,
+    unlocked, walk, barrage, battle,
     simulate, encode, decode, examples
   }
 })()

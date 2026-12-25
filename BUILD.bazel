@@ -51,6 +51,7 @@ js_library(
         "game.js",
         "guide.js",
         "hero.js",
+        "hero-art.js",
         "hero-ui.js",
         "invite.js",
         "lab/arsenal.js",
@@ -109,6 +110,7 @@ js_library(
         "lab/runner.test.cjs",
         "lab/search.test.cjs",
         "lab/targeting.test.cjs",
+        "loading.test.cjs",
         "mothership.test.cjs",
         "opening.test.cjs",
         "progress.test.cjs",
@@ -124,5 +126,7 @@ js_library(
         "siege-view.test.cjs",
         "voice-note.test.cjs",
     ],
+    # The loading test follows the page's own script order.
+    data = ["index.html"],
     deps = [":saucer-siege"],
 )

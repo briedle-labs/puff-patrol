@@ -4,11 +4,9 @@ const canvas = byId('scene')
 const field = battlefield(canvas, { emptyPads: false })
 const pen = canvas.getContext('2d')
 const gold = '#ffd35c'
-const pink = '#f48cff'
 const tick = 1 / 60
-const smallestText = 12
 const fleetSize = Game.wavePlan(Drill.wave, 'vega').reduce((sum, group) => sum + group.count, 0)
-const pose = { stride: 0, facing: -1, aim: 0, hold: 0, flash: 0 }
+const { rest, textSize, label, animate, shoot, drawShot, drawWarp, drawSoldier } = heroArt(pen, () => ({ sway, zoom, unitsPerPixel }))
 const sparks = []
 let drill
 let paused = false
@@ -22,13 +20,6 @@ let speed = 1
 let unitsPerPixel = 1
 let zoom = 1
 let resizing = true
-
-function icon(type) {
-  const copy = Art[type].cloneNode()
-  copy.getContext('2d').drawImage(Art[type], 0, 0)
-  copy.setAttribute('aria-hidden', 'true')
-  return copy
-}
 
 function write(element, value) {
   const text = String(value)
@@ -46,7 +37,7 @@ function reset(setup = drill.setup) {
   shown = null
   sparks.length = 0
   callout.until = 0
-  Object.assign(pose, { stride: 0, facing: -1, aim: 0, hold: 0, flash: 0 })
+  rest()
   field.reset()
   byId('rank').classList.remove('promoted')
   const hash = Drill.hash(drill.setup)
@@ -198,7 +189,7 @@ function show() {
 function react(events) {
   const engine = []
   for (const event of events) {
-    if (event.kind === 'bolt') bolt(event)
+    if (event.kind === 'bolt') sparks.push(shoot(drill.hero, event))
     else if (event.kind === 'promote') {
       sparks.push({ kind: 'promote', x: event.x, y: event.y, age: 0, duration: 1.8 })
       byId('rank').classList.add('promoted')
@@ -210,70 +201,6 @@ function react(events) {
     }
   }
   if (engine.length) field.animate(engine, drill.game)
-}
-
-function bolt({ x, y }) {
-  const hero = drill.hero
-  pose.facing = x < hero.x ? -1 : 1
-  pose.aim = Math.max(-1.1, Math.min(1.1, Math.atan2(y - (hero.y - 33 * zoom), Math.abs(x - hero.x))))
-  pose.hold = .5
-  pose.flash = .08
-  const reach = 30
-  sparks.push({
-    kind: 'bolt', x, y, age: 0, duration: .16,
-    from: {
-      x: hero.x + pose.facing * (3 + Math.cos(pose.aim) * reach) * zoom,
-      y: hero.y + (Math.sin(pose.aim) * reach - 33) * zoom
-    }
-  })
-}
-
-function animate(dt) {
-  const hero = drill.hero
-  if (!hero) return
-  pose.hold = Math.max(0, pose.hold - dt)
-  pose.flash = Math.max(0, pose.flash - dt)
-  if (hero.target) {
-    pose.stride += dt * 13
-    if (!pose.hold && Math.abs(hero.target[0] - hero.x) > 2) pose.facing = Math.sign(hero.target[0] - hero.x)
-  } else pose.stride = 0
-  if (!pose.hold) pose.aim *= Math.max(0, 1 - dt * 6)
-}
-
-function textSize(size) {
-  return Math.max(size, smallestText * unitsPerPixel)
-}
-
-function label(text, x, y, color, size = 17) {
-  const c = pen
-  c.font = '800 ' + textSize(size) + 'px Oxanium, sans-serif'
-  c.textAlign = 'center'
-  c.lineWidth = 4 * zoom
-  c.strokeStyle = ink
-  c.strokeText(text, x, y)
-  c.fillStyle = color
-  c.fillText(text, x, y)
-}
-
-function drawWarp() {
-  const c = pen
-  const [x1, y1] = Drill.warp.from, [x2, y2] = Drill.warp.to
-  const mid = (y1 + y2) / 2
-  c.save()
-  c.globalAlpha = .72 + .18 * Math.sin(sway * 3)
-  const arc = new Path2D()
-  arc.moveTo(x1, y1)
-  arc.quadraticCurveTo(x1 + 74, mid, x2, y2 + 10)
-  c.setLineDash([8, 7])
-  c.lineDashOffset = -sway * 26
-  shape(c, arc, null, pink, 3 * zoom)
-  c.setLineDash([])
-  shape(c, 'M' + (x2 - 9) + ' ' + (y2 + 20) + 'L' + x2 + ' ' + (y2 + 8) + 'L' + (x2 + 10) + ' ' + (y2 + 18), null, pink, 3 * zoom)
-  oval(c, x1, y1, 11, 6, '#f48cff30', pink, 2)
-  oval(c, x2, y2, 15, 8, '#f48cff30', pink, 2)
-  const size = textSize(14)
-  label('BLINK WARP', x1 + 44 + 3 * size, mid + 6, '#ffc9ff', 14)
-  c.restore()
 }
 
 function drawTeslaCue() {
@@ -316,55 +243,6 @@ function drawRing(hero) {
   }
 }
 
-function drawSoldier(hero) {
-  const c = pen
-  const walking = !!hero.target
-  const swing = walking ? Math.sin(pose.stride) : 0
-  const bob = walking ? Math.abs(Math.cos(pose.stride)) * 2.4 : Math.sin(sway * 2.2) * .7
-  const sergeant = hero.rank > 0
-  const trim = sergeant ? gold : '#b6ff5c'
-  c.save()
-  c.translate(hero.x, hero.y)
-  c.scale(zoom, zoom)
-  softGlow(c, 0, -28, 38, '#ffd35c38')
-  oval(c, 0, 0, 20, 7, '#060a1ca8', gold, 2)
-  c.scale(pose.facing, 1)
-  leg(-4, -swing * 6)
-  leg(5, swing * 6)
-  c.translate(0, -bob)
-  shape(c, 'M-18 -39H-7V-21H-18Z', gradient(c, -39, -21, '#41598a', '#1b2747'), ink, 2.5)
-  shape(c, 'M-14 -39L-17 -52', null, ink, 2.5)
-  oval(c, -17, -53, 2.6, 2.6, Math.sin(sway * 5) >= 0 ? '#ff6b8b' : '#5a2440')
-  shape(c, 'M-11 -41Q0 -45 11 -41L13 -22Q0 -16 -13 -22Z', gradient(c, -45, -16, '#f2faff', '#91aacf', '#334973'), ink, 2.6)
-  shape(c, 'M-8 -32H9', null, trim, 3)
-  shape(c, 'M-12 -22Q0 -17 12 -22', null, ink, 3)
-  if (sergeant) for (const y of [-38, -34]) shape(c, 'M-11 ' + y + 'l4 3l4 -3', null, gold, 2.2)
-  oval(c, 1, -51, 10.5, 10, gradient(c, -61, -41, '#e9f4ff', '#7790bd', '#26365e'), ink, 2.6)
-  shape(c, 'M1 -54H11Q13 -50 10 -47H1Z', gradient(c, -54, -47, '#effeff', '#4cefff'), ink, 1.8)
-  if (sergeant) shape(c, 'M-7 -61L1 -65L9 -61', null, gold, 3)
-  c.save()
-  c.translate(3, -33)
-  c.rotate(pose.aim)
-  const rifle = new Path2D()
-  rifle.roundRect(-5, -3.5, 30, 7, 2.5)
-  shape(c, rifle, gradient(c, -4, 4, '#e8f4ff', '#5d7299', '#1d2a4a'), ink, 2.2)
-  shape(c, 'M1 0H19', null, trim, 2)
-  shape(c, 'M5 3L3 9', null, ink, 3.5)
-  if (pose.flash > 0) {
-    softGlow(c, 30, 0, 14, '#fff3a8')
-    shape(c, 'M26 0L37 -5L34 0L37 5Z', '#fff8c8')
-  }
-  c.restore()
-  c.restore()
-
-  function leg(hip, stride) {
-    const path = 'M' + hip + ' -22L' + (hip + stride) + ' -3'
-    shape(c, path, null, ink, 7.5)
-    shape(c, path, null, '#4b6490', 4)
-    oval(c, hip + stride + 2, -2.5, 5, 3, '#1a2440', ink, 2)
-  }
-}
-
 function drawPromotion(spark, t) {
   const c = pen
   const still = reducedMotion.matches
@@ -399,12 +277,8 @@ function drawSparks(dt) {
     sparks[keep++] = spark
     const t = spark.age / spark.duration
     c.globalAlpha = 1 - t
-    if (spark.kind === 'bolt') {
-      const path = 'M' + spark.from.x + ' ' + spark.from.y + 'L' + spark.x + ' ' + spark.y
-      shape(c, path, null, '#ffd35c99', (6 * (1 - t) + 1) * zoom)
-      shape(c, path, null, '#fff', 1.6 * zoom)
-      softGlow(c, spark.x, spark.y, 14, '#ffe58ccc')
-    } else drawPromotion(spark, t)
+    if (spark.kind === 'bolt') drawShot(spark, t)
+    else drawPromotion(spark, t)
   }
   sparks.length = keep
   c.globalAlpha = 1
@@ -430,7 +304,7 @@ function frame(now) {
   }
   time += live
   sway = reducedMotion.matches ? 0 : time
-  animate(live * speed)
+  if (drill.hero) animate(drill.hero, live * speed)
   const status = Drill.status(drill)
   field.draw(drill.game, status === 'ready' ? Drill.tesla.pad : null, null, live, false)
   if (drill.setup.blinks) drawWarp()
@@ -474,7 +348,7 @@ window.addEventListener('hashchange', () => {
 })
 window.addEventListener('resize', () => paintSky(byId('sky')))
 new ResizeObserver(() => { resizing = true }).observe(board)
-for (const element of document.querySelectorAll('[data-art]')) element.append(icon(element.dataset.art))
+for (const element of document.querySelectorAll('[data-art]')) element.append(copyArt(Art[element.dataset.art]))
 byId('logo').append(Art.blue)
 document.querySelector('link[rel=icon]').href = Art.red.toDataURL()
 field.setMap('vega')

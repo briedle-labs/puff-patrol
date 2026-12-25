@@ -743,7 +743,8 @@ test('Resonance keeps slowed Blinks on the road', () => {
 })
 
 const chiefs = Forces.chiefs
-const homes = Object.fromEntries(maps.flatMap(map => Forces.bosses(map).filter(({ chief }) => chief).map(({ chief }) => [chief, map])))
+const homes = Object.fromEntries(maps.flatMap(map =>
+  Object.values(Forces.rules().sectors[map].waves).flat().filter(({ chief }) => chief).map(({ chief }) => [chief, map])))
 
 function lone(id, { mode = 'standard', guns = [], tough = true } = {}) {
   const run = Siege.create(mode, 1, homes[id])

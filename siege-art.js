@@ -225,11 +225,10 @@ const SiegeArt = (() => {
 
   const duck = 11
 
-  function drawSandbag(c, x, y, turn = 0, size = 1) {
+  function drawSandbag(c, x, y, turn = 0) {
     c.save()
     c.translate(x, y)
     c.rotate(turn)
-    c.scale(size, size)
     slab(c, -13, -7.5, 26, 15, 7, gradient(c, -8, 8, '#f3dcab', '#c39f68', '#7d5c3c'), ink, 2.8)
     shape(c, 'M-7 -4Q0 -6 7 -4', null, '#fff2cf', 1.8)
     c.restore()
@@ -316,13 +315,13 @@ const SiegeArt = (() => {
     if (metal) oval(c, -8, -31, 6.4, 5, alloy(c, level, -36, -26), ink, 2.2)
 
     c.translate(1, -39)
-    drawFace(c, kind, look, suit, level, i, kneels)
+    drawFace(c, kind, look, suit, level, i)
     c.translate(-1, 39)
     drawHeld(c, holds, look)
     c.restore()
   }
 
-  function drawFace(c, kind, { color, plate, trim }, suit, level, i, down) {
+  function drawFace(c, kind, { color, plate }, suit, level, i) {
     const metal = alloys[level]
     const skin = skins[i % skins.length]
     if (kind === 'hazmat') {
@@ -357,7 +356,7 @@ const SiegeArt = (() => {
     if (level === 5) shape(c, 'M-4 -14Q-14 -20 -13 -8Q-9 -12 -2 -12Z', '#ffd95e', ink, 2)
   }
 
-  function drawHeld(c, holds, { color, plate, trim }) {
+  function drawHeld(c, holds, { color, trim }) {
     const hand = (x, y) => oval(c, x, y, 4, 4, '#39445f', ink, 2)
     if (holds === 'belt') {
       slab(c, 2, -25, 17, 12, 2.5, '#66753f', ink, 2.6)
@@ -472,7 +471,7 @@ const SiegeArt = (() => {
       oval(c, 23, -10.5, 4, 5.4, '#b8fcff', ink, 2)
       shape(c, 'M3 0H22', null, color, 2.6)
     },
-    railgun(c, { color }, metal) {
+    railgun(c, _, metal) {
       slab(c, -14, -9, 25, 18, 4, gradient(c, -9, 9, '#7f97d0', '#394f82', '#1c274d'), ink, 3)
       softGlow(c, 32, 0, 24, '#78f7ff90')
       shape(c, 'M8 0H50', null, '#7ef7ff', 6)
@@ -703,12 +702,6 @@ const SiegeArt = (() => {
     shape(c, 'M0 3L-2 7H2ZM-3.6 9V13M0 9V13M3.6 9V13', ink, ink, 1.4)
   }))
 
-  const crossfireMark = once(() => surface(24, 24, c => {
-    c.translate(12, 12)
-    oval(c, 0, 0, 10, 10, '#2e1206e6', warmAmber, 1.8)
-    shape(c, 'M-5 -5L5 5M5 -5L-5 5', null, '#ffe39d', 2.6)
-  }))
-
   const scorch = once(() => surface(120, 84, c => {
     c.translate(60, 44)
     c.scale(1, .66)
@@ -881,13 +874,7 @@ const SiegeArt = (() => {
   }))
 
   function icon(id, { platoon = false, level = Forces.units[id]?.level } = {}) {
-    const master = Forces.units[id] ? squadIcon(id, platoon ? 2 : level, +platoon) : heroIcon(id)
-    const copy = document.createElement('canvas')
-    copy.width = master.width
-    copy.height = master.height
-    copy.getContext('2d').drawImage(master, 0, 0)
-    copy.setAttribute('aria-hidden', 'true')
-    return copy
+    return copyArt(Forces.units[id] ? squadIcon(id, platoon ? 2 : level, +platoon) : heroIcon(id))
   }
 
   function field(canvas) {
@@ -1192,7 +1179,7 @@ const SiegeArt = (() => {
       if (merit) earned.merit++
     }
 
-    function addDeath(event, cause, { game }, strike) {
+    function addDeath(event, cause, strike) {
       const { type, x, y, nuke } = event
       const size = sizeOf(event)
       if ((rules.enemies[type].barrier || event.chief) && !nuke) {
@@ -1348,7 +1335,7 @@ const SiegeArt = (() => {
       }
     }
 
-    function drawSmolder(c, state) {
+    function drawSmolder(c) {
       const { pads } = map
       for (const pad of scorched.keys()) {
         const [x, y] = pads[pad]
@@ -1906,12 +1893,8 @@ const SiegeArt = (() => {
         const { barrier } = rules.enemies[enemy.type]
         if (enemy.heat) drawEnemyBurn(c, enemy, sizeOf(enemy), stamp)
         if (barrier) drawBossBarrier(c, enemy, barrier)
-        if (enemy.crossfire >= 3) {
-          const s = 19 * Math.min(1.4, zoom), half = sizeOf(enemy) * .42
-          c.drawImage(crossfireMark(0), enemy.x + half - s / 2, enemy.y + half * .6 - s / 2, s, s)
-        }
       }
-      drawSmolder(c, state)
+      drawSmolder(c)
       drawAims(c, state)
       if (focus != null && !uplinks.includes(focus)) drawTargetCue(c, run, focus)
       drawHero(c, run, kit, sx, sy)
@@ -1919,7 +1902,7 @@ const SiegeArt = (() => {
       if (view.marks.aim) drawAim(c, SiegeView.event(look, view.marks.aim))
     }
 
-    function drawUfo(c, { ufo, salvage, intercept, game }, uplinks) {
+    function drawUfo(c, { ufo, salvage, intercept }, uplinks) {
       if (!ufo) return
 
       if (ufo.status === 'incoming') {
@@ -2714,7 +2697,7 @@ const SiegeArt = (() => {
         else if (kind === 'shot') addShot(event, run)
         else if (kind === 'pop') {
           const killer = event.pad === undefined ? null : run.game.towers[event.pad]
-          addDeath(event, event.nuke ? 'blast' : killer?.unit ? ending(killer.unit) : source, run, event.pad === undefined && strike)
+          addDeath(event, event.nuke ? 'blast' : killer?.unit ? ending(killer.unit) : source, event.pad === undefined && strike)
         } else if (kind === 'leak') {
           addSpark({ kind, x, y, lives: event.toll ?? rules.enemies[event.type].lives, duration: .9 })
           shake(4, 260)

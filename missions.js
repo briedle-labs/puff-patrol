@@ -7,7 +7,7 @@
         intercept: 'Switch back and forth. Earn tech.',
         greedy: 'Chase the UFO until it falls.'
       },
-      module: () => typeof Mothership === 'undefined' ? null : Mothership
+      module: () => Mothership
     },
     command: {
       name: 'Field command', page: 'command.html', script: 'command.js',
@@ -17,7 +17,7 @@
         global: 'Save air strikes for wave five.',
         hunter: 'Follow the lead ship.'
       },
-      module: () => typeof Command === 'undefined' ? null : Command
+      module: () => Command
     }
   }
   const engine = ['rules.js', 'blitz.js', 'game.js', 'hero.js', 'lab/runner.js']

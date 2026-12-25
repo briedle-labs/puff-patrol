@@ -214,6 +214,7 @@ Ask the agent to show you the files it changed and how it checked its work. If y
 | [lab.html](lab.html) and [lab/ui.js](lab/ui.js) | Edit waves, place towers, compare runs and share replays |
 | [lab/runner.js](lab/runner.js) and [lab/search.js](lab/search.js) | Simulate a challenge, replay orders and look for a defense |
 | [hero.js](hero.js), [hero-ui.js](hero-ui.js) and [hero.html](hero.html) | The soldier, its ring and promotion, and the wave 5 Blink drill |
+| [hero-art.js](hero-art.js) | How the soldier looks and shoots in the drill, Field command and the Lab |
 | [invite.js](invite.js) | Share links, invitations and email drafts |
 | [remix.js](remix.js) and [workshop.js](workshop.js) | Which rules change with the sliders and how the share link works |
 | [blitz.js](blitz.js) and [blitz-ui.js](blitz-ui.js) | Challenge fleets, kits, points and score links |

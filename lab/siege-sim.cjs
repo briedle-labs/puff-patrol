@@ -202,7 +202,7 @@ function commander({ Siege, Forces }, options) {
   }
 
   function react() {
-    const { frame, game } = run
+    const { frame } = run
     if (due.length) {
       const now = due.filter(d => d.at <= frame)
       if (now.length) due = due.filter(d => d.at > frame)
@@ -228,13 +228,11 @@ function commander({ Siege, Forces }, options) {
     const { lives } = game, { gold } = game
     const full = !shopping.some(wanted)
     Siege.order(run, { kind: 'start' })
-    let peak = 0
     while (game.phase === 'running') {
       react()
       Siege.step(run)
-      if (game.enemies.length > peak) peak = game.enemies.length
     }
-    return { wave: game.wave, seconds: run.frame / 60, lost: lives - game.lives, lives: game.lives, gold, full, peak }
+    return { wave: game.wave, seconds: run.frame / 60, lost: lives - game.lives, lives: game.lives, gold, full }
   }
 
   let stuck = 0

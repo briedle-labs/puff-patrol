@@ -58,9 +58,9 @@ const sparkDirs = Array.from({ length: 10 }, (_, i) => {
 })
 
 // `sector` gives the roads and pads to draw. Without setFrame the canvas holds exactly the wide 900 by 576 map.
-function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, beforePads, afterEnemies, sector = Game.sector } = {}) {
+function battlefield(canvas, { emptyPads = true, rules = () => RULES, drawTower, beforePads, afterEnemies, sector = Game.sector } = {}) {
   const c = canvas.getContext('2d',{alpha:false})
-  const enemySpec = type => (typeof rules === 'function' ? rules() : rules || RULES).enemies[type] || RULES.enemies[type]
+  const enemySpec = type => rules().enemies[type]
   let ground, backdrop, sectorKey
   let sx = 1, sy = 1, ox = 0, oy = 0
   let frame = null
@@ -265,11 +265,10 @@ function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, be
         const type = tower.type
         const [px,py] = pads[event.pad]
         const angle = Math.atan2(y-py+6,x-px)
-        const length = drawTower && tower.unit ? 24 * towerScale[s.sector] : guns[type] ? towerSize * towerScale[s.sector] * .4 : 0
+        const length = guns[type] ? towerSize * towerScale[s.sector] * .4 : 0
         const start = event.from || {x:px+Math.cos(angle)*length, y:py-6+Math.sin(angle)*length}
         aim[event.pad] = {angle, time}
-        const tint = beamColor && beamColor(tower)
-        batch('shots',tint ? type + '|' + tint : type,.18).push({start,x,y,radius:event.radius})
+        batch('shots',type,.18).push({start,x,y,radius:event.radius})
       } else if (kind === 'pop' && enemySpec(event.type).barrier && !reducedMotion.matches) {
         effects.push({...event, age:0, duration:1.35})
       } else if (kind === 'pop' || kind === 'leak' || kind === 'build') {
@@ -280,10 +279,8 @@ function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, be
     }
   }
 
-  function shots(key,items,t) {
-    const sep = key.indexOf('|')
-    const type = sep < 0 ? key : key.slice(0,sep)
-    const color = sep < 0 ? beams[type] : key.slice(sep+1)
+  function shots(type,items,t) {
+    const color = beams[type]
     c.beginPath()
     for (const {start,x,y} of items) {
       c.moveTo(start.x,start.y)
@@ -435,7 +432,7 @@ function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, be
       }
     }
     const scale = towerScale[s.sector]
-    if (beforePads) beforePads(c, { state: s, focus, time, scale, sx, sy, stamp })
+    if (beforePads) beforePads(c, { state: s, focus, sx })
     const selected = !drawTower && (s.towers[focus] || (choice && {type:choice,level:1}))
     if (focus != null && selected) {
       const [x,y] = map.pads[focus]
@@ -468,7 +465,7 @@ function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, be
         drawRotated(gun.head,x,y-5*scale,(slot?.angle ?? -.65)+.65,-6*kick,-3+5*kick,towerSize,scale)
         c.drawImage(ranks[tower.type][tower.level-1],x-36*scale,y+19*scale,72*scale,30*scale)
       }
-      if (drawTower) drawTower(c, { tower, pad: i, x, y, scale, aim: aim[i], time, focus: i === focus, stamp, plain })
+      if (drawTower) drawTower(c, { tower, pad: i, x, y, scale, focus: i === focus, stamp, plain })
       else plain()
     }
     const target = aiming && Game.strikeTarget(s,aimPoint)
@@ -528,7 +525,7 @@ function battlefield(canvas, { emptyPads = true, rules, beamColor, drawTower, be
         c.fillRect(x-w/2,top,w*hp/maxHp,4)
       }
     }
-    if (afterEnemies) afterEnemies(c, { state: s, focus, time, scale, sx, sy, stamp })
+    if (afterEnemies) afterEnemies(c, { state: s, focus, time, sx, sy, stamp })
     let keep = 0
     for (const e of effects) {
       e.age += dt

@@ -118,22 +118,39 @@ const LabSearch = (() => {
     return [original, ...rank(edits), ...rank(pairs)].map(hold)
   }
 
-  function find(scenario, { limit = 250 } = {}) {
-    if (!(limit >= 1)) throw new Error('Search at least one plan')
+  // `advance` runs plans until `limit` are simulated or `ms` have passed. It skips any that cannot beat the best so far.
+  function start(scenario) {
     const list = plans(scenario)
     let best = null, tested = 0, index = 0
-    for (; index < list.length && tested < limit; index++) {
-      if (best && !promising(list[index], best.result)) continue
-      const candidate = { ...scenario, towers: list[index] }
-      const result = lab.run(candidate)
-      tested++
-      if (better(result, best?.result)) best = { scenario: candidate, result }
+    const hopeless = () => best && !promising(list[index], best.result)
+
+    function advance({ limit = Infinity, ms = Infinity }) {
+      const stop = performance.now() + ms
+      for (let left = limit; index < list.length && left > 0;) {
+        if (hopeless()) {
+          index++
+          continue
+        }
+        const candidate = { ...scenario, towers: list[index++] }
+        const result = lab.run(candidate)
+        tested++
+        left--
+        if (better(result, best?.result)) best = { scenario: candidate, result }
+        if (performance.now() >= stop) break
+      }
+      while (index < list.length && hopeless()) index++
+      return { ...best, covered: index, tested, total: list.length, exhaustive: index === list.length }
     }
-    while (index < list.length && !promising(list[index], best.result)) index++
-    return { scenario: best.scenario, result: best.result, tested, total: list.length, exhaustive: index === list.length }
+
+    return { total: list.length, advance }
   }
 
-  return { plans, better, promising, find, cost }
+  function find(scenario, { limit = 250 } = {}) {
+    if (!(limit >= 1)) throw new Error('Search at least one plan')
+    return start(scenario).advance({ limit })
+  }
+
+  return { plans, better, start, find }
 })()
 
 if (typeof module !== 'undefined') module.exports = LabSearch

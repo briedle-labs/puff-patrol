@@ -49,13 +49,6 @@ const sparks = []
 const techBursts = []
 const longRangePings = []
 
-function cloneArt(source) {
-  const copy = source.cloneNode()
-  copy.getContext('2d').drawImage(source, 0, 0)
-  copy.setAttribute('aria-hidden', 'true')
-  return copy
-}
-
 function write(el, value) {
   const text = String(value)
   if (el.textContent !== text) el.textContent = text
@@ -344,7 +337,7 @@ function buildOutcomeCard() {
       const field = byId('manualReplay')
       field.value = byId('shareInput').value
       const copied = await Invite.copy(field, byId('copyResult'), 'Replay link copied!')
-      if (copied && btn) {
+      if (copied) {
         btn.textContent = 'Link copied!'
         setTimeout(() => { if (btn.isConnected) btn.textContent = 'Copy replay link' }, 1800)
       }
@@ -557,7 +550,7 @@ function syncHud() {
   write(byId('callout'), statusLine)
 }
 
-function drawCanvasLabel(text, x, y, color, size = 14) {
+function drawCanvasLabel(text, x, y, color, size) {
   const fontSize = Math.max(size, 11.5 * unitsPerPixel)
   pen.save()
   pen.font = '800 ' + fontSize + 'px Oxanium, sans-serif'
@@ -856,7 +849,7 @@ function loadFromHash() {
   }
   try {
     const plan = Mothership.decode(raw)
-    loadReplayPlan(plan, { autoStart: false })
+    loadReplayPlan(plan)
   } catch (error) {
     write(byId('hashBannerText'), error.message)
     byId('hashBanner').hidden = false
@@ -914,9 +907,9 @@ window.addEventListener('resize', () => paintSky(byId('sky')))
 new ResizeObserver(() => { resizing = true }).observe(board)
 
 for (const el of document.querySelectorAll('[data-art]')) {
-  el.append(cloneArt(Art[el.dataset.art]))
+  el.append(copyArt(Art[el.dataset.art]))
 }
-byId('logo').append(cloneArt(Art.blue))
+byId('logo').append(copyArt(Art.blue))
 document.querySelector('link[rel=icon]').href = Art.boss.toDataURL()
 field.setMap(Mothership.config.sector)
 paintSky(byId('sky'))

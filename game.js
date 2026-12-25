@@ -468,13 +468,7 @@ const Game = (function withRules(rules) {
   }
 
   function strikeCount(s, aim) {
-    const target = strikeTarget(s, aim)
-    if (!target) return 0
-    let hits = 0
-    for (const enemy of s.enemies) {
-      if (within(enemy, target.x, target.y, s.weapon.radius)) hits++
-    }
-    return hits
+    return strikeTargets(s, aim).length
   }
 
   function strikeTargets(s, aim) {

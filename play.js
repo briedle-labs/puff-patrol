@@ -447,7 +447,8 @@ function setup() {
   }
   refresh()
   if (state.blitz) blitzLobby(state.blitz)
-  else if (location.hash === '#make') workshop()
+  // The editor asks download.js whether it can save a file, and that script loads last.
+  else if (location.hash === '#make') document.addEventListener('DOMContentLoaded', () => workshop())
   else if (saved) toast('Welcome back · Wave ' + (state.wave+1) + ' ready')
 }
 

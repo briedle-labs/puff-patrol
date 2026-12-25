@@ -74,11 +74,11 @@ const Drill = (() => {
       tower && Math.hypot(pads[pad][0] - hero.x, pads[pad][1] - hero.y) <= r ? [pad] : [])
   }
 
-  function walk(hero, dt) {
+  function walk(hero, stride) {
     if (!hero.target) return
     const [x, y] = hero.target
     const dx = x - hero.x, dy = y - hero.y
-    const gap = Math.hypot(dx, dy), stride = soldier.speed * dt
+    const gap = Math.hypot(dx, dy)
     if (gap <= stride) {
       hero.x = x
       hero.y = y
@@ -110,7 +110,7 @@ const Drill = (() => {
   function step(drill, dt) {
     if (!Number.isFinite(dt) || dt <= 0) return []
     const { hero, game } = drill
-    if (hero) walk(hero, dt)
+    if (hero) walk(hero, soldier.speed * dt)
     if (game.phase !== 'running') return []
     const boosted = rallied(drill)
     for (const pad of boosted) {
@@ -138,7 +138,7 @@ const Drill = (() => {
     return '#blinks=' + blinks + (hero ? '' : '&soldier=off')
   }
 
-  return { wave, maxBlinks, tesla, warp, soldier, ranks, promotionKills, create, start, status, destination, command, ring, rallied, step, read, hash }
+  return { wave, maxBlinks, tesla, warp, soldier, ranks, promotionKills, create, start, status, destination, command, walk, ring, rallied, step, read, hash }
 })()
 
 if (typeof module !== 'undefined') module.exports = Drill

@@ -79,11 +79,9 @@ test('an exhaustive search matches brute force and a bounded search respects its
   assert.throws(() => LabSearch.find(preset, { limit: 0 }))
 })
 
-test('the browser search reports failed simulations instead of counting them as tested', () => {
-  const ui = require('./ui.js')
-  const broken = { run() { throw new Error('Simulation failed') } }
-  const search = ui.createSearchRunner(broken, LabSearch, Lab.scenario(1))
-  assert.throws(() => search.stepChunk(), /Simulation failed/)
+test('a failed simulation stops the search instead of counting as tested', t => {
+  t.mock.method(Lab, 'run', () => { throw new Error('Simulation failed') })
+  assert.throws(() => LabSearch.start(Lab.scenario(1)).advance({ ms: 12 }), /Simulation failed/)
 })
 
 test('strikes branched from one wave 12 barrier snapshot win early, lose late, and replay identically', () => {

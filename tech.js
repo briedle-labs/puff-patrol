@@ -94,11 +94,7 @@ const techIcons = new Map()
 
 function techIcon(id) {
   if (!techIcons.has(id)) techIcons.set(id,drawTechIcon(id))
-  const master = techIcons.get(id)
-  const badge = master.cloneNode()
-  badge.getContext('2d').drawImage(master,0,0)
-  badge.setAttribute('aria-hidden','true')
-  return badge
+  return copyArt(techIcons.get(id))
 }
 
 // The cards read the same values as the simulation, including in an edited copy.

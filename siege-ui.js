@@ -39,7 +39,6 @@ const SiegeScreen = (() => {
   }
 
   const percent = part => Math.round(part * 100) + '%'
-  const rounded = value => String(+value.toFixed(2))
   const faster = value => String(+value.toFixed(1))
   const times = value => '×' + faster(value)
   const perSecond = (shot, boost) => +(boost / shot.interval).toFixed(1)
@@ -96,13 +95,6 @@ const SiegeScreen = (() => {
     }))
   }
 
-  function picture(source) {
-    const copy = source.cloneNode()
-    copy.getContext('2d').drawImage(source, 0, 0)
-    copy.setAttribute('aria-hidden', 'true')
-    return copy
-  }
-
   function write(node, value) {
     const text = String(value)
     if (node.textContent !== text) node.textContent = text
@@ -118,7 +110,7 @@ const SiegeScreen = (() => {
   }
 
   function price(cost) {
-    return el('span', 'siege-price', picture(Art.coin), String(cost))
+    return el('span', 'siege-price', copyArt(Art.coin), String(cost))
   }
 
   const facts = (...items) => el('span', 'siege-facts', ...items)
@@ -273,7 +265,7 @@ const SiegeScreen = (() => {
     function portrait({ unit, platoon, level, type, path }) {
       if (unit) return SiegeArt.icon(unit, { platoon: !!platoon, level })
       if (path) prepareTurret(type, path)
-      return picture(Art[path || type])
+      return copyArt(Art[path || type])
     }
     // A tally names a squad by its unit, and a tower by its evolution or its type.
     function credited(id) {
@@ -393,9 +385,9 @@ const SiegeScreen = (() => {
     const weakRoad = run => run.game.phase === 'ready' ? SiegeAdvice.threat(run)?.lane : undefined
     const openSite = run => SiegeAdvice.site(run, destination(run), weakRoad(run))
 
-    function trainable(run, tower, pad = run.game.towers.indexOf(tower)) {
+    function trainable(run, tower) {
       const { game } = run
-      const elite = Siege.elite(run, pad)
+      const elite = Siege.elite(run, game.towers.indexOf(tower))
       if (elite) return elite.open && elite.cost <= game.gold
       if (!tower.unit) return !!engine.stats(tower, game).upgrade && engine.stats(tower, game).upgrade <= game.gold
       return engine.stats(tower, game).next.some(id =>
@@ -1024,7 +1016,7 @@ const SiegeScreen = (() => {
         const number = ten * 10 + i + 1
         const { name } = waveOf(number)
         const boss = engine.fleet(game, number).find(group => isBoss(group))
-        const stop = el('li', '', boss ? picture(Art[boss.type]) : flyover(number) ? SiegeArt.icon('ufo') : String(number))
+        const stop = el('li', '', boss ? copyArt(Art[boss.type]) : flyover(number) ? SiegeArt.icon('ufo') : String(number))
         stop.title = 'Wave ' + number + '. ' + name
         stop.toggleAttribute('data-done', number < now)
         if (number === now) stop.setAttribute('aria-current', 'step')
@@ -1068,7 +1060,7 @@ const SiegeScreen = (() => {
       bind(() => { node.disabled = settling() })
       const section = el('section', 'siege-contract',
         el('div', '', el('h2', '', 'Contract. ' + onScreen(name)),
-          el('p', '', ...[...new Set(ships.map(({ type }) => type))].map(type => picture(Art[type])), onScreen(text) + ' The wave gets ' + faster(1 + load) + ' times as tough. Clearing it earns ', el('b', '', payment(pay)), '.')), node)
+          el('p', '', ...[...new Set(ships.map(({ type }) => type))].map(type => copyArt(Art[type])), onScreen(text) + ' The wave gets ' + faster(1 + load) + ' times as tough. Clearing it earns ', el('b', '', payment(pay)), '.')), node)
       section.toggleAttribute('data-accepted', run.contract)
       return [section]
     }
@@ -1082,17 +1074,17 @@ const SiegeScreen = (() => {
         4: ['Level 4 is open', 'Tap a level 3 tower to evolve it, or an advanced squad to strengthen it.'],
         5: ['Level 5 is open', 'The last level, for towers and advanced squads.']
       }[level] || ['Advanced squads are open', 'Tap a trained squad to give it one of ten weapons. You also earned a nuke.']
-      return el('section', 'siege-chapter', picture(Art[boss.type]), el('h2', '', bossName(boss, chapter) + ' destroyed'),
+      return el('section', 'siege-chapter', copyArt(Art[boss.type]), el('h2', '', bossName(boss, chapter) + ' destroyed'),
         el('p', '', place.name + ' has held for ' + chapter + ' waves.'),
         el('ul', '',
           el('li', '', SiegeArt.icon('minigun', { level }), el('span', '', el('b', '', title), text)),
-          ...(gold || repair ? [el('li', '', picture(gold ? Art.coin : Art.heart), el('span', '', el('b', '', gold ? gold + ' bonus credits' : 'Shields repaired'),
+          ...(gold || repair ? [el('li', '', copyArt(gold ? Art.coin : Art.heart), el('span', '', el('b', '', gold ? gold + ' bonus credits' : 'Shields repaired'),
             repair ? percent(repair) + ' of the shields you had lost are back.' : 'Spend them before the next wave.'))] : []),
           el('li', '', el('i', 'siege-next-ten', String(chapter + 1)), el('span', '', el('b', '', onScreen(waveOf(chapter + 1).name)), onScreen(waveOf(chapter + 1).text)))))
     }
 
     function threatCard({ type, title, text }) {
-      return el('section', 'siege-warning', picture(Art[type]), el('div', '', el('h3', '', onScreen(title)), el('p', '', onScreen(text))))
+      return el('section', 'siege-warning', copyArt(Art[type]), el('div', '', el('h3', '', onScreen(title)), el('p', '', onScreen(text))))
     }
 
     function forecast(run) {
@@ -1124,7 +1116,7 @@ const SiegeScreen = (() => {
       return el('section', 'siege-route', el('h3', '', 'Bosses ahead'), el('ol', '', ...Object.entries(rewards).flatMap(([number, text]) => {
         const boss = engine.fleet(game, Number(number)).find(group => isBoss(group))
         if (!boss) return []
-        const stop = el('li', '', picture(Art[boss.type]), el('span', '', el('b', '', bossName(boss, Number(number))), 'Wave ' + number + '. ' + text))
+        const stop = el('li', '', copyArt(Art[boss.type]), el('span', '', el('b', '', bossName(boss, Number(number))), 'Wave ' + number + '. ' + text))
         stop.toggleAttribute('data-done', game.wave >= Number(number))
         return stop
       })))
@@ -1186,8 +1178,8 @@ const SiegeScreen = (() => {
       return el('ul', 'siege-manifest', ...[...ships.keys()].map(type => {
         const count = el('b')
         bind(() => write(count, shipName(type) + ' ×' + ships.get(type)))
-        return el('li', '', picture(Art[type]), el('span', '', count, quirk(type)),
-          el('span', 'siege-cost', '−' + tollOf(type), picture(Art.heart)))
+        return el('li', '', copyArt(Art[type]), el('span', '', count, quirk(type)),
+          el('span', 'siege-cost', '−' + tollOf(type), copyArt(Art.heart)))
       }))
     }
 
@@ -1365,8 +1357,8 @@ const SiegeScreen = (() => {
           return [
             ...(fit.fixed ? [] : [closeButton()]),
             el('section', 'siege-result', el('h2', '', 'The base fell on wave ' + game.wave)),
-            el('ul', 'siege-leaks', ...[...leaks].map(([type, count]) => el('li', '', picture(Art[type]), el('b', '', '×' + count),
-              el('span', 'siege-sr', shipName(type) + ' got through'), el('span', 'siege-cost', '−' + count * tollOf(type), picture(Art.heart))))),
+            el('ul', 'siege-leaks', ...[...leaks].map(([type, count]) => el('li', '', copyArt(Art[type]), el('b', '', '×' + count),
+              el('span', 'siege-sr', shipName(type) + ' got through'), el('span', 'siege-cost', '−' + count * tollOf(type), copyArt(Art.heart))))),
             el('section', 'siege-counter', el('h3', '', 'Try this'), el('p', '', onScreen(advice)),
               ...(run.nukes ? [el('p', '', 'You still held ' + (run.nukes > 1 ? 'two nukes' : 'a nuke') + '. One clears the road when the base is close to falling.')]
                 : banked >= idleCredits && !/credits/.test(advice) ? [el('p', '', 'You also started this wave with ' + banked + ' credits unspent.')] : [])),
@@ -1488,7 +1480,7 @@ const SiegeScreen = (() => {
         cells.clear()
         at('fleet').replaceChildren(...[...ships.keys()].map(type => {
           const count = el('b')
-          const cell = el('span', '', picture(Art[type]), count)
+          const cell = el('span', '', copyArt(Art[type]), count)
           cell.title = shipName(type)
           cells.set(type, { cell, count })
           return cell
@@ -1525,7 +1517,7 @@ const SiegeScreen = (() => {
       if (!danger) return
       if (threatKey !== danger.key) {
         threatKey = danger.key
-        threat.querySelector('i').replaceChildren(danger.art ? picture(danger.art) : SiegeArt.icon('ufo'))
+        threat.querySelector('i').replaceChildren(danger.art ? copyArt(danger.art) : SiegeArt.icon('ufo'))
         write(threat.querySelector('b'), danger.name)
         at('stops').replaceChildren(...danger.stops.map(part => {
           const stop = el('i')
@@ -2211,7 +2203,7 @@ const SiegeScreen = (() => {
           [glyph('pause'), 'Pause any time', 'Recruit, train, aim and move while the ships stand still.'],
           [glyph('aim'), 'Aim your strike', 'Kills charge the orbital strike. Drag its button onto the map to aim, or tap it to hit the lead ship.'],
           [glyph('barrage'), 'Call a barrage', firstStrike.name + ' unlocks a barrage around your hero, with a charge of its own. Either breaks a barrier in one hit.'],
-          [picture(Art[pin.type]), 'Free pinned defenders', 'From wave ' + pin.from + ' Gunships pin towers and squads for ' + pin.hold + 's. Stand beside one to free or guard it.'],
+          [copyArt(Art[pin.type]), 'Free pinned defenders', 'From wave ' + pin.from + ' Gunships pin towers and squads for ' + pin.hold + 's. Stand beside one to free or guard it.'],
           [SiegeArt.icon('ufo'), 'Earn upgrades', 'You choose one after waves ' + Forces.drafts.slice(0, -1).join(', ') + ' and ' + Forces.drafts.at(-1) + '. Shoot down a bonus UFO or clear a contract that pays one for more.'],
           [glyph('nuke'), 'Save the nuke', 'You earn one on waves 5, 15 and 25 and can hold two. It clears the road and costs you ' + Forces.nuke.squads + ' defenders.'],
           [SiegeArt.icon('railgun', { level: 5 }), 'Reach level 5', 'The Mothership opens level 4 and tower evolutions. The Regent opens level 5.']
@@ -2400,8 +2392,8 @@ const SiegeScreen = (() => {
     new ResizeObserver(arrange).observe(root)
     at('tools').append(tool('siege-help', 'How to play', () => openMenu('help'), 'help'),
       tool('siege-sound', 'Sound', toggleSound, 'sound'), tool('siege-more', 'Menu', () => openMenu('menu'), 'menu'))
-    shields.prepend(picture(Art.heart))
-    at('gold').prepend(picture(Art.coin))
+    shields.prepend(copyArt(Art.heart))
+    at('gold').prepend(copyArt(Art.coin))
     write(at('mode'), Forces.modes[mode].name)
     at('where').append(place.name, glyph('down'))
     at('wave').onclick = () => openMenu('maps')
