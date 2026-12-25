@@ -66,7 +66,7 @@ def node(name: str, *argv: str, script: str | None = None) -> dict | list:
     command = ["node", "-e", script, *argv] if script else ["node", "lab/cli.cjs", *argv]
     done = subprocess.run(command, cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=120, check=False)
     (out / f"{name}.json").write_text(done.stdout, encoding="utf-8")
-    log("node", name=name, argv=list(argv), exit=done.returncode, stderr=done.stderr[-500:])
+    log("node", name=name, argv=list(argv), exit=done.returncode, stderr=done.stderr)
     if done.returncode:
         summary = done.stdout.split('"summary": ', 1)[-1].split("\n", 1)[0] if '"summary"' in done.stdout else ""
         raise AssertionError(f"{name} exited {done.returncode}: {done.stderr.strip() or summary}")
@@ -442,7 +442,7 @@ def main() -> None:
                     assert not external, f"External requests: {external}"
                     log("passed", feature=feature)
             except Exception as exc:
-                log("failure", reason=str(exc)[:2000], errors=errors, external=external)
+                log("failure", reason=str(exc), errors=errors, external=external)
                 for i, ctx in enumerate(contexts):
                     for page in ctx.pages:
                         page.screenshot(path=out / f"failure-{i}.png")

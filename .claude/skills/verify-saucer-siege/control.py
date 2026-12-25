@@ -2186,8 +2186,8 @@ def run() -> None:
             page = ctx.new_page()
             configure_timeouts(page)
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.on("requestfailed", lambda r: log("request-failed", url=r.url[:180], reason=r.failure))
-            page.on("response", lambda r: log("http-error", status=r.status, url=r.url[:180]) if r.status >= 400 else None)
+            page.on("requestfailed", lambda r: log("request-failed", url=r.url, reason=r.failure))
+            page.on("response", lambda r: log("http-error", status=r.status, url=r.url) if r.status >= 400 else None)
             page.on("download", lambda d: log("download", name=d.suggested_filename))
             try:
                 site = None if args.live else snapshot_site(args.root, out / "site")
