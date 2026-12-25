@@ -107,6 +107,9 @@ def layout(page: Page) -> None:
             assert main["height"] >= h*.82 and board["width"] >= w*.83, "Excess letterboxing"
         for key in ("#scene", "#start", "#strike", "#speed", "#swarm", "#shop", "#remix", "#download", "#invite", "#pause", "#blitz", "#map"):
             expect(page.locator(key)).to_be_in_viewport(ratio=.99, timeout=1000)
+        # A 600 px window is a tablet in every rule, so only narrower ones get the phone's short labels.
+        short = page.locator("#remix").evaluate("node => getComputedStyle(node, '::after').content !== 'none'")
+        assert short == (w < 600), f"{w}x{h} mixes phone and tablet styles"
         for key in ("#start", "#strike", "#speed", "#swarm", "#shop .card:first-child", "#pad0"):
             size = page.locator(key).bounding_box()
             assert min(size["width"], size["height"]) >= 32, (key, size)
@@ -345,6 +348,9 @@ def offline(page: Page) -> None:
     page.goto(file.as_uri() + TOWERS)
     doctor(page)
     expect(page.locator("#download")).to_have_count(0)
+    tap(page, "#campaign")
+    expect(page.locator(".siege-mode")).to_have_text("Standard")
+    assert page.url == file.as_uri(), page.url
     page.goto(file.as_uri() + "?campaign=veteran")
     start_veteran(page)
     tap(page, GO)
@@ -433,6 +439,11 @@ def workshop(page: Page) -> None:
     requests = disconnect(page)
     page.goto(first.as_uri())
     expect_setup(page,500,5,4)
+    tap(page,"#campaign")
+    expect(page.locator(".siege-mode")).to_have_text("Standard")
+    blitz_and_back(page)
+    page.goto(first.as_uri())
+    expect_setup(page,500,5,4)
     tap(page,"#cannon")
     tap(page,"#pad0")
     tap(page,"#remix")
@@ -495,11 +506,15 @@ def team(page: Page) -> None:
     assert "Configure" in invite.input_value()
     assert invite.input_value().endswith(LIVE + "build.html")
     expect(page.locator('#actions a[href^="mailto:"]')).to_have_attribute("href", re.compile(r"^mailto:\?subject=.*build.html"))
-    for width,height in [(1366,768),(390,844),(320,568),(568,320)]:
-        page.set_viewport_size(dict(width=width,height=height))
-        capture(page,f"invite-{width}")
-        assert page.locator("#modal").evaluate("el => el.scrollWidth <= el.clientWidth")
-        assert invite.evaluate("el => el.scrollHeight <= el.clientHeight + 1"), width
+    # Letter spacing stands in for the wider system fonts of other machines, which wrap onto more lines.
+    for spacing in ("normal", ".08em"):
+        invite.evaluate("(el, spacing) => { el.style.letterSpacing = spacing }", spacing)
+        for width,height in [(1366,768),(600,780),(390,844),(320,568),(568,320)]:
+            page.set_viewport_size(dict(width=width,height=height))
+            page.wait_for_timeout(100)
+            capture(page,f"invite-{width}" + ("" if spacing == "normal" else "-wide"))
+            assert page.locator("#modal").evaluate("el => el.scrollWidth <= el.clientWidth")
+            assert invite.evaluate("el => el.scrollHeight <= el.clientHeight + 1"), (width, spacing)
     tap(page,"#inviteChoices button:first-child")
     assert invite.input_value().endswith(LIVE + TOWERS)
     tap(page,"#close")
@@ -683,6 +698,23 @@ def browser_metrics(session) -> dict[str, float]:
     return {m["name"]:m["value"] for m in session.send("Performance.getMetrics")["metrics"]}
 
 
+def blitz_and_back(page: Page) -> None:
+    """Blitz opened from the hero campaign returns to it, by its own button and by the browser's."""
+    for leave in ("button", "browser"):
+        tap(page, ".siege-more")
+        tap(page, '.siege-menu button:has-text("More to play")')
+        tap(page, '.siege-menu a:has-text("Blitz")')
+        expect(page.locator("#modalTitle")).to_have_text("Pick a Blitz kit")
+        if leave == "browser":
+            page.go_back()
+        else:
+            tap(page, "#research button:first-child")
+            tap(page, "#pause")
+            tap(page, '#actions button:has-text("Back to campaign")')
+        expect(page.locator(".siege-mode")).to_be_visible()
+        log("blitz-return", by=leave, url=page.url)
+
+
 def blitz(page: Page) -> None:
     """Pick a kit, switch courses, beat a target, offer a rematch and protect campaign saves."""
     page.set_viewport_size(dict(width=390,height=844))
@@ -745,6 +777,10 @@ def blitz(page: Page) -> None:
     expect(page.locator("#pad1")).to_have_accessible_name("Pulse, level 1 site 2")
     expect(page.locator("#wave")).to_have_text("1/30")
     capture(page,"return-to-campaign")
+    page.goto(page.url.split("?")[0])
+    expect(page.locator(".siege-mode")).to_be_visible()
+    blitz_and_back(page)
+    capture(page,"return-to-hero")
 
 
 def battle(page: Page) -> None:
@@ -1159,6 +1195,23 @@ def endurance(page: Page) -> None:
     capture(page, "record")
 
 
+def incoming_visible(page: Page) -> None:
+    """The ships waiting at the portals must be drawn above the map, which is opaque."""
+    page.wait_for_timeout(700)  # They fly in.
+    covered = page.locator("#incoming").evaluate("""layer => {
+        layer.style.pointerEvents = 'auto'
+        const covers = [...layer.querySelectorAll('canvas')].map(ship => {
+            const box = ship.getBoundingClientRect()
+            const top = document.elementFromPoint(box.x + box.width/2, box.y + box.height/2)
+            return top === ship ? null : top.id
+        })
+        layer.style.pointerEvents = ''
+        return covers
+    }""")
+    log("incoming", covered=covered)
+    assert covered and not any(covered), f"Incoming ships hidden behind {covered}"
+
+
 def bloom(page: Page) -> None:
     tap(page, "#map")
     tap(page, ".sectorCard[data-sector=bloom]")
@@ -1175,6 +1228,7 @@ def ember(page: Page) -> None:
     page.set_viewport_size(dict(width=844,height=390))
     tap(page, "#map")
     tap(page, ".sectorCard[data-sector=ember]")
+    incoming_visible(page)
     tap(page, "#speed")
     tap(page, "#speed")
     defend(page, [(0,"dart"), (5,"dart"), (1,"cannon"), (2,"cannon"), (6,"frost"),
@@ -1848,7 +1902,17 @@ def nuke(page: Page) -> None:
     tap(page, ".siege-nuke")
     expect(page.locator(".siege-fallout")).to_contain_text("You lose these 2 defenders")
     expect(page.locator("#siege")).to_have_attribute("data-moment", "paused")
-    capture(page, "nuke-confirm")
+    for width, height in ((1366, 768), (600, 780), (320, 568), (390, 844)):
+        page.set_viewport_size(dict(width=width, height=height))
+        page.wait_for_timeout(400)  # The panel slides in, so an earlier picture shows it cut off.
+        capture(page, f"nuke-confirm-{width}")
+        cut = page.locator(".siege-fallout").evaluate("""node => {
+            const panel = node.closest('.siege-panel'), text = node.getBoundingClientRect()
+            const buttons = document.querySelector('.siege-actions').getBoundingClientRect()
+            return { scrolls: panel.scrollHeight - panel.clientHeight, behind: text.bottom - buttons.top, across: text.left < buttons.right && text.right > buttons.left }
+        }""")
+        log("nuke-text", width=width, **cut)
+        assert cut["scrolls"] <= 1 and not (cut["across"] and cut["behind"] > 0), (width, cut)
     page.locator(".siege-board").tap(position=dict(x=5, y=60))
     expect(page.locator(".siege-fallout")).to_have_count(0)
     expect(squads).to_have_count(held)
@@ -1898,6 +1962,9 @@ def campaign(page: Page) -> None:
         expect(go).to_have_attribute("data-step", "ready")
         level = 4 if number == 12 else 5
         expect(page.locator(".siege-chapter")).to_contain_text(f"Level {level} is open")
+        rewards = page.locator(".siege-chapter li b")
+        expect(rewards.filter(has_text="Shields repaired")).to_have_count(1)
+        expect(rewards.filter(has_text="150 bonus credits")).to_have_count(int(number == 20))
         capture(page, f"reward-{number}")
         tap(page, ".siege-onward")
         if number == 12:
@@ -2147,6 +2214,11 @@ def defend(page: Page, team: list[tuple[int, str]]) -> None:
         buy_orders(page, orders)
         if wave in (13,14,17,20,21,30):
             scout(page,wave)
+        # The incoming boss stands alone at its portal, where the other portals show a pair of ships.
+        warned = page.locator("#incoming > span").evaluate_all("spans => spans.flatMap((span, lane) => span.childElementCount === 1 ? [lane] : [])")
+        if wave == 20:
+            incoming_visible(page)
+            capture(page, "incoming-20")
         tap(page, "#start")
         expect(page.locator("#start")).to_be_disabled()
         if args.feature == "bloom" and wave == 4:
@@ -2160,6 +2232,9 @@ def defend(page: Page, team: list[tuple[int, str]]) -> None:
             if args.feature == "bloom" and wave == 30:
                 measure_combat(page, "spore-hollow-titan")
             capture(page, f"boss-{wave}")
+            lane = page.evaluate("state.enemies.find(ship => RULES.enemies[ship.type].barrier).lane")
+            log("boss-portal", wave=wave, warned=warned, arrived=lane)
+            assert warned == [lane], f"Wave {wave} warned about portal {warned} and the boss used {lane}"
             for phase in range(2 if wave==30 else 1):
                 expect(page.locator("#weaponName")).to_have_text("Break barrier", timeout=30000)
                 # Allow a human reaction before tapping, including at 3× speed.

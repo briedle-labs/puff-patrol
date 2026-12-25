@@ -1078,8 +1078,8 @@ const SiegeScreen = (() => {
         el('p', '', place.name + ' has held for ' + chapter + ' waves.'),
         el('ul', '',
           el('li', '', SiegeArt.icon('minigun', { level }), el('span', '', el('b', '', title), text)),
-          ...(gold || repair ? [el('li', '', copyArt(gold ? Art.coin : Art.heart), el('span', '', el('b', '', gold ? gold + ' bonus credits' : 'Shields repaired'),
-            repair ? percent(repair) + ' of the shields you had lost are back.' : 'Spend them before the next wave.'))] : []),
+          ...(gold ? [el('li', '', copyArt(Art.coin), el('span', '', el('b', '', gold + ' bonus credits'), 'Spend them before the next wave.'))] : []),
+          ...(repair ? [el('li', '', copyArt(Art.heart), el('span', '', el('b', '', 'Shields repaired'), percent(repair) + ' of the shields you had lost are back.'))] : []),
           el('li', '', el('i', 'siege-next-ten', String(chapter + 1)), el('span', '', el('b', '', onScreen(waveOf(chapter + 1).name)), onScreen(waveOf(chapter + 1).text)))))
     }
 

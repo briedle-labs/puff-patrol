@@ -457,7 +457,7 @@ dialog h2 { font-size: 27px; margin-bottom: 18px }
 .stars .earned { color: #ffdc6d; text-shadow: 0 0 .48em #ffbc4580,0 3px #a2562c }
 .goals { padding: 10px 14px; border-radius: 12px; background: #080f2085; color: #a9b6cf; font-size: 14px; line-height: 1.65 }
 .goals .earned { color: #ffe08b }
-@media (max-width: 600px) {
+@media (max-width: 599px) {
   #map { order: 1; padding: .25em .45em }
   #hint { order: 0 }
   .tools { order: 2 }
@@ -629,7 +629,7 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 .blitz #map svg:last-child { display: none }
 .blitzScore { color: #ffdd7e; font-weight: 800; font-size: 32px; margin: .45em 0; gap: .4em }
 .blitzScore canvas { width: 2em }
-@media (max-width: 600px) {
+@media (max-width: 599px) {
   #blitz { order: 1; padding: .25em .38em; margin-left: .4em }
   #hint { flex: 0 0 100% }
   .tools { gap: 2cqw; margin-left: 1cqw }
@@ -819,10 +819,9 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
 #inviteChoices [aria-pressed=true] { color: var(--lime); background: #233c35; border-color: #9cea72 }
 #inviteText {
   display: block; width: 100%; margin: 14px 0; padding: .7em; border-radius: 12px;
-  font: 500 15px/1.45 system-ui,sans-serif; height: 8.8em; resize: vertical;
+  font: 500 15px/1.45 system-ui,sans-serif; resize: vertical;
   border: 1px solid #465775; background: #090f24; color: #d2e7ff;
 }
-#inviteChoices:has(button + [aria-pressed=true]) + #inviteText { height: 11.8em }
 .inviting #content #shareNote { margin: 0; font-size: 14px }
 .inviting #actions .primary,.inviting #actions>:last-child:nth-child(even) { grid-column: 1/-1 }
 .inviting #actions>* { padding: .7em .32em; min-height: 42px; text-align: center }
@@ -840,15 +839,14 @@ dialog.workshop { width: min(740px,96vw); padding: clamp(14px,2.5vw,26px) }
   .inviting #actions>*,#inviteChoices button { padding: .42em .2em; min-height: 34px; font-size: 14px }
   .inviting #actions { grid-template-columns: repeat(auto-fit,minmax(118px,1fr)) }
   .inviting #actions .primary,.inviting #actions>:last-child:nth-child(even) { grid-column: auto }
-  #inviteText, #inviteChoices:has(button + [aria-pressed=true]) + #inviteText { margin-block: 7px; height: 9.8em; font-size: 14px; line-height: 1.34 }
+  #inviteText { margin-block: 7px; font-size: 14px; line-height: 1.34 }
   .inviting #content #shareNote { font-size: 13px }
 }
 
 @media (max-width: 479px) {
   .inviting #actions { gap: 7px; margin-top: 10px }
   .inviting #actions>* { font-size: 14px; padding: .6em .25em }
-  #inviteText { height: 9em; margin-block: 10px; font-size: 14px }
-  #inviteChoices:has(button + [aria-pressed=true]) + #inviteText { height: min(16.3em,43svh) }
+  #inviteText { margin-block: 10px; font-size: 14px }
   .inviting #content #shareNote { font-size: 13px }
 }
 

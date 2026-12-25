@@ -46,6 +46,13 @@ function openingGame(search, hash) {
   }
 }
 
+// The hero campaign in this same file, whatever a downloaded copy is called. A remix opens its tower game at the bare
+// address, so there the difficulty has to be named.
+function campaignAddress() {
+  if (!document.documentElement.dataset.campaign) return location.pathname
+  return location.pathname + '?campaign=' + (stored(lastPlayed.mode) === 'veteran' ? 'veteran' : 'standard')
+}
+
 function rememberGame({ mode, map, origin }) {
   try {
     localStorage.setItem(lastPlayed.mode,mode)
@@ -104,6 +111,7 @@ function welcome(root, { visiting, unreadable, home }) {
 
 function offerCampaign() {
   const button = byId('campaign')
+  button.href = campaignAddress()
   const hero = SiegeArt.icon('hero')
   button.querySelector('i').append(hero)
 }

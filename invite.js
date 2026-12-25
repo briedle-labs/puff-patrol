@@ -64,6 +64,13 @@ function shareGame() {
   const email = byId('actions').querySelector('a')
   email.removeAttribute('target')
   let current
+  // How many lines the links wrap onto depends on the reader's fonts, so the box takes its height from the text.
+  const fit = () => {
+    field.style.height = 'auto'
+    field.style.height = field.scrollHeight + field.offsetHeight - field.clientHeight + 'px'
+  }
+  window.addEventListener('resize',fit)
+  modal.addEventListener('close',() => window.removeEventListener('resize',fit),{once:true})
   field.onclick = () => field.select()
   for (const option of choices) {
     const tab = document.createElement('button')
@@ -72,7 +79,7 @@ function shareGame() {
       current = option
       for (const button of byId('inviteChoices').children) button.setAttribute('aria-pressed',button === tab)
       field.value = current.text + '\n' + current.url
-      field.scrollTop = 0
+      fit()
       email.href = 'mailto:?subject=Saucer%20Siege&body=' + encodeURIComponent(field.value)
       notice.textContent = current === choices[1]
         ? 'Includes both links. Only invited teammates can push changes.'

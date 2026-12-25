@@ -92,13 +92,13 @@ function showFleet() {
   const label = (state.blitz?.id || state.sector) + '-' + state.wave
   if (preview && incoming.dataset.wave !== label) {
     const wave = Game.fleet(state,state.wave+1)
+    const bosses = new Map(state.blitz ? [] : Game.bossPortals(state,state.wave+1))
     incoming.dataset.wave = label
     incoming.replaceChildren()
     for (const [i, path] of Game.sector(state).paths.entries()) {
       const group = document.createElement('span')
       group.style.top = (path[0][1] - 5) / 576 * 100 + '%'
-      const boss = wave.find(g => RULES.enemies[g.type].barrier)
-      if (!i && !state.blitz && boss) group.append(icon(boss.type))
+      if (bosses.has(i)) group.append(icon(bosses.get(i)))
       else group.append(icon(wave[0].type), icon(wave[0].type))
       incoming.append(group)
     }

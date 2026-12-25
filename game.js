@@ -565,6 +565,17 @@ const Game = (function withRules(rules) {
     return events
   }
 
+  // Ships without a lane of their own take the portals in turn.
+  function portal({ lane }, launched, lanes) {
+    return lane ?? launched % lanes.length
+  }
+
+  // The portal each boss of a wave comes out of, as [lane, type].
+  function bossPortals(s, number) {
+    const ships = fleet(s, number).flatMap(({ count, ...ship }) => Array(count).fill(ship))
+    return ships.flatMap((ship, i) => rules.enemies[ship.type].barrier ? [[portal(ship, i, sector(s).paths), ship.type]] : [])
+  }
+
   function closestToBaseFirst(a, b) {
     return a.remaining - b.remaining
   }
@@ -579,7 +590,7 @@ const Game = (function withRules(rules) {
     s.delay -= dt
     if (s.queue.length && s.delay <= 0) {
       const group = s.queue.shift()
-      const lane = group.lane ?? s.launched % lanes.length
+      const lane = portal(group, s.launched, lanes)
       const ship = spawn(s, group.type, lane, group.at, group)
       if (group.unpaid) ship.unpaid = true
       if (group.at) {
@@ -650,7 +661,7 @@ const Game = (function withRules(rules) {
     return events
   }
 
-  return { withRules, newGame, blitz, kit, sector, locate, fleet, start, continueEndless, wavePlan, build, upgrade, evolve, aim, aimedAt, priorities: Object.keys(priorities), unlocked, sell, stats,
+  return { withRules, newGame, blitz, kit, sector, locate, fleet, bossPortals, start, continueEndless, wavePlan, build, upgrade, evolve, aim, aimedAt, priorities: Object.keys(priorities), unlocked, sell, stats,
     offer, discover, grant, batteryCharge, strikePower, strikeTarget, strikeCount, strikeTargets, strike, swarmBonus, attack, tick }
 })(typeof module === 'undefined' ? RULES : require('./rules.js'))
 

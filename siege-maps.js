@@ -81,7 +81,7 @@ const SiegeMaps = (() => {
 
   function more() {
     const places = [
-      ['Blitz', 'One wave against the clock, new every day', '#blitz=' + Blitz.daily(), '?campaign=classic'],
+      ['Blitz', 'One wave against the clock, new every day', '#blitz=' + Blitz.daily(), '?campaign=blitz'],
       ['Make it yours', 'Change the rules of the tower game', '#make', '?campaign=classic'],
       ['Missions', 'Short challenges to replay and share', '', 'missions.html'],
       ['The Lab', 'Design a wave and compare defenses', '', 'lab.html'],

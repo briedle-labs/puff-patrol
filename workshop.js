@@ -17,8 +17,10 @@ function openGame(fresh = false) {
 
 function switchGame(hash, fresh = false, kit) {
   const url = new URL(location.href)
+  const from = url.searchParams.get('campaign')
   // Leaving a challenge returns to the campaign, which also carries on games from before there was a hero.
-  if (!hash && !document.documentElement.dataset.campaign && url.searchParams.get('campaign') !== 'classic') return location.assign(url.pathname)
+  // The campaign's own Blitz link says so, because a downloaded remix otherwise returns to its tower game.
+  if (!hash && (from === 'blitz' || !document.documentElement.dataset.campaign && from !== 'classic')) return location.assign(campaignAddress())
   url.hash = hash
   // The bare address opens the hero campaign, so a reload needs to know this game was the one on screen.
   if (!hash) url.searchParams.set('campaign','classic')
